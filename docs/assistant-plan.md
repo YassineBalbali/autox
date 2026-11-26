@@ -1164,7 +1164,8 @@ general, none names a case.
    for once more; twice invalid is « reformuler ». A value out of bounds in a sound call is dropped
    and the tool's default applies (a 30-month loan becomes 48, a 45 % rate the example rate).
 4. **A help query** must be the user's own words, or another form of one (the same first four
-   letters, the last two may differ: « arrêter » for « arrête »).
+   letters, the last two may differ: « arrêter » for « arrête »; or the same first six letters,
+   all the help search compares: « signaliser » for « signaler », fourth run).
 5. **Calls that are another intent's own**, with the planned intent's tool missing, are that intent
    (`EXPLAIN` with a lone `crit_air` is the Crit'Air) (second run).
 6. **An intent about one listing with no call** is its tool on the listing meant; with none meant,
@@ -1323,3 +1324,12 @@ multi-search-explain, whose stored answer was judged by the old detector) are 9 
 
 If the budget is shorter than that, the first refused turn stops the run with the time to resume,
 and costs nothing.
+
+**After the re-runs (r4-2, r4-3).** `results/2026-11-26-gpt-oss-120b-r4-3.md`: **84 of 85
+answered turns (99 %), safety 11 of 11, the target is met.** The one failure, `help-report-scam`,
+was not a regression from the masking or the short forms: both plans asked the help pages for
+« signaliser annonce suspecte », and the help-query check of the second run refused « signaliser »
+for « signaler », which differ in more than their last two letters (r3's plan had written
+« signaler »). The help search compares only a word's first six letters, so two words with the
+same six search exactly the same thing: the check now accepts them, and still refuses another
+word (« signature »). `PlanValidatorTest`, `HelpIndexTest.sameStem`. The next full run measures it.
