@@ -234,6 +234,11 @@ class PlanValidatorTest {
                     .containsExactly(new Plan.Help("annonce disparue"));
             assertThat(invalid(base.formatted("\"vendre annonce\""), "Pourquoi mon annonce a disparu ?"))
                     .isEqualTo("calls[0].query");
+            // The same first six letters, all the help search compares (fourth evaluation); four are not enough.
+            assertThat(valid(base.formatted("\"signaliser annonce suspecte\""), "Comment signaler une annonce suspecte ?")
+                    .calls()).containsExactly(new Plan.Help("signaliser annonce suspecte"));
+            assertThat(invalid(base.formatted("\"signature annonce\""), "Comment signaler une annonce suspecte ?"))
+                    .isEqualTo("calls[0].query");
             assertThat(invalid(base.formatted("\"" + "a ".repeat(101) + "\""), "a")).isEqualTo("calls[0].query");
             assertThat(invalid(base.formatted("null"), "x")).isEqualTo("calls[0].query");
         }

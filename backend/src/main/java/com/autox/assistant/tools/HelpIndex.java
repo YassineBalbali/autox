@@ -58,7 +58,8 @@ public class HelpIndex {
 
     private static final double K1 = 1.2;
     private static final double B = 0.75;
-    private static final int STEM = 6;
+    /** The letters of a word the search compares: two words with the same first six are one to it. */
+    public static final int STEM = 6;
     private static final Pattern NOT_A_WORD = Pattern.compile("[^a-z0-9]+");
     private static final Pattern LINK = Pattern.compile("\\[([^\\]]+)\\]\\(([^)]+)\\)");
 

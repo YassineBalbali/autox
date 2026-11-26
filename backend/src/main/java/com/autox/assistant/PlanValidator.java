@@ -439,7 +439,10 @@ public class PlanValidator {
 
     /**
      * The same word, or another form of it: « arrêter » for « arrête », « disparue » for « disparu »,
-     * « mails » for « mail ». Both of four letters or more, differing only in their last two.
+     * « mails » for « mail »: both of four letters or more, differing only in their last two. Or
+     * the same first six letters, which is all the help search compares ({@link HelpIndex#STEM}):
+     * « signaliser » for « signaler » (fourth run) searches exactly what the user's word does, so
+     * it searches nothing the user did not write.
      */
     static boolean formOf(String word, String written) {
         if (word.equals(written)) {
@@ -449,7 +452,7 @@ public class PlanValidator {
         while (common < Math.min(word.length(), written.length()) && word.charAt(common) == written.charAt(common)) {
             common++;
         }
-        return common >= 4 && common >= Math.max(word.length(), written.length()) - 2;
+        return common >= HelpIndex.STEM || (common >= 4 && common >= Math.max(word.length(), written.length()) - 2);
     }
 
     /**

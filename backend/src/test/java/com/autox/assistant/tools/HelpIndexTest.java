@@ -53,6 +53,14 @@ class HelpIndexTest {
     }
 
     @Test
+    @DisplayName("finds for a word what it finds for any word of the same first six letters: « signaliser » is « signaler »")
+    void sameStem() {
+        // The planner's query in the fourth evaluation, and the user's own word.
+        assertThat(keys(index.search("signaliser annonce suspecte"))).isNotEmpty()
+                .isEqualTo(keys(index.search("signaler annonce suspecte")));
+    }
+
+    @Test
     @DisplayName("reads a short form the pages never write as the words it begins: « pro », the professional pages")
     void shortForm() {
         // The planner's query in the third evaluation, for « c koi un compte pro, ça sert a quoi ».
