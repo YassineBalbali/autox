@@ -1,0 +1,204 @@
+<section class="block" [attr.data-type]="block().type">
+  <h3 class="block__heading" [class.visually-hidden]="quietHeading()">{{ heading() }}</h3>
+
+  @switch (block().type) {
+    @case (types.LISTINGS) {
+      <ul class="block__cards">
+        @for (card of block().listings ?? []; track card.id) {
+          <li><app-assistant-card [listing]="card" /></li>
+        }
+      </ul>
+    }
+
+    @case (types.LISTING_FACTS) {
+      @for (card of block().listings ?? []; track card.id) {
+        <app-assistant-card [listing]="card" />
+      }
+      @if (facts().length) {
+        <dl class="block__facts">
+          @for (row of facts(); track row.term) {
+            <div>
+              <dt>{{ row.term }}</dt>
+              <dd>{{ row.value }}</dd>
+            </div>
+          }
+        </dl>
+      }
+      <p class="block__source">{{ words.sourceListing }}</p>
+    }
+
+    @case (types.COMPARISON) {
+      <ul class="block__cards">
+        @for (card of block().listings ?? []; track card.id) {
+          <li><app-assistant-card [listing]="card" /></li>
+        }
+      </ul>
+      @if (differences().length) {
+        <dl class="block__facts">
+          @for (row of differences(); track $index) {
+            <div>
+              @if (row.term) {
+                <dt>{{ row.term }}</dt>
+              }
+              <dd>{{ row.value }}</dd>
+            </div>
+          }
+        </dl>
+      }
+      <p class="block__source">{{ words.sourceComparison }}</p>
+    }
+
+    @case (types.SEARCH_LINK) {
+      @if (block().search; as search) {
+        <app-assistant-search-link [search]="search" />
+      }
+    }
+
+    @case (types.FINANCING) {
+      @if (financing(); as simulation) {
+        @if (simulation.monthly) {
+          <p class="block__figure">
+            <span class="block__figure-label">{{ words.financingMonthly }}</span>
+            <span class="block__figure-value">{{ simulation.monthly }}</span>
+          </p>
+        }
+        <dl class="block__facts">
+          @for (row of simulation.rows; track row.term) {
+            <div>
+              <dt>{{ row.term }}</dt>
+              <dd>{{ row.value }}</dd>
+            </div>
+          }
+        </dl>
+        @if (simulation.warning) {
+          <p class="block__mention"><strong>{{ creditWarning }}</strong></p>
+        }
+        @if (simulation.indicative) {
+          <p class="block__source">{{ words.indicativeSimulation }}</p>
+        }
+        @if (listingLink(); as link) {
+          <a class="block__link" [routerLink]="link">{{ words.seeListing }}</a>
+        }
+      }
+    }
+
+    @case (types.CRIT_AIR) {
+      @if (critAir(); as estimate) {
+        @if (estimate.critAir) {
+          <!-- The site's vignette, with its own source line and the low-emission zones' caveat. -->
+          <app-crit-air [critAir]="estimate.critAir" />
+        } @else {
+          @if (estimate.unsettled) {
+            <p class="block__text">{{ estimate.unsettled }}</p>
+          }
+          <p class="block__source">{{ words.sourceCritAir }}</p>
+        }
+        @if (listingLink(); as link) {
+          <a class="block__link" [routerLink]="link">{{ words.seeListing }}</a>
+        }
+      }
+    }
+
+    @case (types.VALUATION) {
+      @if (valuation(); as value) {
+        @if (value.range) {
+          <p class="block__figure">
+            <span class="block__figure-value">{{ value.range }}</span>
+          </p>
+          @if (value.median) {
+            <p class="block__text">{{ value.median }}</p>
+          }
+          <p class="block__source">{{ value.source }}</p>
+        } @else {
+          <p class="block__text">{{ value.tooFew }}</p>
+        }
+        <a class="block__link" routerLink="/la-cote">{{ words.valuationMore }}</a>
+      }
+    }
+
+    @case (types.HELP_PASSAGE) {
+      @for (passage of help(); track passage.path + passage.fragment) {
+        <article class="block__passage">
+          <p class="block__source">
+            {{ words.sourceHelp }}
+            <a [routerLink]="passage.path" [fragment]="passage.fragment">{{ passage.title }}</a>
+          </p>
+          @for (paragraph of passage.paragraphs; track $index) {
+            <p class="block__text">
+              <ng-container *ngTemplateOutlet="segmentsView; context: { $implicit: paragraph }" />
+            </p>
+          }
+        </article>
+      }
+    }
+
+    @case (types.NOT_UNDERSTOOD) {
+      <p class="block__text block__text--soft">
+        {{ words.notUnderstood }}
+        @for (quote of block().notUnderstood ?? []; track $index) {
+          <q>{{ quote }}</q>{{ $last ? '' : ', ' }}
+        }
+      </p>
+    }
+
+    @case (types.CONTACT_REMOVED) {
+      <p class="block__text block__text--soft">{{ words.contactRemoved }}</p>
+    }
+
+    @case (types.CLARIFY) {
+      <p class="block__text">{{ questionText() }}</p>
+      @if (offerQuestion()) {
+        <div class="block__replies">
+          <button class="btn btn--quiet btn--sm" type="button" (click)="reply.emit(words.replyBuy)">{{ words.replyBuy }}</button>
+          <button class="btn btn--quiet btn--sm" type="button" (click)="reply.emit(words.replyLease)">{{ words.replyLease }}</button>
+        </div>
+      }
+    }
+
+    @case (types.NO_ANSWER) {
+      <p class="block__text">{{ reasonText() }}</p>
+      @switch (block().reason) {
+        @case (reasons.OUT_OF_SCOPE) {
+          <p class="block__text block__text--soft">{{ words.canDo }}</p>
+          <div class="block__replies">
+            @for (starter of starters; track starter.label) {
+              <button class="btn btn--quiet btn--sm" type="button" (click)="this.starter.emit(starter.text)">{{ starter.label }}</button>
+            }
+          </div>
+        }
+        @case (reasons.NOT_IN_HELP) {
+          <a class="block__link" routerLink="/aide">{{ words.helpCentre }}</a>
+        }
+        @case (reasons.SELLER_CONTACT) {
+          @if (listingLink(); as link) {
+            <a class="block__link" [routerLink]="link" fragment="contact-titre">{{ words.contactSeller }}</a>
+          }
+        }
+        @case (reasons.ONLY_IN_DESCRIPTION) {
+          @if (listingLink(); as link) {
+            <a class="block__link" [routerLink]="link">{{ words.seeListing }}</a>
+          }
+        }
+        @case (reasons.NOT_COMPUTABLE) {
+          <a class="block__link" routerLink="/la-cote">{{ words.valuationMore }}</a>
+        }
+      }
+    }
+  }
+</section>
+
+<ng-template #segmentsView let-segments>
+  @for (segment of segments; track $index) {
+    @if (segment.contact) {
+      <app-contact-address />
+    } @else if (segment.path && segment.strong) {
+      <strong><a [routerLink]="segment.path">{{ segment.text }}</a></strong>
+    } @else if (segment.path) {
+      <a [routerLink]="segment.path">{{ segment.text }}</a>
+    } @else if (segment.strong) {
+      <strong>{{ segment.text }}</strong>
+    } @else {
+      <ng-container>{{ segment.text }}</ng-container>
+    }
+  }
+</ng-template>

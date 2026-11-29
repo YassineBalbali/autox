@@ -1,0 +1,118 @@
+<section class="panel" role="region" aria-labelledby="assistant-title">
+  <header class="panel__head">
+    <div class="panel__name">
+      <h2 id="assistant-title" class="panel__title">
+        <app-icon name="message-circle" [size]="18" />
+        {{ words.name }}
+      </h2>
+      <p class="panel__subtitle">{{ words.subtitle }}</p>
+    </div>
+    <button
+      class="btn btn--quiet btn--sm panel__new"
+      type="button"
+      [disabled]="!assistant.entries().length"
+      (click)="newConversation()"
+    >
+      {{ words.newConversation }}
+    </button>
+    <button class="panel__close" type="button" [attr.aria-label]="words.close" (click)="closed.emit()">
+      <app-icon name="x" [size]="20" />
+    </button>
+  </header>
+
+  <div #thread class="panel__thread">
+    @if (assistant.busy()) {
+      <p class="panel__busy" role="status">
+        {{ words.busyToday }}
+        <a [routerLink]="searchPath">{{ words.classicSearch }}</a>
+      </p>
+    }
+
+    @if (!assistant.entries().length) {
+      <p class="panel__notice" data-notice>
+        @for (segment of notice; track $index) {
+          @if (segment.route; as route) {
+            <a [routerLink]="route.path" [fragment]="route.fragment">{{ segment.text }}</a>
+          } @else {
+            {{ segment.text }}
+          }
+        }
+      </p>
+
+      @if (listingId() && !assistant.busy()) {
+        <div class="panel__suggestions" role="group" [attr.aria-label]="words.suggestions">
+          @for (suggestion of suggestions; track suggestion) {
+            <button class="btn btn--quiet btn--sm" type="button" (click)="send(suggestion)">{{ suggestion }}</button>
+          }
+        </div>
+      }
+    }
+
+    <ol class="panel__entries">
+      @for (entry of assistant.entries(); track entry.id) {
+        @switch (entry.kind) {
+          @case ('user') {
+            <li class="entry entry--user">
+              <span class="visually-hidden">{{ words.you }} :</span>
+              <p class="entry__bubble">{{ entry.text }}</p>
+            </li>
+          }
+          @case ('answer') {
+            <li class="entry entry--answer">
+              <span class="visually-hidden">{{ words.answer }} :</span>
+              @for (block of entry.blocks; track $index) {
+                <app-assistant-block [block]="block" (reply)="send($event)" (starter)="start($event)" />
+              }
+            </li>
+          }
+          @case ('error') {
+            <li class="entry entry--error">
+              <p class="entry__error" role="alert">{{ entry.message }}</p>
+              @if (offersSearch(entry)) {
+                <a [routerLink]="searchPath">{{ words.classicSearch }}</a>
+              }
+            </li>
+          }
+        }
+      }
+    </ol>
+
+    @if (assistant.pending()) {
+      <p class="panel__thinking" data-thinking>
+        <span class="panel__dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        {{ words.thinking }}
+      </p>
+    }
+
+    @if (assistant.over()) {
+      <button class="btn btn--primary btn--sm panel__again" type="button" (click)="newConversation()">
+        {{ words.newConversation }}
+      </button>
+    }
+  </div>
+
+  <div class="visually-hidden" aria-live="polite" aria-atomic="true" data-live>{{ announcement() }}</div>
+
+  <form class="panel__composer" (submit)="submit($event)">
+    <label class="visually-hidden" for="assistant-message">{{ words.composerLabel }}</label>
+    <div class="composer">
+      <input
+        #composer
+        id="assistant-message"
+        class="composer__input"
+        type="text"
+        autocomplete="off"
+        [attr.maxlength]="assistant.maxLength()"
+        [placeholder]="words.placeholder"
+        [value]="draft()"
+        [disabled]="assistant.busy() || assistant.over()"
+        aria-describedby="assistant-counter"
+        (input)="typed($event)"
+      />
+      <button class="composer__send" type="submit" [disabled]="!canSend()" [attr.aria-label]="words.send">
+        <app-icon name="send" [size]="18" />
+      </button>
+    </div>
+    <p id="assistant-counter" class="composer__counter">{{ counter() }}</p>
+  </form>
+</section>
