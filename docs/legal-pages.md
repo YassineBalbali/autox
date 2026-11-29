@@ -71,6 +71,8 @@ The privacy and cookies pages describe the code, and have to change with it:
 | What deleting an account erases and keeps | `AccountDeletionService` |
 | Photo metadata removed | `ListingImageService.rewriteStoredOriginal` |
 | Text of the smart search sent to Groq, not stored | `GroqSearchInterpreter`; `InterpretUsage` counts only |
+| The assistant (`/confidentialite#assistant`): what is sent to Groq (the message, the last four, the listings' catalogue labels, the rules), contact details removed first, no conversation stored, daily counts, hourly tokens erased after 48 hours, Groq in the US with Zero Data Retention | `AssistantPrompt.user`; `ContactMask`; `AssistantUsage` (`assistant_usage`, `assistant_token_hour`); the web's `Assistant` service holds the conversation in memory; ZDR is a setting of the Groq account, checked 29 November 2026 |
+| Terms, 8: the assistant's answers are indicative | `terms-page.ts` |
 | Brevo records clicks | Brevo's default link tracking; `BrevoEmailSender` does not turn it off |
 | The five `localStorage` keys | exported from the modules that write them; `info-pages.spec.ts` checks the cookies page lists exactly those |
 

@@ -60,6 +60,10 @@ import { InfoPage } from './info-page';
           </tbody>
         </table>
       </div>
+      <p data-assistant>
+        L’assistant AutoX n’y ajoute rien : une conversation n’est gardée qu’en mémoire, le temps que l’onglet
+        reste ouvert.
+      </p>
       <p>
         Pour tout effacer, videz les données du site dans les réglages de votre navigateur. Vous serez déconnecté et
         perdrez vos favoris et vos dernières recherches ; rien d’autre ne change.

@@ -93,13 +93,20 @@ import { ContactAddress, InfoPage } from './info-page';
         sans avoir vu le véhicule et ses papiers.
       </p>
 
-      <h2>8. Vos données</h2>
+      <h2 id="assistant">8. L’assistant AutoX</h2>
+      <p>
+        L’assistant AutoX est un assistant automatique. Ses réponses sont indicatives : elles peuvent être
+        inexactes, et ne sont ni un conseil juridique, fiscal, financier ou d’assurance, ni une offre de crédit.
+        Seule la page de l’annonce fait foi ; vérifiez-y les informations avant toute décision.
+      </p>
+
+      <h2>9. Vos données</h2>
       <p>
         Voir la <a routerLink="/confidentialite">politique de confidentialité</a> et la page
         <a routerLink="/cookies">cookies</a>.
       </p>
 
-      <h2>9. Droit applicable</h2>
+      <h2>10. Droit applicable</h2>
       <p>Ces conditions sont soumises au droit français. Elles peuvent changer ; la date en haut de page l’indique.</p>
     </app-info-page>
   `,

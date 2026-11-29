@@ -129,7 +129,8 @@ import { ContactAddress, InfoPage } from './info-page';
             <tr>
               <td>
                 <strong>Les compteurs anti-abus</strong> : l’adresse IP ou le compte, et un nombre de tentatives
-                (connexion, inscription, mot de passe oublié, messages, consultation, recherche intelligente).
+                (connexion, inscription, mot de passe oublié, messages, consultation, recherche intelligente,
+                assistant).
               </td>
               <td>Limiter les abus et les attaques.</td>
               <td>Effacés 24 heures après la dernière tentative.</td>
@@ -167,8 +168,41 @@ import { ContactAddress, InfoPage } from './info-page';
       </div>
       <p>
         AutoX compte aussi, sans rien qui vous identifie, les filtres de recherche utilisés par heure (effacés
-        après 200 jours) et le nombre de recherches intelligentes par jour.
+        après 200 jours), le nombre de recherches intelligentes par jour, et l’usage de l’assistant
+        (<a routerLink="/confidentialite" fragment="assistant">ci-dessous</a>).
       </p>
+
+      <h2 id="assistant">L’assistant AutoX</h2>
+      <p>
+        L’assistant AutoX, quand il est activé, est un assistant automatique fondé sur l’intelligence
+        artificielle. Il répond à partir des annonces, des outils du site et des pages d’aide.
+      </p>
+      <ul data-assistant>
+        <li>
+          <strong>Ce qui est envoyé à Groq</strong> : votre message, vos quatre messages précédents dans la
+          conversation, les caractéristiques des annonces affichées (marque, modèle, année, kilométrage, prix…)
+          et les consignes de l’assistant. Jamais votre nom, votre adresse e-mail, votre compte ou votre adresse
+          IP, ni ce qu’ont écrit les vendeurs.
+        </li>
+        <li>
+          <strong>Vos coordonnées sont retirées avant l’envoi</strong> : une adresse e-mail ou un numéro de
+          téléphone écrit dans un message est remplacé avant que le message parte chez Groq.
+        </li>
+        <li>
+          <strong>Aucune conversation n’est conservée</strong>, ni par AutoX ni dans votre navigateur : elle
+          reste affichée tant que l’onglet est ouvert, et disparaît quand vous le fermez ou rechargez la page.
+        </li>
+        <li>
+          <strong>Ce qu’AutoX compte</strong> : par jour, le nombre d’échanges, de refus et de jetons utilisés ;
+          par heure, les jetons, pour la limite quotidienne (effacés après 48 heures) ; et le compteur anti-abus
+          décrit plus haut. Aucun ne contient vos messages.
+        </li>
+        <li>
+          <strong>Chez Groq</strong> : les messages sont traités aux États-Unis. La conservation zéro des données
+          (« Zero Data Retention ») est activée sur le compte d’AutoX : Groq ne garde pas les messages après avoir
+          répondu.
+        </li>
+      </ul>
 
       <h2>Ce qui est public</h2>
       <p>
@@ -227,9 +261,9 @@ import { ContactAddress, InfoPage } from './info-page';
             <tr>
               <td>Groq LLC</td>
               <td>
-                Interprète le texte tapé dans la recherche intelligente (« SUV diesel de moins de 20 000 € »), quand
-                elle est activée. Ce texte est envoyé à Groq ; AutoX ne le conserve pas. N’y écrivez rien de
-                personnel.
+                Interprète le texte tapé dans la recherche intelligente (« SUV diesel de moins de 20 000 € ») et les
+                messages écrits à l’<a routerLink="/confidentialite" fragment="assistant">assistant</a>, quand ils
+                sont activés. Ce texte est envoyé à Groq ; AutoX ne le conserve pas. N’y écrivez rien de personnel.
               </td>
               <td>États-Unis.</td>
             </tr>
