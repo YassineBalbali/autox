@@ -547,4 +547,56 @@ class PlanValidatorTest {
                     .isEqualTo(Plan.Question.VEHICLE);
         }
     }
+
+    /** The held-out run's two plans the server could read for what they mean. */
+    @Nested
+    class AfterTheHeldOutRun {
+
+        @ParameterizedTest
+        @ValueSource(strings = {"LOA", "LLD", "loa"})
+        @DisplayName("reads a kind of lease written as the offer as a lease of that kind, once in the list")
+        void leasingKindAsOffer(String kind) throws Exception {
+            Plan.Search search = (Plan.Search) valid("""
+                    {"intent": "SEARCH", "calls": [{"tool": "search_listings",
+                     "criteria": {"offer": "%s", "leasingType": ["%s"], "make": null}}]}""".formatted(kind, kind.toUpperCase()),
+                    "Je veux louer une voiture").calls().getFirst();
+            assertThat(search.criteria()).isEqualTo(JSON.readTree("""
+                    {"offer": "LEASING", "leasingType": ["%s"], "make": null}""".formatted(kind.toUpperCase())));
+        }
+
+        @Test
+        @DisplayName("adds the kind when the list lacks it, and leaves a real offer as it is")
+        void leasingKindAdded() throws Exception {
+            Plan.Search added = (Plan.Search) valid("""
+                    {"intent": "SEARCH", "calls": [{"tool": "search_listings", "criteria": {"offer": "LLD"}}]}""",
+                    "une LLD").calls().getFirst();
+            assertThat(added.criteria()).isEqualTo(JSON.readTree("{\"offer\": \"LEASING\", \"leasingType\": [\"LLD\"]}"));
+            Plan.Search sale = (Plan.Search) valid("""
+                    {"intent": "SEARCH", "calls": [{"tool": "search_listings", "criteria": {"offer": "SALE", "model": "208"}}]}""",
+                    "une 208 à vendre").calls().getFirst();
+            assertThat(sale.criteria()).isEqualTo(JSON.readTree("{\"offer\": \"SALE\", \"model\": \"208\"}"));
+        }
+
+        @Test
+        @DisplayName("reads a valuation with no call as the question VEHICLE, or the car described when there is one")
+        void valuationWithNoCall() throws Exception {
+            assertThat(valid("{\"intent\": \"VALUE\", \"calls\": [], \"clarify\": \"VEHICLE\"}", "Combien vaut ma voiture ?")
+                    .clarify()).isEqualTo(Plan.Question.VEHICLE);
+            assertThat(valid("{\"intent\": \"VALUE\"}", "Combien vaut ma voiture ?").clarify()).isEqualTo(Plan.Question.VEHICLE);
+            PlanValidator.Result described = validator.validate(JSON.readTree("{\"intent\": \"VALUE\", \"calls\": []}"),
+                    "Et elle vaut combien ?", TABLE, 2, new ConversationMemory.Memory(null,
+                            new TurnRequest.Car(null, "208", FuelType.PETROL, 100, 2020, null, 40_000)));
+            assertThat(((PlanValidator.Valid) described).plan().calls())
+                    .containsExactly(new Plan.Value(null, "208", FuelType.PETROL, 100, 2020, null, 40_000, null));
+        }
+
+        @Test
+        @DisplayName("reads any intent with no call and a question of the planner's as that question")
+        void questionWithNoCall() throws Exception {
+            assertThat(valid("{\"intent\": \"SEARCH\", \"calls\": [], \"clarify\": \"BUDGET\"}", "Une voiture pas chère")
+                    .clarify()).isEqualTo(Plan.Question.BUDGET);
+            // With neither a call nor a question, still a plan that cannot be followed.
+            assertThat(invalid("{\"intent\": \"SEARCH\", \"calls\": []}", "Une voiture")).isEqualTo("calls");
+        }
+    }
 }

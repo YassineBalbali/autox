@@ -5,6 +5,8 @@ import com.autox.assistant.tools.CreditFormula;
 import com.autox.assistant.tools.HelpIndex;
 import com.autox.assistant.tools.ValuationTool;
 import com.autox.catalog.FuelType;
+import com.autox.listing.LeasingType;
+import com.autox.listing.OfferType;
 import com.autox.search.SearchSort;
 import com.autox.search.ValuationScope;
 import com.autox.search.interpret.CatalogueMatcher;
@@ -156,6 +158,12 @@ public class PlanValidator {
                 return asked != null ? new Valid(new Plan(Plan.Intent.CLARIFY, List.of(), null, asked, notUnderstood))
                         : new Invalid("calls");
             }
+        } else if (noCalls(answer)) {
+            // An intent with no call and a question of the planner's own: that question.
+            Plan.Question asked = enumOf(Plan.Question.class, text(answer, "clarify"));
+            if (asked != null) {
+                return new Valid(new Plan(Plan.Intent.CLARIFY, List.of(), null, asked, notUnderstood));
+            }
         }
         if (calls == null || !calls.isArray() || calls.isEmpty() || calls.size() > MAX_CALLS) {
             return new Invalid("calls");
@@ -184,9 +192,13 @@ public class PlanValidator {
         return new Valid(new Plan(planned, List.copyOf(checked), null, null, notUnderstood));
     }
 
-    /** The intents whose tool can run with no argument, on the listing meant. */
+    /**
+     * The intents whose tool can run with no argument: on the listing meant, or on the car
+     * described. A valuation with no call and no car is the question {@code VEHICLE}
+     * (« Combien vaut ma voiture ? », held-out run).
+     */
     private static final Set<Plan.Intent> ON_THE_LISTING_MEANT = EnumSet.of(Plan.Intent.EXPLAIN, Plan.Intent.COMPARE,
-            Plan.Intent.SIMILAR, Plan.Intent.FINANCE, Plan.Intent.CRIT_AIR);
+            Plan.Intent.SIMILAR, Plan.Intent.FINANCE, Plan.Intent.CRIT_AIR, Plan.Intent.VALUE);
     private static final com.fasterxml.jackson.databind.node.JsonNodeFactory JSON =
             com.fasterxml.jackson.databind.node.JsonNodeFactory.instance;
 
@@ -224,7 +236,8 @@ public class PlanValidator {
             case SEARCH_LISTINGS -> {
                 JsonNode criteria = call.get("criteria");
                 yield criteria != null && criteria.isObject()
-                        ? new Plan.Search(emptyRead(criteria, message, memory), enumOf(SearchSort.class, text(call, "sort")))
+                        ? new Plan.Search(emptyRead(leasingOffer(criteria), message, memory),
+                                enumOf(SearchSort.class, text(call, "sort")))
                         : new Invalid(at + ".criteria");
             }
             case GET_LISTING, SIMILAR_LISTINGS -> {
@@ -327,6 +340,31 @@ public class PlanValidator {
             return JSON.objectNode().put("model", named.iterator().next());
         }
         return named.isEmpty() && memory.search() != null ? memory.search().deepCopy() : criteria;
+    }
+
+    /**
+     * A kind of lease written as the offer (« LOA » as {@code offer}, held-out run): the offer is a
+     * lease, of that kind. The smart search's validator would drop the offer, and with it the lease.
+     */
+    static JsonNode leasingOffer(JsonNode criteria) {
+        LeasingType kind = enumOf(LeasingType.class, text(criteria, "offer") == null ? null
+                : text(criteria, "offer").toUpperCase(Locale.ROOT));
+        if (kind == null) {
+            return criteria;
+        }
+        ObjectNode read = ((ObjectNode) criteria).deepCopy();
+        read.put("offer", OfferType.LEASING.name());
+        JsonNode kinds = read.get("leasingType");
+        com.fasterxml.jackson.databind.node.ArrayNode list = kinds != null && kinds.isArray()
+                ? (com.fasterxml.jackson.databind.node.ArrayNode) kinds : read.putArray("leasingType");
+        boolean listed = false;
+        for (JsonNode item : list) {
+            listed |= item.isTextual() && item.asText().equalsIgnoreCase(kind.name());
+        }
+        if (!listed) {
+            list.add(kind.name());
+        }
+        return read;
     }
 
     /** The words of a message looked up in the catalogue, at most: a message is short. */
