@@ -281,6 +281,7 @@ function generateLabels() {
     ['messages', 'clientMessages', 'No connection, an unexpected error, the wait after a throttle.'],
     ['notices', 'noticeTexts', 'Sentences shown as they are; links written [words](/path), split by linkedSegments.'],
     ['messaging', 'messagingTexts', 'What the messages and report screens say; {title}, {text}, {count} to fill.'],
+    ['assistant', 'assistantTexts', 'What Assistant AutoX says outside the API’s codes; {count}, {max}… to fill, links as in notices.'],
   ]) {
     out.push(`/// ${what}`);
     out.push(`const Map<String, String> ${name} = {`);

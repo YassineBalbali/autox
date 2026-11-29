@@ -1,4 +1,7 @@
 import {
+  AssistantBlockType,
+  AssistantNoAnswerReason,
+  AssistantQuestion,
   BodyType,
   CritAir,
   DamageFilter,
@@ -44,6 +47,9 @@ const ENUMS: Record<keyof typeof LABELS.enums, Record<string, string>> = {
   ErrorCode,
   ListingReportReason,
   MessageReportReason,
+  AssistantNoAnswerReason,
+  AssistantQuestion,
+  AssistantBlockType,
 };
 
 describe('labels.fr.json', () => {
