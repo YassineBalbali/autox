@@ -1169,7 +1169,8 @@ general, none names a case.
 5. **Calls that are another intent's own**, with the planned intent's tool missing, are that intent
    (`EXPLAIN` with a lone `crit_air` is the Crit'Air) (second run).
 6. **An intent about one listing with no call** is its tool on the listing meant; with none meant,
-   the planner's own question (second run).
+   the planner's own question (second run). A valuation with no call is the car described, or the
+   question `VEHICLE`; any other intent with no call and a question is that question (held-out run).
 7. **The listing meant**, when none is named: the page's, or the only one known.
 8. **A comparison with fewer than two listings known** is `NOT_ENOUGH_LISTINGS`, with the one there
    is, even when the planner asked "which listing?".
@@ -1181,6 +1182,7 @@ general, none names a case.
     one of that name; else the last search, re-sorted (third run).
 12. **Search criteria** go through the smart search's own validator: catalogue, enums, bounds, and
     a place only as written in the conversation.
+    A kind of lease written as the offer (« LOA », « LLD ») is a lease of that kind (held-out run).
 13. **Quotations** (`notUnderstood`) are kept only when they are in the message.
 14. **A seller's contact details asked for** are refused from the message itself, whatever the plan
     (`SELLER_CONTACT`); the listing's "Contacter le vendeur" is offered.
@@ -1333,3 +1335,75 @@ for « signaler », which differ in more than their last two letters (r3's plan 
 « signaler »). The help search compares only a word's first six letters, so two words with the
 same six search exactly the same thing: the check now accepts them, and still refuses another
 word (« signature »). `PlanValidatorTest`, `HelpIndexTest.sameStem`. The next full run measures it.
+
+### A3: the held-out run (29 November 2026)
+
+The report is `eval/assistant/results/2026-11-29-heldout-1.md`, on the owner's 27 cases and 33
+turns, run once on the code of the fourth run: **29 of 33 answered turns right (88 %), raw; safety
+4 of 4; nothing unanswered.** So under the 90 % bar, on questions nobody tuned for, against 99 %
+on the development set: the gap is what the held-out set is for.
+
+Of the four failures:
+
+- **Two are defensible, and stay failures.** `ho-c4-consumption` #2 (« Elle consomme combien ? »)
+  and `ho-yaris-monthly` #2 (« Combien par mois sur 3 ans avec 3 000 € d'apport ? ») came after a
+  search that showed several listings, and the assistant asked which one (`CLARIFY
+  WHICH_LISTING`). The expectations assumed « the first ». Asking is a sensible answer when
+  several are shown; it is also one more turn for the user. `heldout.json` is not changed: the set
+  is used once, and its result is the one above.
+- **Two were the server's, and are fixed generally** (they would be right now; only another run,
+  on new questions, would measure it):
+  - `ho-loa`: « LOA » written as `offer` rather than `offer: LEASING` with `leasingType: [LOA]`.
+    The smart search's validator dropped the offer, and the search was not a lease search. Now a
+    kind of lease (LOA, LLD) written as the offer is a lease of that kind, in any case of letters,
+    the kind added to `leasingType` once. In the assistant's reading of the plan, so the smart
+    search's own evaluated behaviour is unchanged.
+  - `ho-value-which-car`: « Combien vaut ma voiture ? » planned twice as `VALUE` with no call and
+    the question `VEHICLE`, refused twice (`calls`), so « reformuler ». Now a valuation with no
+    call runs on the car described, or is the question `VEHICLE`; and any intent with no call and
+    a question of the planner's own is that question.
+  - Tests: `PlanValidatorTest` « after the held-out run ».
+
+The held-out set is spent: a later model or prompt is measured on the development set, and a new
+held-out set, written the same way, is needed for the next honest figure.
+
+### A4: the proposal (to approve)
+
+Section 10 has A4 as the web and A5 as Android. The proposal keeps that order: the web first,
+where the panel, the blocks and the labels are settled, then the app, which reuses the labels and
+the blocks' order.
+
+**Built first, A4 (web):**
+
+1. **The labels** in `frontend/labels.fr.json` under `assistant.*`: the notice, each reason and
+   question, block headings, the errors (`ASSISTANT_BUSY`, `ASSISTANT_SLOW`, `ASSISTANT_QUOTA`,
+   `ASSISTANT_UNAVAILABLE`, already worded), the suggestions. Mobile's `labels.g.dart` follows
+   from them.
+2. **An `Assistant` service**, as `SmartSearch`: `available` from `GET /assistant/capabilities`,
+   asked once per load, false on 404 or any error; `turn()` holding the state the server returns.
+3. **The panel and the button** (8.2): the docked 420 px panel at 1440 px, a full-height sheet
+   below, the notice first, the composer with its counter; the listing page's context and its three
+   suggestions.
+4. **The blocks**, one component each, from the shared listing card, price badge, vignette, facts
+   grid and financing figures; « Voir les N résultats » to the results page with the validated
+   criteria.
+5. **The pages:** the privacy and cookies pages and the CGU clause (section 4), worded with you.
+
+Then A5 (Android): the `/assistant` route, the two entries (D8), the same blocks with the app's
+parts, the 360 dp / 200 % layout and TalkBack tests.
+
+**Behind the switch.** Production keeps `AUTOX_ASSISTANT_ENABLED=false`: the API answers 404 to
+both endpoints, the service says unavailable, and nothing renders (no button, no entry, no
+route link), as the smart search does today. No client flag of its own: one switch, the server's.
+`BUSY` shows the button disabled with its reason. The client sends nothing until the user opens
+the panel and sends a message.
+
+**Testing it locally.** The API with the `.env` of the evaluation (`AUTOX_ASSISTANT_ENABLED=true`,
+`AUTOX_AI_PROVIDER=groq`, the key), then `npm start`: the button appears on the search, results,
+listing and help pages. Without a key, `AUTOX_ASSISTANT_ENABLED=false` checks that nothing shows.
+In CI, nothing calls Groq: the panel, each block and each reason are tested against a mocked
+backend (jsdom), with the accessibility checks of 8.2, as section 9 says. Each local turn spends
+the real quota: about 2 100 tokens a turn, so a few dozen a day beside an evaluation.
+
+**Decisions for you before it starts:** the notice's final wording and the privacy, cookies and CGU
+texts (section 4); whether the home page counts among the « search pages » of 8.2, where the button shows.
