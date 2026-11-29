@@ -694,7 +694,7 @@ table below it, the decision applies.
 | **D4** | **A.** No conversation is stored. |
 | **D5** | **A.** The non-legal help pages are quoted, and the legal pages are only linked. |
 | **D6** | **A.** No seller description in v1. |
-| **D7** | **Deferred.** Groq's retention terms are checked before the milestone that changes the privacy page (A4), and the findings go to the owner before that page is written. |
+| **D7** | **Settled 29 November 2026.** Groq's terms: inference data not retained by default, possibly logged for a while for reliability or abuse, retained data stored in the US; Zero Data Retention is self-serve, and the owner turned it on for AutoX's account. The privacy page says so (A4). |
 | **D8** | **A** in the app. On the website, the floating button of 8.2. |
 | Legal review | **Not for this demo.** The disclosure (section 4) and the AI Act article 50 point would need a lawyer before a real launch: `docs/weaknesses.md`, R12. |
 
@@ -1407,3 +1407,69 @@ the real quota: about 2 100 tokens a turn, so a few dozen a day beside an evalua
 
 **Decisions for you before it starts:** the notice's final wording and the privacy, cookies and CGU
 texts (section 4); whether the home page counts among the « search pages » of 8.2, where the button shows.
+
+### A4: the web (29 November 2026)
+
+Built as section 8.2 says, behind the server's switch, with three decisions of the owner's:
+
+- **The home page offers it too**, beside the searches, the results, the listing pages and the help
+  pages. Not the sell flow, the account, the messages, the sign-in pages or the back office.
+- **The conversation is kept in memory only**, in the `Assistant` service: no `localStorage`, no
+  `sessionStorage` (6.1 had planned `sessionStorage`). It survives moving between pages and goes
+  with a reload or the tab. The cookies page lists no new key, and says the assistant adds none.
+- **D7** above: Zero Data Retention on, said on the privacy page.
+
+**What there is** (`frontend/src/app/features/assistant/`):
+
+- `assistant.ts`, the service: `GET /assistant/capabilities` once, the first time a page that
+  offers the assistant reads it; 404 or no answer, and nothing renders. The turns, the state sent
+  back as the server returned it, the listing page as `context`. A spent quota during the visit
+  turns the panel to its busy state.
+- `assistant-dock.ts`: the shell's `AssistantLauncher` (which pages offer it), the floating
+  « Assistant » button, and the panel once opened. On a listing page below the desktop breakpoint,
+  the button sits above the page's contact bar.
+- `assistant-panel.*`: a labelled region, 420 px docked at the bottom right from 768 px, a
+  full-height sheet below. Header with the name and « Assistant automatique (IA) », the notice
+  until the first message, the three suggestions on a listing page, the conversation, the pill
+  composer with its counter. Focus in the composer on opening, Escape closes and gives it back to
+  the button; each answer announced politely by its blocks' headings; « thinking » as a sentence;
+  `prefers-reduced-motion` turns off the slide and the dots.
+- `assistant-block.*` and `assistant-card.ts`: one view per block type, each with a heading (for
+  screen readers only on the refusals, questions and notes), its source line, and its way forward
+  (the four things it can do after « hors sujet », the help centre after `NOT_IN_HELP`, « Contacter
+  le vendeur » on the listing named, quick replies « Acheter » / « Louer » for `OFFER_TYPE`). The
+  cards are a compact row of the results' facts; the Crit'Air answer is the site's own vignette;
+  the simulation carries the simulator's own credit warning (`CREDIT_WARNING`).
+- `assistant-search-link.ts`: « Voir les N résultats », the validated criteria turned into the
+  results page's query as the smart search does.
+- The French: `frontend/labels.fr.json`, `assistant` and the enums `AssistantNoAnswerReason`,
+  `AssistantQuestion` and `AssistantBlockType`, checked against the API's enums by
+  `labels.fr.json.spec.ts`; `mobile/tool/generate_api.mjs` generates them for A5.
+- The legal pages: `/confidentialite#assistant` (a section, and the Groq and anti-abuse rows),
+  `/conditions-generales#assistant` (clause 8, the next two renumbered), one sentence on
+  `/cookies`. `docs/legal-pages.md` maps each to the code.
+
+**Tests:** `assistant.spec.ts` (the pages that offer it, the switch, the round trip with the state
+and the context, a new conversation, nothing in the browser's storage, the quota, a busy minute,
+the busy state from the start, Escape and the focus, a conversation over, quick replies and
+starters) and `assistant-block.spec.ts` (every block type: headings, figures, links, sources,
+refusals, questions), against a mocked backend; nothing calls Groq.
+
+**Screenshots:** `docs/screenshots/assistant/`, taken in Chrome against `ng serve` and the local
+API, with the assistant's turns answered by fixed blocks built from real local listings, so no
+planner call: the button (home, and a phone over the contact bar), the panel and its notice, the
+listing page's suggestions, a search, a listing explained, a comparison, a simulation, Crit'Air and
+La Cote, a help passage, the refusals (seller contact, out of scope), a question with the contact
+details removed and words not understood, a spent quota, and the sheet on a phone.
+
+**Trying it locally:**
+
+1. In `.env`: `AUTOX_AI_PROVIDER=groq`, `AUTOX_AI_API_KEY=…`, `AUTOX_ASSISTANT_ENABLED=true`; for a
+   few turns by hand the limits can stay on.
+2. `docker compose up -d`, then the API (`cd backend && mvn spring-boot:run`), on port 8081.
+3. `cd frontend && npm start`, then http://localhost:4200: the « Assistant » button at the bottom
+   right of the home page, a results page, a listing page or a help page.
+4. Each turn spends about 2 100 tokens of the day's quota, as the evaluation's turns do.
+5. With `AUTOX_ASSISTANT_ENABLED=false` (the default) and the API restarted, the button is gone
+   and the endpoints answer 404: what production does until A6.
+
