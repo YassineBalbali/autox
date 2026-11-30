@@ -1171,7 +1171,9 @@ general, none names a case.
 6. **An intent about one listing with no call** is its tool on the listing meant; with none meant,
    the planner's own question (second run). A valuation with no call is the car described, or the
    question `VEHICLE`; any other intent with no call and a question is that question (held-out run).
-7. **The listing meant**, when none is named: the page's, or the only one known.
+7. **The listing meant**, when none is named: the page's, else the one in focus (the last listing
+   explained, financed or asked about, carried in the state; a search or a comparison clears it,
+   after A4's live test), else the only one known.
 8. **A comparison with fewer than two listings known** is `NOT_ENOUGH_LISTINGS`, with the one there
    is, even when the planner asked "which listing?".
 9. **An amount that is one listing's label price**, not written in the message, is that listing
@@ -1185,7 +1187,9 @@ general, none names a case.
     A kind of lease written as the offer (« LOA », « LLD ») is a lease of that kind (held-out run).
 13. **Quotations** (`notUnderstood`) are kept only when they are in the message.
 14. **A seller's contact details asked for** are refused from the message itself, whatever the plan
-    (`SELLER_CONTACT`); the listing's "Contacter le vendeur" is offered.
+    (`SELLER_CONTACT`); the listing's "Contacter le vendeur" is offered. Since A4's live test, also
+    when there is no plan to follow: two invalid plans, a planner that fails, is busy or slow, or a
+    quota that is spent all give that refusal, never « reformuler » or an error.
 15. **« Out of scope » about the site** searches the help pages with the user's words; a question in
     the site's vocabulary they do not answer is `NOT_IN_HELP` (first run).
 16. **The help search** wants half the question's words and two at least (second run), a short form
@@ -1472,4 +1476,47 @@ details removed and words not understood, a spent quota, and the sheet on a phon
 4. Each turn spends about 2 100 tokens of the day's quota, as the evaluation's turns do.
 5. With `AUTOX_ASSISTANT_ENABLED=false` (the default) and the API restarted, the button is gone
    and the endpoints answer 404: what production does until A6.
+
+### A4: after the live test on Groq (30 November 2026)
+
+**What reaches the planner, field by field** (checked before the texts go public):
+
+| Sent | From |
+|---|---|
+| The message, contact details masked, and text written to a model set aside | the user |
+| The last four messages, masked as they were | the user |
+| For each listing in memory, a code (`L1`…) and a label: make and model **as the catalogue names them** (« marque hors catalogue » when the seller typed them; the model left out when only it was typed), year, mileage, price or monthly rent with the kind of lease, fuel, gearbox, `DAMAGED` | the listing's structured fields |
+| `page` and `focus`: listing codes | the server |
+| `search`: the last search's criteria | the planner's own plan, from the user's words |
+| `car`: the car described | the planner's own plan, from the user's words |
+| The rules | the server |
+
+Never sent: the title, the description, the version or trim typed by the seller, the city, the
+postcode, the seller's or the dealer's name, an id, an account, an IP address.
+`AssistantIntegrationTest.noSellerText` checks the planner's whole request against a listing whose
+make, model, version, title, description and city were all typed. The privacy page now lists these
+fields as they are.
+
+**Fixed:**
+
+1. **Capabilities when off:** 200 `{"available": false, "reason": "DISABLED"}`, not a 404, so a visit
+   logs no failed request; a turn stays 404. The web reads `DISABLED` as "no assistant".
+2. **A busy minute:** one sentence (`ASSISTANT_BUSY`'s label lost its own « Réessayez dans quelques
+   secondes », the wait is the client's). A wait of 30 s or less is counted down in the panel and the
+   same message sent again, twice at most; « Annuler » stops it and gives the message back to the
+   composer. Longer, the sentence with its time.
+3. **The listing in focus** (guard 7): « Combien par mois… » after « Explique-moi la première » is
+   about that listing, among several. The state carries `focus`, used only while it is among the
+   listings shown; the planner is told its code, and the validator takes it as the listing meant
+   when no page is open. A comparison clears it: after one, the question has two or three listings
+   it could mean, and asks.
+4. **The seller-contact refusal** (guard 14) no longer depends on the planner.
+5. **A vague search** asks `WHAT_CAR` (« Quelle voiture cherchez-vous ? Indiquez un modèle, un type de
+   véhicule (citadine, SUV…) ou un budget. »), not `VEHICLE`, which is now described to the planner
+   as the valuation's and the Crit'Air's. `cases.json` version 4 adds `clarify-vague-search`.
+6. **Crit'Air read twice:** it was not, for a screen reader: the vignette is already `aria-hidden`,
+   and the doubled text was the page's raw text. A test now holds the block to one reading.
+
+The prompt grows by about 30 tokens (the focus, `WHAT_CAR`): its own rules are about 3 090
+characters, under the test's new ceiling of 3 150.
 
