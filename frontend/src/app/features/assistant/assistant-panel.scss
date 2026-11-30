@@ -218,6 +218,23 @@
   }
 }
 
+.panel__retry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  background: var(--c-warn-soft);
+  border-radius: var(--r-md);
+  font-size: var(--t-sm);
+
+  .btn {
+    min-height: 44px;
+  }
+}
+
 .panel__again {
   align-self: flex-start;
   min-height: 44px;

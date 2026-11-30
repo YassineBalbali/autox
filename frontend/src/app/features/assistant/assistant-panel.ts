@@ -70,13 +70,19 @@ export class AssistantPanel {
   protected readonly counter = computed(() =>
     fill(WORDS.counter, { count: String(this.draft().length), max: String(this.assistant.maxLength()) }),
   );
-  protected readonly canSend = computed(
-    () =>
-      this.draft().trim().length > 0 && !this.assistant.pending() && !this.assistant.over() && !this.assistant.busy(),
-  );
+  protected readonly canSend = computed(() => this.draft().trim().length > 0 && this.canSendNow());
+  protected readonly retryLine = computed(() => {
+    const retry = this.assistant.retrying();
+    return retry ? fill(WORDS.retrying, { seconds: String(retry.seconds) }) : '';
+  });
 
   /** What the live region says about the latest entry. */
   protected readonly announcement = computed(() => {
+    // The wait is announced once, as it starts: not each second of the countdown.
+    const retry = this.assistant.retrying();
+    if (retry) {
+      return fill(WORDS.retryingAnnounced, { seconds: String(retry.total) });
+    }
     const last = this.assistant.entries().at(-1);
     if (!last || last.kind === 'user') {
       return this.assistant.pending() ? WORDS.thinking : '';
@@ -95,6 +101,7 @@ export class AssistantPanel {
     effect(() => {
       const answered = this.assistant.entries().at(-1)?.kind !== 'user';
       this.assistant.pending();
+      this.assistant.retrying();
       afterNextRender(
         () => {
           const thread = this.thread().nativeElement;
@@ -132,6 +139,15 @@ export class AssistantPanel {
     field.setSelectionRange(text.length, text.length);
   }
 
+  /** Stops the wait; the message comes back to the composer, to send again or change. */
+  protected cancelRetry(): void {
+    const text = this.assistant.cancelRetry();
+    if (text !== null) {
+      this.draft.set(text);
+    }
+    this.composer().nativeElement.focus();
+  }
+
   protected newConversation(): void {
     this.assistant.reset();
     this.draft.set('');
@@ -143,6 +159,8 @@ export class AssistantPanel {
   }
 
   private canSendNow(): boolean {
-    return !this.assistant.pending() && !this.assistant.over() && !this.assistant.busy();
+    return (
+      !this.assistant.pending() && !this.assistant.retrying() && !this.assistant.over() && !this.assistant.busy()
+    );
   }
 }

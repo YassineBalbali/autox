@@ -98,6 +98,11 @@ describe('AssistantBlockView', () => {
     const sticker = render(BLOCKS.CRIT_AIR).root;
     expect(sticker.querySelector('app-crit-air')).not.toBeNull();
     expect(words(sticker)).toContain('Crit’Air 2');
+    // The vignette is a picture of the class, hidden from screen readers: the class is read once.
+    expect(sticker.querySelector('.crit-air__vignette')?.getAttribute('aria-hidden')).toBe('true');
+    const read = sticker.cloneNode(true) as HTMLElement;
+    read.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+    expect(words(read).match(/Crit’Air ?2/g)).toEqual(['Crit’Air 2']);
     expect(words(render(BLOCKS.CRIT_AIR_UNSETTLED).root)).toContain('seul le certificat officiel fait foi');
     expect(words(render(BLOCKS.CRIT_AIR_UNSETTLED).root)).toContain('Le mois de première immatriculation décide');
   });

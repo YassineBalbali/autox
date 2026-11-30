@@ -84,6 +84,13 @@
       </p>
     }
 
+    @if (assistant.retrying()) {
+      <p class="panel__retry" data-retrying>
+        <span>{{ retryLine() }}</span>
+        <button class="btn btn--quiet btn--sm" type="button" (click)="cancelRetry()">{{ words.cancelRetry }}</button>
+      </p>
+    }
+
     @if (assistant.over()) {
       <button class="btn btn--primary btn--sm panel__again" type="button" (click)="newConversation()">
         {{ words.newConversation }}

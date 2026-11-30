@@ -3,7 +3,7 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@a
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, provideRouter } from '@angular/router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AssistantBlock, BASE_PATH } from '../../core/api';
 import { AssistantLauncher, listingOf, offersAssistant } from './assistant-dock';
@@ -116,10 +116,12 @@ describe('Assistant AutoX on the site', () => {
     backend.expectNone(CAPABILITIES);
   });
 
-  it('shows nothing when the server has no assistant: the switch is the server’s, and off it answers 404', async () => {
-    await visit('/recherche', 'absent');
+  it('shows nothing when the server says the assistant is off, or cannot be asked: the switch is the server’s', async () => {
+    await visit('/recherche', { available: false, reason: 'DISABLED', maxMessageLength: 500, maxTurns: 12 });
     expect(launcher()).toBeNull();
     expect(root.querySelector('app-assistant-panel')).toBeNull();
+    await visit('/recherche', 'absent');
+    expect(launcher()).toBeNull();
   });
 
   it('offers the « Assistant » button on the home, results, listing and help pages', async () => {
@@ -206,19 +208,70 @@ describe('Assistant AutoX on the site', () => {
     expect(composer()!.disabled).toBe(true);
   });
 
-  it('says a busy minute is a wait, and lets the user try again', async () => {
+  it('says a long busy wait in one sentence, with its time, and lets the user try again', async () => {
     await visit('/recherche');
     await openPanel();
     const request = await write('Une 208');
     request.flush(
-      { code: 'ASSISTANT_BUSY', retryAfterSeconds: 20 },
-      { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '20' } },
+      { code: 'ASSISTANT_BUSY', retryAfterSeconds: 45 },
+      { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '45' } },
     );
     await settle();
 
-    expect(text('.entry__error')).toContain('L’assistant est très demandé en ce moment');
+    expect(text('.entry__error')).toBe('L’assistant est très demandé en ce moment. Réessayez dans 45 secondes.');
+    expect(root.querySelector('[data-retrying]')).toBeNull();
     expect(composer()!.disabled).toBe(false);
     expect(text('[data-live]')).toContain('très demandé');
+  });
+
+  describe('a short busy wait', () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }));
+    afterEach(() => vi.useRealTimers());
+
+    async function busy(seconds: number): Promise<void> {
+      await visit('/recherche');
+      await openPanel();
+      (await write('Une 208 essence')).flush(
+        { code: 'ASSISTANT_BUSY', retryAfterSeconds: seconds },
+        { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': String(seconds) } },
+      );
+      await settle();
+    }
+
+    it('is counted down in the panel, then the same message goes again by itself', async () => {
+      await busy(3);
+      expect(text('[data-retrying]')).toContain('L’assistant est très demandé : nouvel essai dans 3 s.');
+      expect(text('[data-live]')).toBe('L’assistant est très demandé : nouvel essai automatique dans 3 secondes.');
+      expect(root.querySelector('.entry--error')).toBeNull();
+      expect(root.querySelector<HTMLButtonElement>('.composer__send')!.disabled).toBe(true);
+
+      vi.advanceTimersByTime(1000);
+      await settle();
+      expect(text('[data-retrying]')).toContain('nouvel essai dans 2 s.');
+      expect(pending(TURNS)).toHaveLength(0);
+
+      vi.advanceTimersByTime(2000);
+      await settle();
+      const again = pending(TURNS);
+      expect(again).toHaveLength(1);
+      expect(again[0].request.body).toEqual({ message: 'Une 208 essence' });
+      await answer(again[0], [BLOCKS.LISTINGS]);
+      expect(root.querySelectorAll('.entry--user')).toHaveLength(1);
+      expect(root.querySelector('[data-retrying]')).toBeNull();
+    });
+
+    it('can be cancelled: nothing is sent, and the message comes back to the composer', async () => {
+      await busy(5);
+      (root.querySelector('[data-retrying] button') as HTMLButtonElement).click();
+      await settle();
+
+      vi.advanceTimersByTime(10_000);
+      await settle();
+      expect(pending(TURNS)).toHaveLength(0);
+      expect(root.querySelectorAll('.entry')).toHaveLength(0);
+      expect(composer()!.value).toBe('Une 208 essence');
+      expect(document.activeElement).toBe(composer());
+    });
   });
 
   it('shows a spent quota from the start: the button stays, says so, and the composer is off', async () => {

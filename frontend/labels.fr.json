@@ -164,7 +164,7 @@
       "INTERPRETER_UNAVAILABLE": "La recherche intelligente est indisponible pour le moment.",
       "ASSISTANT_UNAVAILABLE": "L’assistant est indisponible pour le moment. Vous pouvez utiliser la recherche classique.",
       "ASSISTANT_SLOW": "L’assistant met trop de temps à répondre. Réessayez dans un instant.",
-      "ASSISTANT_BUSY": "L’assistant est très demandé en ce moment. Réessayez dans quelques secondes.",
+      "ASSISTANT_BUSY": "L’assistant est très demandé en ce moment.",
       "ASSISTANT_QUOTA": "L’assistant a atteint sa limite pour aujourd’hui. En attendant, vous pouvez utiliser la recherche classique.",
       "INTERNAL_ERROR": "Une erreur inattendue s’est produite. Réessayez dans un instant."
     },
@@ -200,7 +200,8 @@
       "BUDGET": "Quel est votre budget ?",
       "OFFER_TYPE": "Vous souhaitez acheter, ou louer (LOA, LLD) ?",
       "WHICH_LISTING": "De quelle annonce parlez-vous ? Précisez-la, par exemple « la deuxième ».",
-      "VEHICLE": "Pouvez-vous préciser le véhicule : modèle, carburant, puissance, année et kilométrage ?"
+      "VEHICLE": "Pouvez-vous préciser le véhicule : modèle, carburant, puissance, année et kilométrage ?",
+      "WHAT_CAR": "Quelle voiture cherchez-vous ? Indiquez un modèle, un type de véhicule (citadine, SUV…) ou un budget."
     },
     "AssistantBlockType": {
       "LISTINGS": "Annonces",
@@ -572,6 +573,9 @@
     "factSeller": "Vendeur",
     "factDamaged": "Véhicule endommagé",
     "perMonth": "{amount} / mois",
-    "power": "{power} ch"
+    "power": "{power} ch",
+    "retrying": "L’assistant est très demandé : nouvel essai dans {seconds} s.",
+    "retryingAnnounced": "L’assistant est très demandé : nouvel essai automatique dans {seconds} secondes.",
+    "cancelRetry": "Annuler"
   }
 }
