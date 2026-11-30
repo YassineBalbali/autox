@@ -179,10 +179,12 @@ import { ContactAddress, InfoPage } from './info-page';
       </p>
       <ul data-assistant>
         <li>
-          <strong>Ce qui est envoyé à Groq</strong> : votre message, vos quatre messages précédents dans la
-          conversation, les caractéristiques des annonces affichées (marque, modèle, année, kilométrage, prix…)
-          et les consignes de l’assistant. Jamais votre nom, votre adresse e-mail, votre compte ou votre adresse
-          IP, ni ce qu’ont écrit les vendeurs.
+          <strong>Ce qui est envoyé à Groq</strong> : votre message et vos quatre messages précédents dans la
+          conversation ; pour chaque annonce affichée, sa marque et son modèle tels qu’ils figurent au catalogue,
+          son année, son kilométrage, son prix ou son loyer, son énergie, sa boîte de vitesses et si elle est
+          endommagée ; les critères de votre dernière recherche et la voiture que vous avez décrite ; et les
+          consignes de l’assistant. Jamais votre nom, votre adresse e-mail, votre compte ou votre adresse IP, ni
+          un texte écrit par un vendeur (titre, description, version, ville, nom).
         </li>
         <li>
           <strong>Vos coordonnées sont retirées avant l’envoi</strong> : une adresse e-mail ou un numéro de
