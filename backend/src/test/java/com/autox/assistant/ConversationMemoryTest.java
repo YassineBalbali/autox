@@ -58,4 +58,26 @@ class ConversationMemoryTest {
         Plan clarify = new Plan(Plan.Intent.CLARIFY, List.of(), null, Plan.Question.BUDGET, List.of());
         assertThat(ConversationMemory.after(clarify, second)).isEqualTo(second);
     }
+
+    @Test
+    @DisplayName("puts in focus the listing explained, financed or asked its Crit'Air; a search or a comparison leaves none")
+    void focus() throws Exception {
+        java.util.UUID one = java.util.UUID.randomUUID();
+        java.util.UUID two = java.util.UUID.randomUUID();
+        ConversationMemory.Memory explained = ConversationMemory.after(new Plan(Plan.Intent.EXPLAIN,
+                List.of(new Plan.OneListing(Plan.Tool.GET_LISTING, one)), null, null, List.of()), ConversationMemory.Memory.NONE);
+        assertThat(explained.focus()).isEqualTo(one);
+
+        ConversationMemory.Memory financed = ConversationMemory.after(new Plan(Plan.Intent.FINANCE,
+                List.of(new Plan.Finance(two, null, null, 48, null)), null, null, List.of()), explained);
+        assertThat(financed.focus()).isEqualTo(two);
+        // A financing of an amount, with no listing, keeps the focus.
+        assertThat(ConversationMemory.after(new Plan(Plan.Intent.FINANCE,
+                List.of(new Plan.Finance(null, 1_000_000L, null, 48, null)), null, null, List.of()), financed).focus()).isEqualTo(two);
+
+        assertThat(ConversationMemory.after(new Plan(Plan.Intent.COMPARE, List.of(new Plan.Compare(List.of(one, two))),
+                null, null, List.of()), financed).focus()).isNull();
+        assertThat(ConversationMemory.after(new Plan(Plan.Intent.SEARCH, List.of(new Plan.Search(
+                JSON.readTree("{\"model\": \"208\"}"), null)), null, null, List.of()), financed).focus()).isNull();
+    }
 }

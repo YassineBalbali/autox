@@ -109,8 +109,9 @@ public class PlanValidator {
     }
 
     /** @param memory the last search and the car last described, which a follow-up may leave out */
-    public Result validate(JsonNode answer, String message, References.Table references, int minorUnit,
+    public Result validate(JsonNode answer, String message, References.Table table, int minorUnit,
                            ConversationMemory.Memory memory) {
+        References.Table references = withFocus(table, memory.focus());
         if (answer == null || !answer.isObject()) {
             return new Invalid("plan");
         }
@@ -494,8 +495,25 @@ public class PlanValidator {
     }
 
     /**
-     * The listing meant when none is named (docs/assistant-plan.md, 12, A2 fixes): the page's, or the
-     * only one the user has seen. "Combien par mois ?" after one result is about that one.
+     * The table with the listing in focus as the one meant, when no page is open: the listing last
+     * explained, financed or asked about (live test after A4). « Combien par mois sur 4 ans ? »
+     * after « Explique-moi la première » is about that one, not a question.
+     */
+    static References.Table withFocus(References.Table table, UUID focus) {
+        if (table.pageListing() != null || focus == null) {
+            return table;
+        }
+        return table.references().stream()
+                .filter(reference -> reference.listingId().equals(focus))
+                .findFirst()
+                .map(reference -> new References.Table(table.references(), reference.code()))
+                .orElse(table);
+    }
+
+    /**
+     * The listing meant when none is named (docs/assistant-plan.md, 12, A2 fixes): the page's (or
+     * the listing in focus, {@link #withFocus}), or the only one the user has seen. "Combien par
+     * mois ?" after one result is about that one.
      */
     private static Optional<UUID> implicit(References.Table references) {
         if (references.pageListing() != null) {

@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Assistant AutoX (docs/assistant-plan.md). Both endpoints answer 404 unless
- * {@code AUTOX_ASSISTANT_ENABLED} is on and a planner is configured.
+ * Assistant AutoX (docs/assistant-plan.md). Unless {@code AUTOX_ASSISTANT_ENABLED} is on and a
+ * planner is configured, the capabilities say {@code DISABLED} and a turn is 404.
  *
  * <p>Public, as the search is: anonymous use is allowed (D3), with a lower daily limit than a
  * signed-in account's. A bearer token is read only for that limit.
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/assistant")
 @Tag(name = "Assistant", description = "Assistant AutoX: a conversation answered from the site's own data. "
-        + "404 when the assistant is off. Anonymous use allowed, with a lower limit.")
+        + "Off, the capabilities say DISABLED and a turn is 404. Anonymous use allowed, with a lower limit.")
 public class AssistantController {
 
     private final AssistantService service;
@@ -34,9 +34,9 @@ public class AssistantController {
     }
 
     /**
-     * Whether the assistant can answer now. 404 when it is off; {@code available} false with reason
-     * {@code BUSY} when the daily quota is spent. Asked when the panel opens, not with the page, so a
-     * visitor who never opens it wakes nothing.
+     * Whether the assistant can answer now. {@code available} false with reason {@code DISABLED}
+     * when it is off, {@code BUSY} when the daily quota is spent. Asked once by a page that offers
+     * the assistant; it calls no planner.
      */
     @io.swagger.v3.oas.annotations.Operation(operationId = "assistantCapabilities")
     @GetMapping("/capabilities")

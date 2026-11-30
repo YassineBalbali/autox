@@ -516,6 +516,26 @@ class PlanValidatorTest {
         }
 
         @Test
+        @DisplayName("takes the listing in focus as the one meant, among several and with no page open")
+        void focusListing() throws Exception {
+            References.Table two = new References.Table(TABLE.references(), null);
+            PlanValidator.Result result = validator.validate(JSON.readTree("""
+                    {"intent": "FINANCE", "calls": [{"tool": "simulate_financing", "months": 48}]}"""),
+                    "Combien par mois sur 4 ans ?", two, 2, new ConversationMemory.Memory(null, null, SECOND));
+            assertThat(((PlanValidator.Valid) result).plan().calls())
+                    .containsExactly(new Plan.Finance(SECOND, null, null, 48, null));
+            // An open page still comes first; a focus not among the listings is no listing.
+            assertThat(((PlanValidator.Valid) validator.validate(JSON.readTree("""
+                    {"intent": "FINANCE", "calls": [{"tool": "simulate_financing"}]}"""), "x", TABLE, 2,
+                    new ConversationMemory.Memory(null, null, SECOND))).plan().calls())
+                    .containsExactly(new Plan.Finance(FIRST, null, null, null, null));
+            assertThat(validator.validate(JSON.readTree("""
+                    {"intent": "FINANCE", "calls": [{"tool": "simulate_financing"}]}"""), "x", two, 2,
+                    new ConversationMemory.Memory(null, null, UUID.randomUUID())))
+                    .isEqualTo(new PlanValidator.Invalid("calls[0].amountEuros"));
+        }
+
+        @Test
         @DisplayName("takes a Crit'Air's absent fuel and year from the car last described, not the question VEHICLE")
         void critAirOfTheCar() throws Exception {
             Plan plan = read(validator, """

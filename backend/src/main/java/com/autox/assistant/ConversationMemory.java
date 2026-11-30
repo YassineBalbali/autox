@@ -29,16 +29,20 @@ public final class ConversationMemory {
     static final int MAX_TEXT = 60;
     static final int MAX_LIST = 10;
 
-    /** What is remembered; either may be null. */
-    public record Memory(ObjectNode search, TurnRequest.Car car) {
-        public static final Memory NONE = new Memory(null, null);
+    /** What is remembered; any may be null. */
+    public record Memory(ObjectNode search, TurnRequest.Car car, java.util.UUID focus) {
+        public static final Memory NONE = new Memory(null, null, null);
+
+        public Memory(ObjectNode search, TurnRequest.Car car) {
+            this(search, car, null);
+        }
     }
 
     private ConversationMemory() {
     }
 
     public static Memory of(TurnRequest.State state) {
-        return new Memory(criteria(state.search()), state.car());
+        return new Memory(criteria(state.search()), state.car(), state.focus());
     }
 
     /**
@@ -81,13 +85,31 @@ public final class ConversationMemory {
         return value.isNumber() && Double.isFinite(value.asDouble());
     }
 
-    /** What the next turn remembers: this plan's search and car, else what was remembered. */
+    /**
+     * What the next turn remembers: this plan's search and car, else what was remembered; and the
+     * listing in focus, the one this plan was about alone. A new search or a comparison leaves
+     * none: after them, « combien par mois ? » has several listings it could mean, and asks.
+     */
     public static Memory after(Plan plan, Memory memory) {
         ObjectNode search = memory.search();
         TurnRequest.Car car = memory.car();
+        java.util.UUID focus = memory.focus();
         for (Plan.Call call : plan.calls()) {
             switch (call) {
-                case Plan.Search s -> search = criteria(s.criteria());
+                case Plan.OneListing one -> focus = one.listingId();
+                case Plan.Finance f when f.listingId() != null -> focus = f.listingId();
+                case Plan.CritAirOf c when c.listingId() != null -> focus = c.listingId();
+                case Plan.Compare c -> focus = null;
+                default -> {
+                }
+            }
+        }
+        for (Plan.Call call : plan.calls()) {
+            switch (call) {
+                case Plan.Search s -> {
+                    search = criteria(s.criteria());
+                    focus = null;
+                }
                 case Plan.Value v -> car = new TurnRequest.Car(v.make(), v.model(), v.fuel(), v.powerHp(), v.year(),
                         v.month(), v.mileageKm());
                 case Plan.CritAirOf c when c.listingId() == null -> car = car == null
@@ -98,6 +120,6 @@ public final class ConversationMemory {
                 }
             }
         }
-        return new Memory(search, car);
+        return new Memory(search, car, focus);
     }
 }

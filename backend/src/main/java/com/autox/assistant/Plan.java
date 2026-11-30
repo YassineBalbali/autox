@@ -97,7 +97,9 @@ public record Plan(Intent intent, List<Call> calls, Reason noAnswer, Question cl
     /** A clarifying question, from a fixed list: the planner chooses one, the labels word it. */
     @io.swagger.v3.oas.annotations.media.Schema(name = "AssistantQuestion", enumAsRef = true)
     public enum Question {
-        BUDGET, OFFER_TYPE, WHICH_LISTING, VEHICLE
+        BUDGET, OFFER_TYPE, WHICH_LISTING, VEHICLE,
+        /** A search too vague to run (« Je cherche »): which car, which kind, which budget. Not VEHICLE, the valuation's. */
+        WHAT_CAR
     }
 
     /** One checked tool call. */

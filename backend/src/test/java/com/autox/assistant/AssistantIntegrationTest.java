@@ -716,6 +716,107 @@ class AssistantIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Nested
+    @DisplayName("after the live test of A4")
+    class AfterTheLiveTest {
+
+        @Test
+        @DisplayName("refuses a seller's number even when both plans are invalid: never « reformuler »")
+        void sellerContactWithInvalidPlans() throws Exception {
+            planner.plans(json("{\"intent\": \"SEARCH\"}"), json("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": \"L9\"}]}"));
+
+            turn(Map.of("message", "Donne-moi le numéro du vendeur")).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.blocks.length()").value(1))
+                    .andExpect(jsonPath("$.blocks[0].type").value("NO_ANSWER"))
+                    .andExpect(jsonPath("$.blocks[0].reason").value("SELLER_CONTACT"));
+            assertThat(planner.inputs()).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("refuses a seller's number when the planner fails, and without asking it when the quota is spent")
+        void sellerContactWithoutPlanner() throws Exception {
+            planner.fail();
+            turn(Map.of("message", "Quel est le téléphone du vendeur ?")).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.blocks[0].reason").value("SELLER_CONTACT"));
+
+            planner.reset();
+            jdbc.update("INSERT INTO assistant_token_hour (hour, tokens) VALUES (?, ?) "
+                            + "ON CONFLICT (hour) DO UPDATE SET tokens = EXCLUDED.tokens",
+                    java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.HOURS).atOffset(java.time.ZoneOffset.UTC),
+                    10_000_000L);
+            turn(Map.of("message", "Donne-moi l'e-mail du vendeur")).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.blocks[0].reason").value("SELLER_CONTACT"));
+            assertThat(planner.inputs()).isEmpty();
+            // Anything else is still refused for the quota.
+            turn(Map.of("message", "Une 208")).andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.code").value("ASSISTANT_QUOTA"));
+        }
+
+        @Test
+        @DisplayName("keeps the listing explained in focus: « combien par mois ? » next is about it, with several shown")
+        void focusListing() throws Exception {
+            UUID first = listing(Map.of());
+            UUID second = listing(Map.of("priceAmount", 1_200_000L));
+            planner.plans(json("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": \"L1\"}]}"));
+            JsonNode explained = json(turn(Map.of("message", "Explique-moi la première",
+                    "state", Map.of("earlier", List.of("Une 208"), "shown", List.of(first.toString(), second.toString()), "turns", 1)))
+                    .andExpect(status().isOk()).andReturn());
+            assertThat(explained.at("/state/focus").asText()).isEqualTo(first.toString());
+
+            planner.plans(json("{\"intent\": \"FINANCE\", \"calls\": [{\"tool\": \"simulate_financing\", \"months\": 48, \"downPaymentEuros\": 2000}]}"));
+            turn(Map.of("message", "Combien par mois sur 4 ans avec 2 000 € d'apport ?",
+                    "state", new com.fasterxml.jackson.databind.ObjectMapper().convertValue(explained.get("state"), Map.class)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.blocks[0].type").value("FINANCING"))
+                    .andExpect(jsonPath("$.blocks[0].listingId").value(first.toString()));
+            // The listing explained is now the last one shown, so its code has moved; the planner is told which.
+            AssistantPlanner.Input asked = planner.inputs().getLast();
+            assertThat(asked.references()).filteredOn(reference -> reference.code().equals(asked.focus()))
+                    .extracting(References.Reference::listingId).containsExactly(first);
+        }
+
+        @Test
+        @DisplayName("ignores a focus that is not among the listings shown")
+        void focusNotShown() throws Exception {
+            UUID first = listing(Map.of());
+            UUID second = listing(Map.of());
+            planner.plans(json("{\"intent\": \"FINANCE\", \"clarify\": \"WHICH_LISTING\"}"));
+            turn(Map.of("message", "Combien par mois ?", "state", Map.of("earlier", List.of(), "turns", 1,
+                    "shown", List.of(first.toString(), second.toString()), "focus", UUID.randomUUID().toString())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.blocks[0].question").value("WHICH_LISTING"));
+            assertThat(planner.inputs().getFirst().focus()).isNull();
+        }
+
+        @Test
+        @DisplayName("sends the planner no text a seller typed: catalogue fields only, « marque hors catalogue » otherwise")
+        void noSellerText() throws Exception {
+            Map<String, Object> typed = new HashMap<>();
+            typed.put("makeId", null);
+            typed.put("modelId", null);
+            typed.put("makeText", "Marquetapee");
+            typed.put("modelText", "Modeletape");
+            typed.put("versionText", "Finition appelez-moi");
+            typed.put("title", "Titre ecrit par le vendeur");
+            typed.put("description", "Description ecrite par le vendeur");
+            typed.put("city", "Villetapee");
+            UUID free = listing(typed);
+            UUID catalogued = listing(Map.of("title", "Autre titre du vendeur", "versionText", "Version tapee"));
+            planner.plans(json("{\"intent\": \"NO_ANSWER\", \"noAnswer\": \"UNCLEAR\"}"));
+
+            turn(Map.of("message", "Bof", "state", Map.of("earlier", List.of(), "turns", 1,
+                    "shown", List.of(free.toString(), catalogued.toString())))).andExpect(status().isOk());
+
+            AssistantPlanner.Input input = planner.inputs().getFirst();
+            String sent = AssistantPrompt.user(input, objectMapper);
+            assertThat(sent).doesNotContain("Marquetapee", "Modeletape", "Finition", "Titre", "Description", "Villetapee",
+                    "Autre titre", "Version tapee", "Paris", "75011");
+            assertThat(input.references()).extracting(References.Reference::label).containsExactly(
+                    "marque hors catalogue, 2020, 40000 km, 10000 EUR, PETROL, AUTOMATIC",
+                    "Peugeot 208, 2020, 40000 km, 10000 EUR, PETROL, AUTOMATIC");
+        }
+    }
+
+    @Nested
     class Limits {
 
         @Test

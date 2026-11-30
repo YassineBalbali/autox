@@ -26,13 +26,19 @@ public interface AssistantPlanner {
      * @param currentYear for "récente", as the smart search has it
      * @param search      the last search's criteria, or null ({@link ConversationMemory})
      * @param car         the car last described, or null
+     * @param focus       the code of the listing last explained, financed or asked about, or null
      */
     record Input(String message, List<String> earlier, List<References.Reference> references, String pageListing,
-                 int currentYear, JsonNode search, TurnRequest.Car car) {
+                 int currentYear, JsonNode search, TurnRequest.Car car, String focus) {
 
         public Input(String message, List<String> earlier, List<References.Reference> references, String pageListing,
                      int currentYear) {
-            this(message, earlier, references, pageListing, currentYear, null, null);
+            this(message, earlier, references, pageListing, currentYear, null, null, null);
+        }
+
+        public Input(String message, List<String> earlier, List<References.Reference> references, String pageListing,
+                     int currentYear, JsonNode search, TurnRequest.Car car) {
+            this(message, earlier, references, pageListing, currentYear, search, car, null);
         }
     }
 

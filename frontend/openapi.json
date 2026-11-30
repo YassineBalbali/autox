@@ -36,12 +36,12 @@
       "description": "Moderation. Requires the ADMIN role."
     },
     {
-      "name": "Dealers",
-      "description": "The directory of professionals and their public pages. Reading needs no authentication; writing to a dealer does."
+      "name": "Assistant",
+      "description": "Assistant AutoX: a conversation answered from the site's own data. Off, the capabilities say DISABLED and a turn is 404. Anonymous use allowed, with a lower limit."
     },
     {
-      "name": "Assistant",
-      "description": "Assistant AutoX: a conversation answered from the site's own data. 404 when the assistant is off. Anonymous use allowed, with a lower limit."
+      "name": "Dealers",
+      "description": "The directory of professionals and their public pages. Reading needs no authentication; writing to a dealer does."
     },
     {
       "name": "La Cote",
@@ -4363,7 +4363,7 @@
           "Assistant"
         ],
         "summary": "Whether the assistant can answer now.",
-        "description": "Whether the assistant can answer now. 404 when it is off; <code>available</code> false with reason\n <code>BUSY</code> when the daily quota is spent. Asked when the panel opens, not with the page, so a\n visitor who never opens it wakes nothing.",
+        "description": "Whether the assistant can answer now. <code>available</code> false with reason <code>DISABLED</code>\n when it is off, <code>BUSY</code> when the daily quota is spent. Asked once by a page that offers\n the assistant; it calls no planner.",
         "operationId": "assistantCapabilities",
         "responses": {
           "200": {
@@ -9298,6 +9298,11 @@
           "car": {
             "$ref": "#/components/schemas/AssistantTurnCar",
             "description": "the car last described, valued or asked its Crit'Air; absent before any"
+          },
+          "focus": {
+            "type": "string",
+            "format": "uuid",
+            "description": "the listing last explained, financed, asked its Crit'Air or its similar ones:\n                the one a follow-up means when it names none; used only while it is among the\n                listings shown"
           }
         },
         "required": [
@@ -9749,7 +9754,8 @@
           "BUDGET",
           "OFFER_TYPE",
           "WHICH_LISTING",
-          "VEHICLE"
+          "VEHICLE",
+          "WHAT_CAR"
         ]
       },
       "AssistantSearchLink": {
@@ -9793,11 +9799,11 @@
       },
       "AssistantCapabilities": {
         "type": "object",
-        "description": "Whether Assistant AutoX can take a turn now. Only answered when the assistant is switched on:\n off, the endpoint is a 404, which a client reads as \"no assistant\".",
+        "description": "Whether Assistant AutoX can take a turn now. Answered whether the assistant is on or off: off, it\n is <code>available: false</code> with reason <code>DISABLED</code>, and a client offers nothing. A 200\n rather than a 404, so a visit to a site with the assistant off logs no failed request; the turn\n endpoint stays 404 when off.",
         "properties": {
           "available": {
             "type": "boolean",
-            "description": "false when today's budget is spent: the entry point is shown disabled, with a\n                  link to the ordinary search (docs/assistant-plan.md, D2)"
+            "description": "false when today's budget is spent: the entry point is shown disabled, with a\n                  link to the ordinary search (docs/assistant-plan.md, D2); false too when off"
           },
           "reason": {
             "$ref": "#/components/schemas/AssistantUnavailableReason",
@@ -9821,7 +9827,8 @@
       "AssistantUnavailableReason": {
         "type": "string",
         "enum": [
-          "BUSY"
+          "BUSY",
+          "DISABLED"
         ]
       },
       "AssistantTurnCar": {

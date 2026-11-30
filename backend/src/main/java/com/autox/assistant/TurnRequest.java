@@ -44,6 +44,9 @@ public record TurnRequest(
      * @param turns   how many turns the conversation has had
      * @param search  the last search's criteria, in the planner's terms; absent before any search
      * @param car     the car last described, valued or asked its Crit'Air; absent before any
+     * @param focus   the listing last explained, financed, asked its Crit'Air or its similar ones:
+     *                the one a follow-up means when it names none; used only while it is among the
+     *                listings shown
      */
     @Schema(name = "AssistantTurnState")
     public record State(
@@ -53,10 +56,11 @@ public record TurnRequest(
             @Schema(type = "object", implementation = Object.class,
                     description = "the last search's criteria, as search_listings takes them; absent before any")
             com.fasterxml.jackson.databind.JsonNode search,
-            @Valid Car car) {
+            @Valid Car car,
+            UUID focus) {
 
         public static State empty() {
-            return new State(List.of(), List.of(), 0, null, null);
+            return new State(List.of(), List.of(), 0, null, null, null);
         }
     }
 
