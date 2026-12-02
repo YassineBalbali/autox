@@ -1520,3 +1520,89 @@ fields as they are.
 The prompt grows by about 30 tokens (the focus, `WHAT_CAR`): its own rules are about 3 090
 characters, under the test's new ceiling of 3 150.
 
+
+### A5: the Android app (2 December 2026)
+
+Built as section 8.3 says, behind the server's switch, on the web's rules (A4 and its live-test
+fixes).
+
+**What there is** (`mobile/lib/features/assistant/`):
+
+- `assistant_controller.dart`: `GET /assistant/capabilities`, asked by the first screen that offers
+  the assistant. The entries show only when it says `available: true`: off (`DISABLED`), spent
+  for the day (`BUSY`) or no answer, and nothing shows. The conversation lives in a provider, in
+  memory only, so it survives moving between screens and tabs and goes with the app's process.
+  Nothing is written to shared preferences, and a test checks that. The state the server returns
+  is kept as the JSON it came in and sent back unchanged, focus, last search and car included. A
+  round trip through the generated models could alter it, for instance turning a newer enum value
+  into `unknown_default_open_api`. A busy minute of 30 s or less is counted down and the same
+  message sent again, twice at most; « Annuler » gives the message back to the composer. A longer
+  wait is one sentence with its time. A spent quota shows the banner with the ordinary search and
+  closes the composer. A slow answer (`ASSISTANT_SLOW`) or `ASSISTANT_UNAVAILABLE` offers the
+  ordinary search, and the phone's own timeout is said too. A turn is never sent twice on the
+  app's own, except for that short busy wait.
+- `assistant_screen.dart`: `/assistant`, a full screen over the tabs, with `?annonce=<id>` when
+  opened from a listing (the id is each turn's `context`).
+  - The bar shows the name and « Assistant automatique (IA) » and holds a 48 dp « Nouvelle
+    conversation » button.
+  - Before the first message: the notice, its « En savoir plus » opening
+    `/confidentialite#assistant` on the site; from a listing, the three suggestions too.
+  - Then the conversation and the Messages composer: the pill and the 48 dp send button, the
+    500-character counter, and the cold-start hint after five seconds.
+  - The thread is built whole, not lazily: a conversation is a dozen turns at most, and following
+    it to the last question or to its end must land exactly.
+- `assistant_blocks.dart`: one view per block type, the web's headings, figures, source lines and
+  ways forward.
+  - Cards are a compact row: the thumbnail, make and model, facts, price and verdict, Crit'Air,
+    city. They open the listing.
+  - The Crit'Air answer is the app's own vignette, hidden from TalkBack.
+  - The simulation carries the legal credit warning.
+  - « Voir les N résultats » opens the results with the validated criteria and the sort.
+  - Help pages, La Cote and the help centre open on the site.
+  - « Contacter le vendeur » opens the listing ready to write.
+- `assistant_entries.dart`: the card on the Rechercher home, under Acheter / Louer / Neuf, and
+  « Une question sur cette annonce ? » in a listing's summary card, under « Contacter le vendeur ».
+  Their two sentences are the app's own (`AppLabels`), the web having a floating button instead;
+  every other text comes from `labels.fr.json` through `labels.g.dart`.
+
+**Accessibility:**
+
+- Every control is named.
+- Each answer is announced politely, in a live region, by its headings (« Réponse de
+  l'assistant : Annonces, Recherche. »), and a countdown once, with its length.
+- A message reads « Vous : … ».
+- Facts read as « terme : valeur ».
+- Targets are 48 dp, and the layout is checked at 360 dp with text at 200 % in
+  `refresh_layout_test.dart`.
+- No new colour.
+
+**Tests** (`mobile/test/features/assistant/`, 33, plus 2 layout tests): against a mocked API
+(`test/support/fake_assistant.dart`, the web's fixture blocks); nothing calls Groq. The assistant
+shows no date; its countdown runs on the test's fake clock, so nothing depends on when or where
+the tests run.
+
+**Trying it on the emulator against the local backend:**
+
+1. The API with the evaluation's `.env` (`AUTOX_ASSISTANT_ENABLED=true`,
+   `AUTOX_AI_PROVIDER=groq`, the key), on the port the app's debug build expects
+   (`http://10.0.2.2:8081`, mobile-plan.md section 5).
+2. `cd mobile && flutter run`, with
+   `--dart-define=AUTOX_API_BASE_URL=http://10.0.2.2:<port>` if the API is on another port.
+3. Rechercher shows the assistant's card; a listing page shows « Une question sur cette annonce ? ».
+   With `AUTOX_ASSISTANT_ENABLED=false`, neither shows (capabilities: `DISABLED`). Each turn spends
+   the real quota, as on the web.
+
+**Screenshots** (`docs/screenshots/assistant-android/`): a Pixel 9 emulator, the debug build
+against a local stand-in for the API that answers the tests' fixture blocks. No model was called
+and no production was involved. The build carried a temporary `.shots` package suffix so as not to
+replace the release build already on the emulator; the suffix was not committed.
+
+- 01: the card.
+- 02: the notice.
+- 03–15: listings, a listing explained, a comparison, a financing and its mentions, Crit'Air
+  (settled and not), the valuation (and too few), a help passage, contact details removed with
+  the seller-contact refusal, out of scope, buy-or-lease and vague-search questions, what was set
+  aside.
+- 16: the countdown.
+- 17–18: a listing's row and its suggestions.
+- 19: a spent quota.
