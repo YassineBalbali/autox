@@ -1,6 +1,7 @@
 import 'package:autox/app.dart';
 import 'package:autox/core/auth/token_store.dart';
 import 'package:autox/core/links.dart';
+import 'package:autox/features/messages/messaging_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,7 @@ Future<void> pumpApp(
     ProviderScope(
       overrides: [
         ...fakeApiOverrides(http, preferences: preferences, tokens: tokens),
+        messagingClockProvider.overrideWithValue(() => testNow),
         linkOpenerProvider.overrideWithValue((uri) async {
           opened?.add(uri);
           return true;
@@ -36,6 +38,11 @@ Future<void> pumpApp(
     ),
   );
 }
+
+/// "Now" in every widget test: a Tuesday afternoon, as a wall-clock time in the zone the test
+/// runs in, so "today", "yesterday" and the time read the same in Tunis, on a UTC runner, or
+/// anywhere else.
+final testNow = DateTime(2026, 10, 20, 15);
 
 /// Lets the debounced requests (suggestions, the filter sheet's count) go out and settle.
 ///

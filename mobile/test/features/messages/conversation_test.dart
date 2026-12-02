@@ -352,12 +352,13 @@ void main() {
       final semantics = tester.ensureSemantics();
       await open(tester);
 
+      // A fixed clock and a wall-clock time (support/pump_app.dart): the same words in any zone,
+      // on any day. An accented month (« décembre ») once failed a pattern that only took \w.
       expect(
-        find.semantics.byLabel(
-          RegExp(r'^Garage Bellevue : Bonjour, toujours intéressé \?, \w+ \d+ \w+ \d{4} à \d\d:\d\d$'),
-        ),
+        find.semantics.byLabel('Garage Bellevue : Bonjour, toujours intéressé ?, mardi 20 octobre 2026 à 14:32'),
         findsOne,
       );
+      expect(find.text('Aujourd’hui'), findsOne);
       expect(find.semantics.byLabel('Votre réponse'), findsAny);
       expect(find.semantics.byLabel('Envoyer'), findsAny);
       expect(find.semantics.byLabel('Signaler ce message'), findsOne);

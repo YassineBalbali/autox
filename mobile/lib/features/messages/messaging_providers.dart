@@ -13,6 +13,10 @@ final messagesApiProvider = Provider<MessagesApi>((ref) => ref.watch(autoxApiPro
 /// Reporting a listing, and whether one has been: on the listings API.
 final listingsApiProvider = Provider<ListingsApi>((ref) => ref.watch(autoxApiProvider).getListingsApi());
 
+/// The clock the messages read "today" and "yesterday" from. Overridden in tests, so a date
+/// heading does not depend on when they run.
+final messagingClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 /// Conversations asked for per page of the inbox, as on the web.
 const inboxPageSize = 20;
 

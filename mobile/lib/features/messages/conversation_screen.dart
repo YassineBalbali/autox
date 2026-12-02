@@ -323,9 +323,10 @@ class _Thread extends ConsumerWidget {
       );
     }
     String? day;
+    final now = ref.watch(messagingClockProvider)();
     for (final message in detail.messages ?? const <MessageView>[]) {
       final sentAt = message.sentAt;
-      final label = sentAt == null ? '' : dayLabel(sentAt);
+      final label = sentAt == null ? '' : dayLabel(sentAt, now: now);
       if (label != day) {
         day = label;
         entries.add(_DayHeading(label));

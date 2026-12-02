@@ -123,7 +123,11 @@ class _Inbox extends ConsumerWidget {
                               padding: EdgeInsets.all(AppSpace.s4),
                               child: Center(child: CircularProgressIndicator()),
                             )
-                          : InboxTile(item: inbox.items[index], unread: inbox.unreadOf(inbox.items[index])),
+                          : InboxTile(
+                              item: inbox.items[index],
+                              unread: inbox.unreadOf(inbox.items[index]),
+                              now: ref.watch(messagingClockProvider)(),
+                            ),
                     ),
                   ),
                 ],
@@ -137,10 +141,13 @@ class _Inbox extends ConsumerWidget {
 /// thing said, when, and how many of their messages wait. Unread ones are in full weight, as on
 /// the web.
 class InboxTile extends StatelessWidget {
-  const InboxTile({super.key, required this.item, required this.unread});
+  const InboxTile({super.key, required this.item, required this.unread, this.now});
 
   final ConversationSummary item;
   final int unread;
+
+  /// "Now", for "today" and "yesterday": the phone's clock when null.
+  final DateTime? now;
 
   String get _about {
     final seller = item.role == ConversationRole.SELLER;
@@ -155,7 +162,7 @@ class InboxTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final strong = unread > 0;
-    final when = sentAtShort(item.lastMessageAt);
+    final when = sentAtShort(item.lastMessageAt, now: now);
     return AppCard(
       onTap: item.id == null ? null : () => context.push(MessagesLocations.conversation(item.id!)),
       padding: const EdgeInsets.all(AppSpace.s3),

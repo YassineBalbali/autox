@@ -43,7 +43,11 @@ class FakeMessaging {
 
   int _messages = 0;
 
-  static String _now() => DateTime.now().toUtc().toIso8601String();
+  /// When the next message was sent: from 14:32 on the day of `testNow` (pump_app.dart), a minute
+  /// apart, as a wall-clock time in the test's own zone, sent as the API does, in UTC. A bubble
+  /// then reads "mardi 20 octobre 2026 à 14:32" wherever and whenever the test runs.
+  String _sentAt() => DateTime(2026, 10, 20, 14, 32 + _sent++).toUtc().toIso8601String();
+  int _sent = 0;
 
   Map<String, Object?> message(String body, {required bool mine, String? id, bool reportedByMe = false}) => {
     'id': id ?? 'm${++_messages}',
@@ -52,7 +56,7 @@ class FakeMessaging {
     'hidden': false,
     'erased': false,
     'reportedByMe': reportedByMe,
-    'sentAt': _now(),
+    'sentAt': _sentAt(),
   };
 
   /// A conversation about `l1`, with [messages] (the seller's question by default), stored.
