@@ -11,6 +11,7 @@ import '../../features/account/account_screen.dart';
 import '../../features/account/forgot_password_screen.dart';
 import '../../features/account/login_screen.dart';
 import '../../features/account/register_screen.dart';
+import '../../features/assistant/assistant_screen.dart';
 import '../../features/dealers/dealer_directory_screen.dart';
 import '../../features/dealers/dealer_screen.dart';
 import '../../features/favourites/favourites_screen.dart';
@@ -81,6 +82,12 @@ GoRouter buildRouter({String initialLocation = AppRoutes.search, AuthState Funct
           path: '/messages/:id',
           builder: (_, state) =>
               ConversationScreen(key: ValueKey(state.pathParameters['id']), id: state.pathParameters['id']!),
+        ),
+        // The assistant, over the bar: from the Rechercher home, or from a listing (`?annonce=`),
+        // whose id is then each turn's context.
+        GoRoute(
+          path: assistantLocation,
+          builder: (_, state) => AssistantScreen(listingId: state.uri.queryParameters['annonce']),
         ),
         GoRoute(
           path: '/professionnels',

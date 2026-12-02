@@ -12,6 +12,7 @@ import '../../core/links.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/states.dart';
 import '../../core/widgets/surfaces.dart';
+import '../assistant/assistant_entries.dart';
 import '../favourites/favourite_button.dart';
 import '../favourites/favourites.dart';
 import '../messages/contact_seller.dart';
@@ -309,6 +310,7 @@ class _Summary extends StatelessWidget {
         ],
         const SizedBox(height: AppSpace.s4),
         ContactSeller(target: ContactTarget.listing(listing), openOnArrival: write),
+        if (listing.id != null) AssistantListingRow(listingId: listing.id!),
       ],
     );
   }

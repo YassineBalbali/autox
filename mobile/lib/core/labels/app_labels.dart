@@ -6,6 +6,11 @@ abstract final class AppLabels {
   /// wake. A browser user sees the same wait, but the site has no place that words it.
   static const coldStart = 'Le serveur démarre, cela peut prendre jusqu’à une minute…';
 
+  /// The assistant's two entries (docs/assistant-plan.md, 8.3): the web's is a floating button, with
+  /// no words of its own to share.
+  static const assistantHomeCard = 'Décrivez ce que vous cherchez à l’assistant';
+  static const assistantListingRow = 'Une question sur cette annonce ?';
+
   static const messagesSignedOut = 'Connectez-vous pour voir vos messages';
 
   static const sessionUnavailable =

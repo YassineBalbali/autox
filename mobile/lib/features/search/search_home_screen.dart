@@ -12,6 +12,8 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/states.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../core/widgets/wordmark.dart';
+import '../assistant/assistant_controller.dart';
+import '../assistant/assistant_entries.dart';
 import '../listing/listing_locations.dart';
 import 'recent_searches.dart';
 import 'search_locations.dart';
@@ -48,6 +50,7 @@ class SearchHomeScreen extends ConsumerWidget {
           onRefresh: () async {
             ref.invalidate(listingTotalProvider);
             ref.invalidate(smartSearchAvailableProvider);
+            ref.invalidate(assistantCapabilitiesProvider);
             await ref.refresh(makesProvider.future).catchError((Object _) => const <Make>[]);
           },
           child: ListView(
@@ -57,6 +60,7 @@ class SearchHomeScreen extends ConsumerWidget {
               if (smart) ...[const SizedBox(height: AppSpace.s4), const _SmartSearch()],
               const SizedBox(height: AppSpace.s4),
               const _Shortcuts(),
+              const AssistantHomeCard(),
               if (recents.isNotEmpty) _RecentSearches(entries: recents),
               const SizedBox(height: AppSpace.s5),
               const _DealersCard(),
