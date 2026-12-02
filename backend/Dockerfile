@@ -10,7 +10,7 @@
 # about what you will get, a digest is what you get. Dependabot proposes new digests.
 
 # ---- build ----------------------------------------------------------------------------
-FROM maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 AS build
+FROM maven:3.10.0-eclipse-temurin-27@sha256:a83dca2f65c72ace081f55a63231adbd6d88741caa4fdc68f7d5c9e450d1070c AS build
 WORKDIR /build
 
 # Dependencies first, in their own layer, so a source change does not download them again.
@@ -28,7 +28,7 @@ RUN mvn -B --no-transfer-progress -Dmaven.test.skip=true package \
 # ---- run ------------------------------------------------------------------------------
 # Alpine's Temurin JRE: no compiler, no Maven, no JDK tools, and it ships the fonts the
 # demo photo painter needs. Java 21; moving to 25 is a migration, not a digest refresh.
-FROM eclipse-temurin:21-jre-alpine@sha256:ac05c3c42b7c2f1a52c9bd52f01041fa1958231b15ebeae7420429cbc5baf474
+FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
 
 # Alpine's own security fixes, applied at build time rather than waiting for Temurin to
 # rebuild its image. Alpine publishes a fixed package in the stable branch days before the
