@@ -58,7 +58,8 @@ Map<String, Object?> detailJson({
   'critAir': ?critAir,
   'damage': ?damage,
   'leasing': ?leasing,
-  'publishedAt': '2026-11-11T12:00:00Z',
+  // Noon on 11 November where the test runs, sent in UTC as the API does: the same day in any zone.
+  'publishedAt': DateTime(2026, 11, 11, 12).toUtc().toIso8601String(),
 };
 
 const featuresJson = [

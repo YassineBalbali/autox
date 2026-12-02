@@ -2,8 +2,9 @@
   "$comment": [
     "The listing page and dealer pages, as test vectors for the web (features/listing, features/dealers, shared/listing,",
     "shared/format) and the Android app (mobile/lib/features/listing/listing_text.dart). Checked by",
-    "src/app/shared/fixtures.spec.ts and mobile/test/shared_fixtures_test.dart. Amounts are in cents; dates are",
-    "instants at midday UTC so that every time zone writes the same day."
+    "src/app/shared/fixtures.spec.ts and mobile/test/shared_fixtures_test.dart. Amounts are in cents. A date shown to the",
+    "day is a wall-clock time with no zone (formatDate), read in the zone the test runs in, so it is the same day",
+    "everywhere: midday UTC was the next day from UTC+12. A month (memberSince) keeps the API's UTC instant."
   ],
   "specificationRows": [
     {
@@ -610,11 +611,11 @@
   ],
   "formatDate": [
     {
-      "iso": "2026-11-11T12:02:54.328696Z",
+      "iso": "2026-11-11T12:02:54.328696",
       "text": "11 novembre 2026"
     },
     {
-      "iso": "2025-01-15T12:00:00Z",
+      "iso": "2025-01-15T12:00:00",
       "text": "15 janvier 2025"
     },
     {
