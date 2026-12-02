@@ -203,7 +203,12 @@ void main() {
 
     expect(find.textContaining('Je ne peux répondre qu’aux questions sur les annonces AutoX'), findsOneWidget);
     expect(find.text('Je peux vous aider à :'), findsOneWidget);
-    for (final starter in ['Trouver une voiture', 'Simuler un financement', 'Connaître une vignette Crit’Air', 'Répondre sur le site']) {
+    for (final starter in [
+      'Trouver une voiture',
+      'Simuler un financement',
+      'Connaître une vignette Crit’Air',
+      'Répondre sur le site',
+    ]) {
       expect(find.widgetWithText(OutlinedButton, starter), findsOneWidget, reason: starter);
     }
     await tester.tap(find.widgetWithText(OutlinedButton, 'Trouver une voiture'));

@@ -207,11 +207,8 @@ class FakeAssistant {
   void fail(FakeResponse response) => answers.add(response);
 
   /// A busy minute: 429 with the wait in the body, as the API sends it.
-  static FakeResponse busy(int seconds) => FakeResponse.json(429, {
-    'status': 429,
-    'code': 'ASSISTANT_BUSY',
-    'retryAfterSeconds': seconds,
-  });
+  static FakeResponse busy(int seconds) =>
+      FakeResponse.json(429, {'status': 429, 'code': 'ASSISTANT_BUSY', 'retryAfterSeconds': seconds});
 
   static FakeResponse failure(int status, String code) => FakeResponse.json(status, {'status': status, 'code': code});
 
@@ -226,7 +223,9 @@ class FakeAssistant {
         await gate!.future;
         gate = null;
       }
-      final next = answers.isEmpty ? const <Map<String, Object?>>[] : (answers.length > 1 ? answers.removeAt(0) : answers.first);
+      final next = answers.isEmpty
+          ? const <Map<String, Object?>>[]
+          : (answers.length > 1 ? answers.removeAt(0) : answers.first);
       if (next is FakeResponse) {
         return next;
       }

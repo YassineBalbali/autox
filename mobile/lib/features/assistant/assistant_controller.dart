@@ -40,9 +40,7 @@ final assistantCapabilitiesProvider = FutureProvider<AssistantCapabilities?>((re
 /// the app's own; the switch is the server's.
 final assistantOfferedProvider = Provider<bool>((ref) {
   final capabilities = ref.watch(assistantCapabilitiesProvider).value;
-  return capabilities != null &&
-      capabilities.available &&
-      capabilities.reason != AssistantUnavailableReason.DISABLED;
+  return capabilities != null && capabilities.available && capabilities.reason != AssistantUnavailableReason.DISABLED;
 });
 
 /// One line of the conversation as shown: the user's message, an answer, or a turn that failed.
@@ -79,12 +77,7 @@ typedef AssistantRetry = ({int seconds, int total});
 
 @immutable
 class AssistantConversation {
-  const AssistantConversation({
-    this.entries = const [],
-    this.pending = false,
-    this.retrying,
-    this.spent = false,
-  });
+  const AssistantConversation({this.entries = const [], this.pending = false, this.retrying, this.spent = false});
 
   final List<AssistantEntry> entries;
 

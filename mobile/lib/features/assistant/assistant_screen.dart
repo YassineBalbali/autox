@@ -71,7 +71,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   /// A refusal's way forward: the first words of a message, to finish.
   void _start(String text) {
-    _draft.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    _draft.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
     _focus.requestFocus();
   }
 
@@ -161,10 +164,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         },
       if (conversation.pending) const _Thinking(),
       if (conversation.retrying case final retry?)
-        _Retrying(
-          text: assistantFill('retrying', {'seconds': '${retry.seconds}'}),
-          onCancel: _cancelRetry,
-        ),
+        _Retrying(text: assistantFill('retrying', {'seconds': '${retry.seconds}'}), onCancel: _cancelRetry),
       if (conversation.over)
         Align(
           alignment: Alignment.centerLeft,
@@ -363,10 +363,7 @@ class _UserBubble extends StatelessWidget {
               bottomRight: Radius.circular(AppRadius.xs),
             ),
           ),
-          child: Text(
-            text,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.accentInk),
-          ),
+          child: Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.accentInk)),
         ),
       ),
     ),
@@ -457,12 +454,7 @@ class _Thinking extends StatelessWidget {
     children: [
       const ExcludeSemantics(child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))),
       const SizedBox(width: AppSpace.s2),
-      Expanded(
-        child: Text(
-          assistantWord('thinking'),
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ),
+      Expanded(child: Text(assistantWord('thinking'), style: Theme.of(context).textTheme.bodySmall)),
     ],
   );
 }
@@ -484,7 +476,9 @@ class _Retrying extends StatelessWidget {
     ),
     child: Row(
       children: [
-        Expanded(child: Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.ink))),
+        Expanded(
+          child: Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.ink)),
+        ),
         TextButton(
           style: TextButton.styleFrom(minimumSize: const Size(AppSizes.touch, AppSizes.touch)),
           onPressed: onCancel,

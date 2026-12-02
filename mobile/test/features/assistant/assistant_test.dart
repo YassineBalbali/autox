@@ -58,9 +58,8 @@ void main() {
     }
   }
 
-  IconButton sendButton(WidgetTester tester) => tester.widget<IconButton>(
-    find.ancestor(of: find.byTooltip('Envoyer'), matching: find.byType(IconButton)).first,
-  );
+  IconButton sendButton(WidgetTester tester) =>
+      tester.widget<IconButton>(find.ancestor(of: find.byTooltip('Envoyer'), matching: find.byType(IconButton)).first);
 
   group('where it is offered', () {
     for (final (name, body) in [
@@ -140,9 +139,7 @@ void main() {
       expect(find.text('L’annonce'), findsOneWidget);
     });
 
-    testWidgets('is kept in memory only: it survives leaving the screen, writes nothing on the phone', (
-      tester,
-    ) async {
+    testWidgets('is kept in memory only: it survives leaving the screen, writes nothing on the phone', (tester) async {
       final before = (await SharedPreferences.getInstance()).getKeys();
       assistant.answer([blocks['LISTINGS']!]);
       await open(tester, location: '/recherche');
@@ -199,7 +196,13 @@ void main() {
       await open(tester);
       await ask(tester, 'Une 208 essence');
 
-      expect(find.descendant(of: find.byKey(_retrying), matching: find.text('L’assistant est très demandé : nouvel essai dans 3 s.')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(_retrying),
+          matching: find.text('L’assistant est très demandé : nouvel essai dans 3 s.'),
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('Réessayez'), findsNothing);
       expect(sendButton(tester).onPressed, isNull);
 
@@ -293,9 +296,7 @@ void main() {
   });
 
   group('TalkBack', () {
-    testWidgets('the composer, the send button and « Nouvelle conversation » are named; 48 dp targets', (
-      tester,
-    ) async {
+    testWidgets('the composer, the send button and « Nouvelle conversation » are named; 48 dp targets', (tester) async {
       final semantics = tester.ensureSemantics();
       await open(tester, location: '/annonces/l1');
       await tester.tap(find.text('Une question sur cette annonce ?'));

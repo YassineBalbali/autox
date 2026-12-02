@@ -100,10 +100,8 @@ class AssistantBlockView extends ConsumerWidget {
 
   List<Widget> _content(BuildContext context, WidgetRef ref, String heading) {
     final listingId = block.listingId;
-    Widget seeListing() => _Link(
-      label: assistantWord('seeListing'),
-      onTap: () => context.push(listingLocation(listingId!)),
-    );
+    Widget seeListing() =>
+        _Link(label: assistantWord('seeListing'), onTap: () => context.push(listingLocation(listingId!)));
     switch (block.type) {
       case AssistantBlockType.LISTINGS:
         return _cards(block.listings);
@@ -343,7 +341,10 @@ class AssistantBlockView extends ConsumerWidget {
       _Rows(rows: rows),
       if (mentions.contains(AssistantFinancingMention.CREDIT_WARNING)) ...[
         const SizedBox(height: AppSpace.s2),
-        Text(creditWarning, style: theme.textTheme.bodySmall?.copyWith(fontWeight: AppType.bold, color: AppColors.ink)),
+        Text(
+          creditWarning,
+          style: theme.textTheme.bodySmall?.copyWith(fontWeight: AppType.bold, color: AppColors.ink),
+        ),
       ],
       if (mentions.contains(AssistantFinancingMention.INDICATIVE_SIMULATION)) ...[
         const SizedBox(height: AppSpace.s1),
@@ -364,15 +365,14 @@ class AssistantBlockView extends ConsumerWidget {
     final low = estimate?.lowAmount;
     final high = estimate?.highAmount;
     final median = estimate?.medianAmount;
-    final more = _Link(label: assistantWord('valuationMore'), external: true, onTap: () => openSitePath(ref, '/la-cote'));
+    final more = _Link(
+      label: assistantWord('valuationMore'),
+      external: true,
+      onTap: () => openSitePath(ref, '/la-cote'),
+    );
     if (estimate == null || low == null || high == null) {
       return [
-        _Text(
-          assistantFill('valuationTooFew', {
-            'count': count,
-            'minimum': '${valuation.minimumComparables ?? 5}',
-          }),
-        ),
+        _Text(assistantFill('valuationTooFew', {'count': count, 'minimum': '${valuation.minimumComparables ?? 5}'})),
         more,
       ];
     }
@@ -467,7 +467,8 @@ class AssistantCard extends StatelessWidget {
                               },
                             ),
                           ),
-                        if (critAir != null && critAir != CritAir.unknownDefaultOpenApi) SpecChip(critAirLabel(critAir)),
+                        if (critAir != null && critAir != CritAir.unknownDefaultOpenApi)
+                          SpecChip(critAirLabel(critAir)),
                       ],
                     ),
                     if ((listing.city ?? '').isNotEmpty || (listing.damaged ?? false))
@@ -629,7 +630,10 @@ class _Rows extends StatelessWidget {
             label: term.isEmpty ? value : '$term : $value',
             excludeSemantics: true,
             child: term.isEmpty
-                ? SizedBox(width: double.infinity, child: Text(value, style: theme.textTheme.bodyMedium))
+                ? SizedBox(
+                    width: double.infinity,
+                    child: Text(value, style: theme.textTheme.bodyMedium),
+                  )
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -659,10 +663,8 @@ class _Text extends StatelessWidget {
   final bool soft;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: soft ? AppColors.inkSoft : null),
-  );
+  Widget build(BuildContext context) =>
+      Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: soft ? AppColors.inkSoft : null));
 }
 
 /// The text of a block whose heading is not shown; TalkBack reads the heading first.
