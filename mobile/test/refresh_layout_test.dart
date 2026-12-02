@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/fake_assistant.dart';
 import 'support/fake_auth.dart';
 import 'support/fake_http.dart';
 import 'support/fake_messages.dart';
@@ -155,6 +156,62 @@ void main() {
         await _scrollThrough(tester, find.byType(Scrollable).first);
         expect(find.text('Supprimer mon compte'), findsOneWidget);
       });
+    });
+
+    testWidgets('the assistant: its entries, the notice, every block type, a countdown, the composer', (tester) async {
+      _smallPhoneLargeText(tester);
+      final assistant = FakeAssistant()
+        // Every block but the end of the conversation, which would close the composer.
+        ..answer([
+          for (final MapEntry(:key, :value) in blocks.entries)
+            if (key != 'NO_ANSWER_CONVERSATION_OVER') value,
+        ])
+        ..fail(FakeAssistant.busy(20));
+      final http = FakeHttp({
+        '/api/v1/listings/count': const FakeResponse.json(200, {'count': 12480, 'capped': false}),
+        '/api/v1/listings/l1': FakeResponse.json(200, detailJson()),
+        '/api/v1/listings/l1/similar': const FakeResponse.json(200, <Object>[]),
+        '/api/v1/reference/features': const FakeResponse.json(200, featuresJson),
+      }, handlers: assistant.handlers);
+      await pumpApp(tester, http, location: '/annonces/l1');
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Une question sur cette annonce ?'), 300);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Une question sur cette annonce ?'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      // Every block in one answer, then a busy minute counted down under it.
+      for (final message in ['Tout', 'Encore']) {
+        await tester.enterText(find.byType(TextField), message);
+        await tester.pump();
+        await tester.tap(find.byTooltip('Envoyer'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+      // The countdown, at the bottom where the thread follows it; cancelled, the message is back.
+      expect(find.text('Annuler'), findsOneWidget);
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 50000));
+      await tester.pumpAndSettle();
+      await _scrollThrough(tester, find.byType(Scrollable).first);
+    });
+
+    testWidgets('the Rechercher home with the assistant’s card', (tester) async {
+      _smallPhoneLargeText(tester);
+      final assistant = FakeAssistant();
+      await pumpApp(
+        tester,
+        FakeHttp({
+          '/api/v1/listings/count': const FakeResponse.json(200, {'count': 12480, 'capped': false}),
+        }, handlers: assistant.handlers),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Décrivez ce que vous cherchez à l’assistant'), 300);
+      await tester.pumpAndSettle();
+      await _scrollThrough(tester, find.byType(Scrollable).first);
     });
   });
 }
