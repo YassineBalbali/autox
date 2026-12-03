@@ -72,12 +72,21 @@ public class AnswerBuilder {
      *                in one of them, and the search's validator takes a place only as written
      */
     public Answer build(Plan plan, String message, List<String> earlier) {
+        return build(plan, message, earlier, null);
+    }
+
+    /**
+     * @param meant the listing meant when the plan names none (the page's, the one in focus, the
+     *              only one shown), or null: the one whose « Contacter le vendeur » a refusal shows
+     */
+    public Answer build(Plan plan, String message, List<String> earlier, UUID meant) {
         String conversation = earlier.isEmpty() ? message : message + "\n" + String.join("\n", earlier);
         Building answer = new Building();
         if (asksForSellerDetails(message)) {
             // Before anything the plan says, and instead of it when it has no listing to show: the
             // seller is reached through the listing's "Contacter le vendeur", never through us.
-            answer.noAnswer(Plan.Reason.SELLER_CONTACT, listingOf(plan));
+            UUID listing = listingOf(plan);
+            answer.noAnswer(Plan.Reason.SELLER_CONTACT, listing != null ? listing : meant);
             if (EnumSet.of(Plan.Intent.NO_ANSWER, Plan.Intent.HELP, Plan.Intent.CLARIFY).contains(plan.intent())) {
                 return answer.done();
             }

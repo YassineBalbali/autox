@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -252,7 +253,7 @@ class AssistantIntegrationTest extends AbstractIntegrationTest {
 
             planner.plans(json("""
                     {"intent": "FINANCE", "calls": [{"tool": "simulate_financing", "ref": "L1", "downPaymentEuros": 1000, "months": 30}]}"""));
-            turn(Map.of("message", "Et sur 30 mois avec 1000 € d'apport ?", "state", state))
+            turn(Map.of("message", "Et la première sur 30 mois avec 1000 € d'apport ?", "state", state))
                     .andExpect(jsonPath("$.blocks[0].type").value("FINANCING"))
                     .andExpect(jsonPath("$.blocks[0].financing.borrowedAmount").value(800_000))
                     // 30 months is not a whole number of years: the simulator's default, 48.
@@ -892,6 +893,108 @@ class AssistantIntegrationTest extends AbstractIntegrationTest {
             org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
                     "INSERT INTO assistant_usage_code (day, code, occurrences) VALUES (CURRENT_DATE, 'une 208 pas chère', 1)"))
                     .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("after the Android live test")
+    class AfterTheAndroidLiveTest {
+
+        /** The next turn, sent from a new address: the anonymous daily limit is per caller. */
+        private JsonNode next(Map<String, Object> body) throws Exception {
+            address = "198.51.100." + ADDRESSES.getAndIncrement() % 250;
+            return json(turn(body).andExpect(status().isOk()).andReturn());
+        }
+
+        @SuppressWarnings("unchecked")
+        private Map<String, Object> state(JsonNode answer) {
+            return objectMapper.convertValue(answer.get("state"), Map.class);
+        }
+
+        /** The code the next turn gives a listing: its place among those shown. */
+        private String code(JsonNode answer, UUID id) {
+            List<String> shown = new ArrayList<>();
+            answer.at("/state/shown").forEach(node -> shown.add(node.asText()));
+            return "L" + (shown.indexOf(id.toString()) + 1);
+        }
+
+        @Test
+        @DisplayName("asks which car to « Je cherche » after a search, an explanation, a financing and a refusal decided while busy")
+        void nothingAskedAfterAConversation() throws Exception {
+            listing(Map.of("priceAmount", 900_000L));
+            UUID bordeaux = listing(Map.of("priceAmount", 1_459_000L));
+            listing(Map.of("priceAmount", 1_100_000L));
+
+            planner.plans(json("""
+                    {"intent": "SEARCH", "calls": [{"tool": "search_listings", "criteria": {"model": "208"}, "sort": "PRICE_DESC"}]}"""));
+            JsonNode searched = next(Map.of("message", "Une Peugeot 208"));
+            assertThat(searched.at("/state/shown/0").asText()).isEqualTo(bordeaux.toString());
+
+            planner.plans(json("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": \"L1\"}]}"));
+            JsonNode explained = next(Map.of("message", "Explique-moi la première", "state", state(searched)));
+            assertThat(explained.at("/state/focus").asText()).isEqualTo(bordeaux.toString());
+
+            planner.plans(json("""
+                    {"intent": "FINANCE", "calls": [{"tool": "simulate_financing", "months": 48, "downPaymentEuros": 2000}]}"""));
+            JsonNode financed = next(Map.of("message", "Combien par mois sur 4 ans avec 2 000 € d'apport ?",
+                    "state", state(explained)));
+            assertThat(financed.at("/blocks/0/listingId").asText()).isEqualTo(bordeaux.toString());
+
+            // The provider busy: the refusal is decided without a plan, and still shows the
+            // listing in focus, for « Contacter le vendeur ».
+            planner.busy(17);
+            JsonNode refused = next(Map.of("message", "Donne-moi le numéro du vendeur", "state", state(financed)));
+            assertThat(refused.at("/blocks/0/reason").asText()).isEqualTo("SELLER_CONTACT");
+            assertThat(refused.at("/blocks/0/listingId").asText()).isEqualTo(bordeaux.toString());
+            pacing.clear();
+
+            // The planner repeats the explanation and the financing of the listing in focus.
+            String focus = code(refused, bordeaux);
+            planner.plans(json("""
+                    {"intent": "EXPLAIN", "calls": [{"tool": "get_listing", "ref": "%s"},
+                     {"tool": "simulate_financing", "ref": "%s", "months": 48, "downPaymentEuros": 2000}]}"""
+                    .formatted(focus, focus)));
+            JsonNode asked = next(Map.of("message", "Je cherche", "state", state(refused)));
+            assertThat(asked.get("blocks")).hasSize(1);
+            assertThat(asked.at("/blocks/0/type").asText()).isEqualTo("CLARIFY");
+            assertThat(asked.at("/blocks/0/question").asText()).isEqualTo("WHAT_CAR");
+        }
+
+        @Test
+        @DisplayName("shows « Contacter le vendeur » on the only listing shown, when the plan names none")
+        void refusalOnTheOnlyListing() throws Exception {
+            UUID only = listing(Map.of());
+            planner.plans(json("{\"intent\": \"NO_ANSWER\", \"noAnswer\": \"OUT_OF_SCOPE\"}"));
+            JsonNode refused = next(Map.of("message", "Quel est le téléphone du vendeur ?",
+                    "state", Map.of("earlier", List.of("Une 208"), "shown", List.of(only.toString()), "turns", 1)));
+            assertThat(refused.at("/blocks/0/listingId").asText()).isEqualTo(only.toString());
+
+            // Several shown and none meant: no listing to contact.
+            UUID second = listing(Map.of());
+            planner.plans(json("{\"intent\": \"NO_ANSWER\", \"noAnswer\": \"OUT_OF_SCOPE\"}"));
+            JsonNode none = next(Map.of("message", "Quel est le téléphone du vendeur ?",
+                    "state", Map.of("earlier", List.of(), "shown", List.of(only.toString(), second.toString()), "turns", 1)));
+            assertThat(none.at("/blocks/0/listingId").isMissingNode() || none.at("/blocks/0/listingId").isNull()).isTrue();
+        }
+
+        @Test
+        @DisplayName("makes the listing a turn is sent from the one in focus, kept among those shown, after a conversation about another")
+        void pageBecomesTheFocus() throws Exception {
+            UUID talkedAbout = listing(Map.of());
+            UUID opened = listing(Map.of("priceAmount", 1_200_000L));
+            planner.plans(json("{\"intent\": \"CRIT_AIR\", \"calls\": [{\"tool\": \"crit_air\"}]}"));
+            JsonNode fromThePage = next(Map.of("message", "Quelle vignette ?", "context", Map.of("listingId", opened.toString()),
+                    "state", Map.of("earlier", List.of("Une 208"), "shown", List.of(talkedAbout.toString()), "turns", 1,
+                            "focus", talkedAbout.toString())));
+            assertThat(fromThePage.at("/blocks/0/listingId").asText()).isEqualTo(opened.toString());
+            assertThat(fromThePage.at("/state/focus").asText()).isEqualTo(opened.toString());
+            assertThat(fromThePage.at("/state/shown")).extracting(JsonNode::asText).contains(opened.toString());
+
+            // The next turn, sent from elsewhere, is still about it.
+            planner.plans(json("{\"intent\": \"FINANCE\", \"calls\": [{\"tool\": \"simulate_financing\"}]}"));
+            JsonNode financed = next(Map.of("message", "Combien par mois ?", "state", state(fromThePage)));
+            assertThat(financed.at("/blocks/0/type").asText()).isEqualTo("FINANCING");
+            assertThat(financed.at("/blocks/0/listingId").asText()).isEqualTo(opened.toString());
         }
     }
 

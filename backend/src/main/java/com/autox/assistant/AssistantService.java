@@ -136,7 +136,8 @@ public class AssistantService {
     /**
      * The refusal of a seller's contact details, alone (docs/assistant-plan.md, 3.3), for a message
      * that asks for them and has no plan to follow: two invalid plans, or a planner that could not
-     * be asked. With « Contacter le vendeur » on the page's listing, when the panel is on one.
+     * be asked. With « Contacter le vendeur » on the listing meant, whenever one is known: the
+     * page's, the one in focus, or the only one shown (live test after A5).
      *
      * @param record whether to count the turn: not when its failure was counted already
      */
@@ -145,7 +146,7 @@ public class AssistantService {
                                        long tokensIn, long tokensOut, boolean record) {
         UUID pageListing = request.context() == null ? null : request.context().listingId();
         References.Table table = references.build(state.shown(), pageListing);
-        UUID listing = table.pageListing() == null ? null : table.resolve(table.pageListing()).orElse(null);
+        UUID listing = PlanValidator.meant(table, state.focus());
         List<AssistantBlock> blocks = new ArrayList<>();
         if (message.removed()) {
             blocks.add(AssistantBlock.of(AssistantBlock.Type.CONTACT_REMOVED));
@@ -163,7 +164,23 @@ public class AssistantService {
             int minorUnit = currencies.findById(CURRENCY).map(Currency::getMinorUnit).orElse((short) 2);
             traced.accept(EvalTrace.of(plan, answer, blocks, table, minorUnit, rejected, attempts, tokensIn, tokensOut, json));
         }
-        return new TurnResponse(blocks, next(state, message.text(), List.of(), ConversationMemory.of(state)));
+        UUID page = page(table);
+        return new TurnResponse(blocks, next(state, message.text(), page == null ? List.of() : List.of(page),
+                onThePage(ConversationMemory.of(state), page)));
+    }
+
+    /** The listing whose page the turn was sent from, when the table holds it. */
+    private static UUID page(References.Table table) {
+        return table.pageListing() == null ? null : table.resolve(table.pageListing()).orElse(null);
+    }
+
+    /**
+     * The memory with the page's listing in focus (live test after A5): a turn sent from a listing's
+     * page is about it from then on, though the conversation was about another car, until the plan
+     * says otherwise; and it stays among the listings shown, so the next turn can point at it.
+     */
+    private static ConversationMemory.Memory onThePage(ConversationMemory.Memory memory, UUID page) {
+        return page == null ? memory : new ConversationMemory.Memory(memory.search(), memory.car(), page);
     }
 
     private TurnResponse planAndAnswer(TurnRequest request, TurnRequest.State state, ContactMask.Masked message,
@@ -281,7 +298,8 @@ public class AssistantService {
         }
 
         Plan plan = withSetAside(valid.plan(), planned.setAside());
-        AnswerBuilder.Answer answer = answers.build(plan, message.text(), state.earlier());
+        AnswerBuilder.Answer answer = answers.build(plan, message.text(), state.earlier(),
+                PlanValidator.meant(table, memory.focus()));
         blocks.addAll(answer.blocks());
         usage.record(AssistantUsage.Outcome.ANSWERED, plan.intent(), answer.reasons(), attempts - 1, tokensIn, tokensOut);
         log.info("Assistant turn: intent={} tools={} reasons={} attempts={} tokens={}/{} {} ms",
@@ -290,7 +308,14 @@ public class AssistantService {
         if (properties.evalTrace()) {
             traced.accept(EvalTrace.of(plan, answer, blocks, table, minorUnit, rejected, attempts, tokensIn, tokensOut, json));
         }
-        return new TurnResponse(blocks, next(state, message.text(), answer.shown(), ConversationMemory.after(plan, memory)));
+        UUID page = page(table);
+        List<UUID> shown = new ArrayList<>();
+        if (page != null) {
+            shown.add(page);
+        }
+        shown.addAll(answer.shown());
+        return new TurnResponse(blocks, next(state, message.text(), shown,
+                ConversationMemory.after(plan, onThePage(memory, page))));
     }
 
     /** What was set aside before planning is quoted back as not understood, first. */
