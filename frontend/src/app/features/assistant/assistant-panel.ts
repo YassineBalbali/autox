@@ -12,9 +12,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { of } from 'rxjs';
 
-import { ErrorCode } from '../../core/api';
+import { ErrorCode, ListingsPublicService } from '../../core/api';
 import { linkedSegments } from '../../shared/format/linked-text';
 import { Icon } from '../../shared/ui/icon';
 import { SEARCH_PATH } from '../search/legacy-search-redirect';
@@ -55,6 +57,7 @@ export class AssistantPanel {
 
   protected readonly assistant = inject(Assistant);
   private readonly injector = inject(Injector);
+  private readonly listings = inject(ListingsPublicService);
   private readonly composer = viewChild.required<ElementRef<HTMLInputElement>>('composer');
   private readonly thread = viewChild.required<ElementRef<HTMLElement>>('thread');
 
@@ -65,6 +68,28 @@ export class AssistantPanel {
     route: segment.path ? routeOf(segment.path) : null,
   }));
   protected readonly suggestions = [WORDS.suggestPrice, WORDS.suggestFinance, WORDS.suggestSimilar];
+
+  /**
+   * The listing whose page is open, by its make and model: the context of the next turn, shown above
+   * the composer each time the panel is on a listing, whatever the conversation was about before.
+   */
+  private readonly listing = rxResource({
+    params: () => this.listingId(),
+    stream: ({ params }) => (params ? this.listings.detail({ id: params }) : of(null)),
+  });
+  protected readonly about = computed(() => {
+    if (!this.listingId()) {
+      return null;
+    }
+    const vehicle = this.listing.hasValue() ? this.listing.value()?.vehicle : undefined;
+    const name = [vehicle?.make, vehicle?.model].filter(Boolean).join(' ');
+    return name ? fill(WORDS.aboutListing, { listing: name }) : WORDS.aboutThisListing;
+  });
+  /** The listing a message was last sent about from this panel: its suggestions are then used up. */
+  private readonly askedAbout = signal<string | null>(null);
+  protected readonly suggesting = computed(
+    () => !!this.listingId() && this.askedAbout() !== this.listingId() && this.canSendNow(),
+  );
 
   protected readonly draft = signal('');
   protected readonly counter = computed(() =>
@@ -127,6 +152,7 @@ export class AssistantPanel {
       return;
     }
     this.assistant.send(text, this.listingId());
+    this.askedAbout.set(this.listingId());
     this.draft.set('');
     this.composer().nativeElement.focus();
   }

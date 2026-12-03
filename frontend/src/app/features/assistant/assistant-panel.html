@@ -38,14 +38,6 @@
           }
         }
       </p>
-
-      @if (listingId() && !assistant.busy()) {
-        <div class="panel__suggestions" role="group" [attr.aria-label]="words.suggestions">
-          @for (suggestion of suggestions; track suggestion) {
-            <button class="btn btn--quiet btn--sm" type="button" (click)="send(suggestion)">{{ suggestion }}</button>
-          }
-        </div>
-      }
     }
 
     <ol class="panel__entries">
@@ -99,6 +91,22 @@
   </div>
 
   <div class="visually-hidden" aria-live="polite" aria-atomic="true" data-live>{{ announcement() }}</div>
+
+  @if (about(); as about) {
+    <div class="panel__context" data-context>
+      <p class="panel__about">
+        <app-icon name="car-front" [size]="16" />
+        <span>{{ about }}</span>
+      </p>
+      @if (suggesting()) {
+        <div class="panel__suggestions" role="group" [attr.aria-label]="words.suggestions">
+          @for (suggestion of suggestions; track suggestion) {
+            <button class="btn btn--quiet btn--sm" type="button" (click)="send(suggestion)">{{ suggestion }}</button>
+          }
+        </div>
+      }
+    </div>
+  }
 
   <form class="panel__composer" (submit)="submit($event)">
     <label class="visually-hidden" for="assistant-message">{{ words.composerLabel }}</label>

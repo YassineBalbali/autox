@@ -118,6 +118,35 @@
   border-left-color: var(--c-warn);
 }
 
+/* The listing whose page is open: the next turn's context, above the composer. */
+.panel__context {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4) 0;
+  background: var(--c-surface);
+  border-top: var(--divider);
+}
+
+.panel__about {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--c-ink);
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.panel__context + .panel__composer {
+  border-top: 0;
+}
+
 .panel__suggestions {
   display: flex;
   flex-wrap: wrap;

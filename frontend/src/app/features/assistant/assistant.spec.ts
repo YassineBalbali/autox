@@ -47,8 +47,22 @@ describe('Assistant AutoX on the site', () => {
 
   const pending = (url: string): TestRequest[] =>
     backend.match((request) => request.url === url).filter((request) => !request.cancelled);
+  /** The listing pages' own requests, answered as they come: what the context card names. */
+  let names: Record<string, [string, string]> = {};
+  const listings = () => {
+    for (const request of backend.match((r) => /\/api\/v1\/listings\/[^/]+$/.test(r.url)).filter((r) => !r.cancelled)) {
+      const id = request.request.url.split('/').at(-1)!;
+      const name = names[id];
+      if (name) {
+        request.flush({ id, vehicle: { make: name[0], model: name[1] } });
+      } else {
+        request.flush({ code: 'NOT_FOUND' }, { status: 404, statusText: 'Not Found' });
+      }
+    }
+  };
   const settle = async () => {
     fixture.detectChanges();
+    listings();
     await fixture.whenStable();
     fixture.detectChanges();
   };
@@ -107,6 +121,10 @@ describe('Assistant AutoX on the site', () => {
     request.flush({ blocks, state });
     await settle();
   }
+
+  beforeEach(() => {
+    names = { '01a1': ['Peugeot', '208'], '01a2': ['Renault', 'Clio'] };
+  });
 
   afterEach(() => vi.restoreAllMocks());
 
@@ -171,6 +189,62 @@ describe('Assistant AutoX on the site', () => {
 
     const second = await write('Et sur 4 ans ?');
     expect(second.request.body).toEqual({ message: 'Et sur 4 ans ?', state: STATE, context: { listingId: '01a1' } });
+  });
+
+  it('opened on a listing with no conversation: « À propos de » that listing and its three suggestions, above the composer', async () => {
+    await visit('/annonces/01a1');
+    await openPanel();
+
+    expect(text('.panel__about')).toBe('À propos de : Peugeot 208');
+    // Above the composer, outside the thread.
+    expect(root.querySelector('.panel__thread [data-context]')).toBeNull();
+    expect(root.querySelector('[data-context] + .panel__composer')).not.toBeNull();
+    expect([...root.querySelectorAll('[data-context] .panel__suggestions button')].map((b) => b.textContent?.trim()))
+      .toEqual(['Expliquer ce prix', 'Simuler un financement', 'Annonces similaires']);
+
+    // Used once sent; the listing stays the context.
+    await answer(await write('Combien par mois ?'), [BLOCKS.FINANCING]);
+    expect(root.querySelector('.panel__suggestions')).toBeNull();
+    expect(text('.panel__about')).toBe('À propos de : Peugeot 208');
+  });
+
+  it('opened on another listing with a conversation under way: the history kept, the new listing in context, its suggestions offered', async () => {
+    await visit('/annonces/01a1');
+    await openPanel();
+    await answer(await write('Expliquer ce prix'), [BLOCKS.LISTING_FACTS]);
+    (root.querySelector('.panel__close') as HTMLButtonElement).click();
+    await settle();
+
+    await TestBed.inject(Router).navigateByUrl('/annonces/01a2');
+    await settle();
+    await openPanel();
+
+    expect(text('.entry--user')).toContain('Expliquer ce prix');
+    expect(text('.entry--answer')).toContain('Peugeot 208');
+    expect(text('.panel__about')).toBe('À propos de : Renault Clio');
+    const suggestion = root.querySelector<HTMLButtonElement>('[data-context] .panel__suggestions button')!;
+    expect(suggestion.textContent?.trim()).toBe('Expliquer ce prix');
+
+    suggestion.click();
+    await settle();
+    // The new listing is the turn's context; the server makes it the focus.
+    expect(pending(TURNS)[0].request.body).toEqual({
+      message: 'Expliquer ce prix',
+      state: STATE,
+      context: { listingId: '01a2' },
+    });
+  });
+
+  it('names « cette annonce » when the listing cannot be read, and shows no listing context off a listing page', async () => {
+    names = {};
+    await visit('/annonces/01a1');
+    await openPanel();
+    expect(text('.panel__about')).toBe('À propos de cette annonce');
+
+    await visit('/recherche');
+    await openPanel();
+    expect(root.querySelector('[data-context]')).toBeNull();
+    expect(root.querySelector('.panel__suggestions')).toBeNull();
   });
 
   it('forgets the conversation on « Nouvelle conversation »: the next turn has no state', async () => {

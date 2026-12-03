@@ -512,6 +512,8 @@
     "busyToday": "L’assistant est très demandé aujourd’hui.",
     "classicSearch": "Utiliser la recherche classique",
     "suggestions": "Suggestions",
+    "aboutListing": "À propos de : {listing}",
+    "aboutThisListing": "À propos de cette annonce",
     "suggestPrice": "Expliquer ce prix",
     "suggestFinance": "Simuler un financement",
     "suggestSimilar": "Annonces similaires",
