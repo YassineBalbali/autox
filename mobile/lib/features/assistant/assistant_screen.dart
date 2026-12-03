@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/labels/linked_text.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/pending.dart';
+import '../listing/listing_providers.dart';
 import '../search/search_locations.dart';
 import 'assistant_blocks.dart';
 import 'assistant_controller.dart';
@@ -61,12 +62,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   AssistantController get _assistant => ref.read(assistantProvider.notifier);
 
+  /// A message sent since the screen was opened: the listing's suggestions are used up.
+  bool _asked = false;
+
   void _send(String text) {
     if (text.trim().isEmpty || !_assistant.canSend) {
       return;
     }
     _assistant.send(text, listingId: widget.listingId);
     _draft.clear();
+    setState(() => _asked = true);
   }
 
   /// A refusal's way forward: the first words of a message, to finish.
@@ -149,10 +154,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
     final thread = <Widget>[
       if (busy) _BusyBanner(onSearch: () => context.go(searchHomeLocation)),
-      if (conversation.entries.isEmpty) ...[
-        _Notice(onOpen: (path) => openSitePath(ref, path)),
-        if (widget.listingId != null && !busy) _Suggestions(onTap: _send),
-      ],
+      if (conversation.entries.isEmpty) _Notice(onOpen: (path) => openSitePath(ref, path)),
       for (final (index, entry) in conversation.entries.indexed)
         switch (entry) {
           UserEntry(:final text) => _UserBubble(key: index == lastAsked ? _lastAsked : null, text: text),
@@ -228,6 +230,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             label: _announcement(conversation),
             child: const SizedBox(width: double.infinity, height: 1),
           ),
+          if (widget.listingId case final listingId?)
+            _ListingContext(listingId: listingId, onSuggestion: canSendNow && !_asked ? _send : null),
           _Composer(
             controller: _draft,
             focus: _focus,
@@ -312,30 +316,70 @@ class _Panel extends StatelessWidget {
   );
 }
 
-/// From a listing's page, before the first message: three questions about it.
-class _Suggestions extends StatelessWidget {
-  const _Suggestions({required this.onTap});
+/// Opened from a listing's page, above the composer, whatever the conversation was about before:
+/// which listing the next turn is about (« À propos de : Peugeot 208 »), and its three questions
+/// until a message is sent. The listing is each turn's context; the server makes it the focus.
+class _ListingContext extends ConsumerWidget {
+  const _ListingContext({required this.listingId, required this.onSuggestion});
 
-  final ValueChanged<String> onTap;
+  final String listingId;
+
+  /// Null once a message was sent from this screen, or while none can be.
+  final ValueChanged<String>? onSuggestion;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    label: assistantWord('suggestions'),
-    explicitChildNodes: true,
-    child: Wrap(
-      spacing: AppSpace.s2,
-      runSpacing: AppSpace.s2,
-      children: [
-        for (final key in const ['suggestPrice', 'suggestFinance', 'suggestSimilar'])
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(minimumSize: const Size(AppSizes.touch, AppSizes.touch)),
-            onPressed: () => onTap(assistantWord(key)),
-            child: Text(assistantWord(key)),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final vehicle = ref.watch(listingDetailProvider(listingId)).value?.vehicle;
+    final name = [vehicle?.make, vehicle?.model].whereType<String>().where((part) => part.isNotEmpty).join(' ');
+    final about = name.isEmpty ? assistantWord('aboutThisListing') : assistantFill('aboutListing', {'listing': name});
+    final theme = Theme.of(context);
+    return Container(
+      key: const ValueKey('assistant-listing-context'),
+      width: double.infinity,
+      color: AppColors.surface,
+      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s3, AppSpace.gutter, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(LucideIcons.carFront, size: AppSizes.iconSmall, color: AppColors.inkSoft),
+              const SizedBox(width: AppSpace.s2),
+              Expanded(
+                child: Text(
+                  about,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(color: AppColors.ink),
+                ),
+              ),
+            ],
           ),
-      ],
-    ),
-  );
+          if (onSuggestion case final onTap?)
+            Semantics(
+              container: true,
+              label: assistantWord('suggestions'),
+              explicitChildNodes: true,
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppSpace.s2),
+                child: Wrap(
+                  spacing: AppSpace.s2,
+                  runSpacing: AppSpace.s2,
+                  children: [
+                    for (final key in const ['suggestPrice', 'suggestFinance', 'suggestSimilar'])
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(AppSizes.touch, AppSizes.touch)),
+                        onPressed: () => onTap(assistantWord(key)),
+                        child: Text(assistantWord(key)),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _UserBubble extends StatelessWidget {

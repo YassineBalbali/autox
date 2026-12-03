@@ -181,6 +181,10 @@ void main() {
       await tester.tap(find.text('Une question sur cette annonce ?'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      // The listing's card and its three questions above the composer still leave the thread room.
+      expect(find.text('À propos de : Peugeot 3008'), findsOneWidget);
+      expect(find.text('Annonces similaires'), findsOneWidget);
+      expect(tester.getSize(find.byType(SingleChildScrollView).first).height, greaterThan(120));
 
       // Every block in one answer, then a busy minute counted down under it.
       for (final message in ['Tout', 'Encore']) {

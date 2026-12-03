@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:autox/features/assistant/assistant_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,6 +27,11 @@ Map<String, FakeResponse> _routes() => {
   '/api/v1/listings/count': const FakeResponse.json(200, {'count': 12480, 'capped': false}),
   '/api/v1/listings/l1': FakeResponse.json(200, detailJson()),
   '/api/v1/listings/l1/similar': const FakeResponse.json(200, <Object>[]),
+  '/api/v1/listings/l2': FakeResponse.json(200, {
+    ...detailJson(id: 'l2'),
+    'vehicle': {...detailJson()['vehicle']! as Map<String, Object?>, 'make': 'Renault', 'model': 'Clio'},
+  }),
+  '/api/v1/listings/l2/similar': const FakeResponse.json(200, <Object>[]),
   '/api/v1/reference/features': const FakeResponse.json(200, featuresJson),
 };
 
@@ -105,8 +111,12 @@ void main() {
       await tester.tap(find.text('Une question sur cette annonce ?'));
       await tester.pumpAndSettle();
 
+      // Above the composer, outside the thread: which listing, and its three questions.
+      final context = find.byKey(const ValueKey('assistant-listing-context'));
+      expect(find.descendant(of: context, matching: find.text('À propos de : Peugeot 3008')), findsOneWidget);
+      expect(find.descendant(of: find.byType(SingleChildScrollView).first, matching: context), findsNothing);
       for (final suggestion in ['Expliquer ce prix', 'Simuler un financement', 'Annonces similaires']) {
-        expect(find.widgetWithText(OutlinedButton, suggestion), findsOneWidget);
+        expect(find.descendant(of: context, matching: find.widgetWithText(OutlinedButton, suggestion)), findsOneWidget);
       }
       await tester.tap(find.widgetWithText(OutlinedButton, 'Simuler un financement'));
       await tester.pumpAndSettle();
@@ -116,7 +126,56 @@ void main() {
         'context': {'listingId': 'l1'},
       });
       expect(find.text('Simulation de financement'), findsOneWidget);
+      // Used once sent; the listing stays the context.
       expect(find.text('Expliquer ce prix'), findsNothing);
+      expect(find.text('À propos de : Peugeot 3008'), findsOneWidget);
+    });
+
+    testWidgets('from another listing, a conversation under way: the history kept, that listing in context, its '
+        'suggestions', (tester) async {
+      assistant
+        ..answer([blocks['LISTING_FACTS']!])
+        ..answer([blocks['FINANCING']!]);
+      await open(tester, location: '/annonces/l1');
+      await tester.tap(find.text('Une question sur cette annonce ?'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Expliquer ce prix'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      GoRouter.of(tester.element(find.text('Une question sur cette annonce ?'))).go('/annonces/l2');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Une question sur cette annonce ?'));
+      await tester.pumpAndSettle();
+
+      // The earlier exchange, about the 3008, is still there.
+      expect(find.text('L’annonce'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(SingleChildScrollView).first, matching: find.text('Expliquer ce prix')),
+        findsOneWidget,
+      );
+      expect(find.text('À propos de : Renault Clio'), findsOneWidget);
+      expect(find.text('À propos de : Peugeot 3008'), findsNothing);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Simuler un financement'));
+      await tester.pumpAndSettle();
+
+      // The new listing is the turn's context; the server makes it the focus.
+      expect(assistant.sent.last, {
+        'message': 'Simuler un financement',
+        'state': serverState(1),
+        'context': {'listingId': 'l2'},
+      });
+    });
+
+    testWidgets('names « cette annonce » until the listing is read', (tester) async {
+      http = FakeHttp({
+        ..._routes(),
+        '/api/v1/listings/l3': const FakeResponse.json(404, {'status': 404}),
+      }, handlers: assistant.handlers);
+      await open(tester, location: assistantAboutListing('l3'));
+      expect(find.text('À propos de cette annonce'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Expliquer ce prix'), findsOneWidget);
     });
   });
 
