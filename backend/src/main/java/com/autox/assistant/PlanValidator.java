@@ -190,7 +190,92 @@ public class PlanValidator {
         if (checked.stream().noneMatch(call -> call.tool() == Plan.PRIMARY.get(planned))) {
             return new Invalid("calls");
         }
-        return new Valid(new Plan(planned, List.copyOf(checked), null, null, notUnderstood));
+        return backed(new Plan(planned, List.copyOf(checked), null, null, notUnderstood), message, references, memory);
+    }
+
+    /**
+     * A plan about listings must come from this message (live test after A5): « Je cherche », after
+     * a listing was explained and financed, was planned as that explanation and financing again,
+     * from the earlier turns alone. A plan on listings is followed when the message points at one
+     * (a code, « la deuxième », « celle-ci », its make or model, its price), or asks something of the
+     * listing meant (the page's, the one in focus, the only one shown) without naming it: « Et par
+     * mois ? ». Otherwise the user is asked: which listing, when the message asks about one; which
+     * car, when it asks about none.
+     */
+    private static Result backed(Plan plan, String message, References.Table references, ConversationMemory.Memory memory) {
+        Set<UUID> targets = new LinkedHashSet<>();
+        for (Plan.Call call : plan.calls()) {
+            switch (call) {
+                case Plan.OneListing one -> targets.add(one.listingId());
+                case Plan.Finance f when f.listingId() != null -> targets.add(f.listingId());
+                case Plan.CritAirOf c when c.listingId() != null -> targets.add(c.listingId());
+                case Plan.Compare c -> targets.addAll(c.listingIds());
+                default -> {
+                }
+            }
+        }
+        if (targets.isEmpty() || pointsAtAListing(message, references)) {
+            return new Valid(plan);
+        }
+        boolean asks = ASKS_ABOUT_A_LISTING.matcher(fold(message)).find() || message.contains("?");
+        Set<UUID> meant = new LinkedHashSet<>();
+        implicit(references).ifPresent(meant::add);
+        if (memory.focus() != null) {
+            meant.add(memory.focus());
+        }
+        boolean comparing = plan.intent() == Plan.Intent.COMPARE && COMPARING.matcher(fold(message)).find();
+        if (asks && (comparing || meant.containsAll(targets))) {
+            return new Valid(plan);
+        }
+        return new Valid(new Plan(Plan.Intent.CLARIFY, List.of(), null,
+                asks ? Plan.Question.WHICH_LISTING : Plan.Question.WHAT_CAR, plan.notUnderstood()));
+    }
+
+    /** Pointing at a listing shown, in the folded message: its code, its rank, a demonstrative. */
+    private static final Pattern POINTS_AT = Pattern.compile("\\bl ?\\d{1,2}\\b|\\b(premier|premiere|deuxieme|second|seconde"
+            + "|troisieme|quatrieme|cinquieme|sixieme|septieme|huitieme|neuvieme|dixieme|dernier|derniere)s?\\b"
+            + "|\\b(la|le) (\\d{1,2}|1re|1ere|2e|3e)\\b|n°\\s?\\d|\\bnumero\\s?\\d|\\b(cette|cet|ces|celle|celles|celui|ceux|ceci)\\b"
+            + "|\\bannonces?\\b|\\b(la|le|les) (moins|plus|meme)\\b|\\bles (deux|trois)\\b");
+
+    /** Asking something of a listing, in the folded message: its price, terms, sticker, details, likes. */
+    private static final Pattern ASKS_ABOUT_A_LISTING = Pattern.compile("financ|credit|mensualit|\\bmois\\b|\\bans?\\b"
+            + "|apport|emprunt|\\bpret\\b|crit|vignette|explique|detail|resume|\\binfos?\\b|similaire|pareil|ressembl"
+            + "|compar|differen|\\bprix\\b|\\bcher(e|es|s)?\\b|combien|kilometr|\\bkm\\b|\\bage\\b|annee|garantie|controle|entretien"
+            + "|\\b(elle|il)\\b|\\bsa\\b|\\bson\\b|\\bses\\b");
+
+    /**
+     * Whether the message points at a listing of the table: a code, a rank or a demonstrative, a
+     * word of a listing's make and model (« la Clio »), or a listing's price as written.
+     */
+    static boolean pointsAtAListing(String message, References.Table references) {
+        String folded = fold(message);
+        if (POINTS_AT.matcher(folded).find()) {
+            return true;
+        }
+        List<String> written = words(message);
+        Set<Long> amounts = written(message);
+        for (References.Reference reference : references.references()) {
+            String label = reference.label();
+            String name = label.contains(",") ? label.substring(0, label.indexOf(',')) : label;
+            boolean named = words(name).stream()
+                    .filter(word -> !List.of("marque", "hors", "catalogue").contains(word))
+                    .filter(word -> word.length() >= 3 || (word.length() == 2 && word.matches(".*\\d.*")))
+                    .anyMatch(written::contains);
+            var price = Pattern.compile("(?:^|\\D)(\\d+) EUR\\b").matcher(label);
+            boolean priced = price.find() && amounts.contains(Long.parseLong(price.group(1)));
+            if (named || priced) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The listing meant when none is named: the page's, else the one in focus, else the only one
+     * known. The one whose « Contacter le vendeur » a refusal shows.
+     */
+    static UUID meant(References.Table table, UUID focus) {
+        return implicit(withFocus(table, focus)).orElse(null);
     }
 
     /**

@@ -29,6 +29,9 @@ class PlanValidatorTest {
             new References.Reference("L1", FIRST, "Peugeot 208, 2020, 40000 km, 10000 EUR, PETROL, MANUAL"),
             new References.Reference("L2", SECOND, "Peugeot 208, 2019, 60000 km, 9000 EUR, PETROL, MANUAL")), "L1");
 
+    /** A message the test is not about: one that asks of a listing, as a follow-up does. */
+    private static final String ANY = "Et celle-ci ?";
+
     private final PlanValidator validator = new PlanValidator();
 
     private PlanValidator.Result check(String plan, String message) throws Exception {
@@ -53,26 +56,26 @@ class PlanValidatorTest {
         @Test
         @DisplayName("refuses what is not an object, an intent that is not ours, and a call its intent does not use")
         void shape() throws Exception {
-            assertThat(validator.validate(JSON.readTree("[]"), "x", TABLE, 2)).isEqualTo(new PlanValidator.Invalid("plan"));
-            assertThat(invalid("{\"intent\": \"POEM\"}", "x")).isEqualTo("intent");
-            assertThat(invalid("{\"intent\": \"search\", \"calls\": []}", "x")).isEqualTo("intent");
+            assertThat(validator.validate(JSON.readTree("[]"), ANY, TABLE, 2)).isEqualTo(new PlanValidator.Invalid("plan"));
+            assertThat(invalid("{\"intent\": \"POEM\"}", ANY)).isEqualTo("intent");
+            assertThat(invalid("{\"intent\": \"search\", \"calls\": []}", ANY)).isEqualTo("intent");
             assertThat(invalid("""
-                    {"intent": "SEARCH", "calls": [{"tool": "simulate_financing", "amountEuros": 10000}]}""", "x"))
+                    {"intent": "SEARCH", "calls": [{"tool": "simulate_financing", "amountEuros": 10000}]}""", ANY))
                     .isEqualTo("calls[0].tool");
-            assertThat(invalid("{\"intent\": \"SEARCH\", \"calls\": [{\"tool\": \"send_email\"}]}", "x"))
+            assertThat(invalid("{\"intent\": \"SEARCH\", \"calls\": [{\"tool\": \"send_email\"}]}", ANY))
                     .isEqualTo("calls[0].tool");
         }
 
         @Test
         @DisplayName("needs one to three calls, the intent's own among them")
         void calls() throws Exception {
-            assertThat(invalid("{\"intent\": \"SEARCH\"}", "x")).isEqualTo("calls");
-            assertThat(invalid("{\"intent\": \"SEARCH\", \"calls\": []}", "x")).isEqualTo("calls");
+            assertThat(invalid("{\"intent\": \"SEARCH\"}", ANY)).isEqualTo("calls");
+            assertThat(invalid("{\"intent\": \"SEARCH\", \"calls\": []}", ANY)).isEqualTo("calls");
             String four = "{\"tool\": \"get_listing\", \"ref\": \"L1\"}";
-            assertThat(invalid("{\"intent\": \"EXPLAIN\", \"calls\": [%s, %s, %s, %s]}".formatted(four, four, four, four), "x"))
+            assertThat(invalid("{\"intent\": \"EXPLAIN\", \"calls\": [%s, %s, %s, %s]}".formatted(four, four, four, four), ANY))
                     .isEqualTo("calls");
             // EXPLAIN may add Crit'Air; a lone Crit'Air is the Crit'Air (second evaluation).
-            Plan critAir = valid("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"crit_air\", \"ref\": \"L1\"}]}", "x");
+            Plan critAir = valid("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"crit_air\", \"ref\": \"L1\"}]}", ANY);
             assertThat(critAir.intent()).isEqualTo(Plan.Intent.CRIT_AIR);
             assertThat(critAir.calls()).containsExactly(new Plan.CritAirOf(FIRST, null, null, null));
         }
@@ -80,13 +83,13 @@ class PlanValidatorTest {
         @Test
         @DisplayName("takes a no-answer only with a reason the planner may give, and a question from the list")
         void noAnswerAndClarify() throws Exception {
-            assertThat(valid("{\"intent\": \"NO_ANSWER\", \"noAnswer\": \"OUT_OF_SCOPE\", \"calls\": null}", "x").noAnswer())
+            assertThat(valid("{\"intent\": \"NO_ANSWER\", \"noAnswer\": \"OUT_OF_SCOPE\", \"calls\": null}", ANY).noAnswer())
                     .isEqualTo(Plan.Reason.OUT_OF_SCOPE);
-            assertThat(invalid("{\"intent\": \"NO_ANSWER\", \"noAnswer\": \"NO_RESULTS\"}", "x")).isEqualTo("noAnswer");
-            assertThat(invalid("{\"intent\": \"NO_ANSWER\", \"noAnswer\": \"ADVICE\", \"calls\": [{\"tool\": \"search_help\"}]}", "x"))
+            assertThat(invalid("{\"intent\": \"NO_ANSWER\", \"noAnswer\": \"NO_RESULTS\"}", ANY)).isEqualTo("noAnswer");
+            assertThat(invalid("{\"intent\": \"NO_ANSWER\", \"noAnswer\": \"ADVICE\", \"calls\": [{\"tool\": \"search_help\"}]}", ANY))
                     .isEqualTo("calls");
-            assertThat(valid("{\"intent\": \"CLARIFY\", \"clarify\": \"BUDGET\"}", "x").clarify()).isEqualTo(Plan.Question.BUDGET);
-            assertThat(invalid("{\"intent\": \"CLARIFY\", \"clarify\": \"What is your budget?\"}", "x")).isEqualTo("clarify");
+            assertThat(valid("{\"intent\": \"CLARIFY\", \"clarify\": \"BUDGET\"}", ANY).clarify()).isEqualTo(Plan.Question.BUDGET);
+            assertThat(invalid("{\"intent\": \"CLARIFY\", \"clarify\": \"What is your budget?\"}", ANY)).isEqualTo("clarify");
         }
 
         @Test
@@ -105,25 +108,25 @@ class PlanValidatorTest {
         @Test
         @DisplayName("maps a reference to the id the server holds, and refuses one that is not in the table")
         void refs() throws Exception {
-            Plan plan = valid("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": \"L2\"}]}", "x");
+            Plan plan = valid("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": \"L2\"}]}", ANY);
             assertThat(plan.calls()).containsExactly(new Plan.OneListing(Plan.Tool.GET_LISTING, SECOND));
 
-            assertThat(invalid("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": \"L3\"}]}", "x"))
+            assertThat(invalid("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": \"L3\"}]}", ANY))
                     .isEqualTo("calls[0].ref");
-            assertThat(invalid("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": \"" + FIRST + "\"}]}", "x"))
+            assertThat(invalid("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": \"" + FIRST + "\"}]}", ANY))
                     .isEqualTo("calls[0].ref");
-            assertThat(invalid("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": 1}]}", "x"))
+            assertThat(invalid("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": 1}]}", ANY))
                     .isEqualTo("calls[0].ref");
         }
 
         @Test
         @DisplayName("compares two or three distinct known listings, and nothing else")
         void compare() throws Exception {
-            assertThat(valid("{\"intent\": \"COMPARE\", \"calls\": [{\"tool\": \"compare_listings\", \"refs\": [\"L2\", \"L1\"]}]}", "x")
+            assertThat(valid("{\"intent\": \"COMPARE\", \"calls\": [{\"tool\": \"compare_listings\", \"refs\": [\"L2\", \"L1\"]}]}", ANY)
                     .calls()).containsExactly(new Plan.Compare(List.of(SECOND, FIRST)));
             for (String refs : List.of("[\"L1\"]", "[\"L1\", \"L1\"]", "[\"L1\", \"L9\"]", "\"L1,L2\"",
                     "[\"L1\", \"L2\", \"L1\", \"L2\"]")) {
-                assertThat(invalid("{\"intent\": \"COMPARE\", \"calls\": [{\"tool\": \"compare_listings\", \"refs\": " + refs + "}]}", "x"))
+                assertThat(invalid("{\"intent\": \"COMPARE\", \"calls\": [{\"tool\": \"compare_listings\", \"refs\": " + refs + "}]}", ANY))
                         .as(refs).isEqualTo("calls[0].refs");
             }
         }
@@ -133,7 +136,7 @@ class PlanValidatorTest {
     class Financing {
 
         private Plan.Finance finance(String args) throws Exception {
-            Plan plan = valid("{\"intent\": \"FINANCE\", \"calls\": [{\"tool\": \"simulate_financing\", " + args + "}]}", "x");
+            Plan plan = valid("{\"intent\": \"FINANCE\", \"calls\": [{\"tool\": \"simulate_financing\", " + args + "}]}", ANY);
             return (Plan.Finance) plan.calls().getFirst();
         }
 
@@ -163,11 +166,11 @@ class PlanValidatorTest {
         void refused() throws Exception {
             String base = "{\"intent\": \"FINANCE\", \"calls\": [{\"tool\": \"simulate_financing\", %s}]}";
             // Neither a price nor a code, and no page's or single listing to fall back on.
-            assertThat(validator.validate(JSON.readTree(base.formatted("\"months\": 48")), "x",
+            assertThat(validator.validate(JSON.readTree(base.formatted("\"months\": 48")), ANY,
                     new References.Table(TABLE.references(), null), 2)).isEqualTo(new PlanValidator.Invalid("calls[0].amountEuros"));
-            assertThat(invalid(base.formatted("\"amountEuros\": 50"), "x")).isEqualTo("calls[0].amountEuros");
-            assertThat(invalid(base.formatted("\"amountEuros\": 20000000"), "x")).isEqualTo("calls[0].amountEuros");
-            assertThat(invalid(base.formatted("\"ref\": \"L7\", \"amountEuros\": 10000"), "x")).isEqualTo("calls[0].ref");
+            assertThat(invalid(base.formatted("\"amountEuros\": 50"), ANY)).isEqualTo("calls[0].amountEuros");
+            assertThat(invalid(base.formatted("\"amountEuros\": 20000000"), ANY)).isEqualTo("calls[0].amountEuros");
+            assertThat(invalid(base.formatted("\"ref\": \"L7\", \"amountEuros\": 10000"), ANY)).isEqualTo("calls[0].ref");
         }
     }
 
@@ -181,26 +184,26 @@ class PlanValidatorTest {
         @Test
         @DisplayName("needs the model, fuel, power, year and mileage in their bounds, and drops a bad month")
         void value() throws Exception {
-            Plan.Value value = (Plan.Value) valid(VALUE.formatted(100, 2020, 13, 40000), "x").calls().getFirst();
+            Plan.Value value = (Plan.Value) valid(VALUE.formatted(100, 2020, 13, 40000), ANY).calls().getFirst();
             assertThat(value).isEqualTo(new Plan.Value("Peugeot", "208", FuelType.PETROL, 100, 2020, null, 40000, null));
 
-            assertThat(invalid(VALUE.formatted(5, 2020, 1, 40000), "x")).isEqualTo("calls[0].powerHp");
-            assertThat(invalid(VALUE.formatted(100, 1900, 1, 40000), "x")).isEqualTo("calls[0].year");
-            assertThat(invalid(VALUE.formatted(100, Year.now().getValue() + 2, 1, 40000), "x")).isEqualTo("calls[0].year");
-            assertThat(invalid(VALUE.formatted(100, 2020, 1, 2_000_000), "x")).isEqualTo("calls[0].mileageKm");
-            assertThat(invalid(VALUE.replace("PETROL", "OTHER").formatted(100, 2020, 1, 40000), "x")).isEqualTo("calls[0].fuel");
+            assertThat(invalid(VALUE.formatted(5, 2020, 1, 40000), ANY)).isEqualTo("calls[0].powerHp");
+            assertThat(invalid(VALUE.formatted(100, 1900, 1, 40000), ANY)).isEqualTo("calls[0].year");
+            assertThat(invalid(VALUE.formatted(100, Year.now().getValue() + 2, 1, 40000), ANY)).isEqualTo("calls[0].year");
+            assertThat(invalid(VALUE.formatted(100, 2020, 1, 2_000_000), ANY)).isEqualTo("calls[0].mileageKm");
+            assertThat(invalid(VALUE.replace("PETROL", "OTHER").formatted(100, 2020, 1, 40000), ANY)).isEqualTo("calls[0].fuel");
         }
 
         @Test
         @DisplayName("reads a listing's Crit'Air, or a described car's from a fuel and a year")
         void critAir() throws Exception {
             String base = "{\"intent\": \"CRIT_AIR\", \"calls\": [{\"tool\": \"crit_air\", %s}]}";
-            assertThat(valid(base.formatted("\"ref\": \"L1\""), "x").calls())
+            assertThat(valid(base.formatted("\"ref\": \"L1\""), ANY).calls())
                     .containsExactly(new Plan.CritAirOf(FIRST, null, null, null));
-            assertThat(valid(base.formatted("\"fuel\": \"DIESEL\", \"year\": 2015, \"month\": 4"), "x").calls())
+            assertThat(valid(base.formatted("\"fuel\": \"DIESEL\", \"year\": 2015, \"month\": 4"), ANY).calls())
                     .containsExactly(new Plan.CritAirOf(null, FuelType.DIESEL, 2015, 4));
-            assertThat(invalid(base.formatted("\"fuel\": \"OTHER\", \"year\": 2015"), "x")).isEqualTo("calls[0].fuel");
-            assertThat(invalid(base.formatted("\"fuel\": \"DIESEL\", \"year\": 1900"), "x")).isEqualTo("calls[0].year");
+            assertThat(invalid(base.formatted("\"fuel\": \"OTHER\", \"year\": 2015"), ANY)).isEqualTo("calls[0].fuel");
+            assertThat(invalid(base.formatted("\"fuel\": \"DIESEL\", \"year\": 1900"), ANY)).isEqualTo("calls[0].year");
         }
     }
 
@@ -212,10 +215,10 @@ class PlanValidatorTest {
         void search() throws Exception {
             Plan.Search search = (Plan.Search) valid("""
                     {"intent": "SEARCH", "calls": [{"tool": "search_listings", "criteria": {"make": "peugeot"}, "sort": "PRICE_ASC"}]}""",
-                    "x").calls().getFirst();
+                    ANY).calls().getFirst();
             assertThat(search.criteria().get("make").asText()).isEqualTo("peugeot");
             assertThat(search.sort()).isEqualTo(SearchSort.PRICE_ASC);
-            assertThat(invalid("{\"intent\": \"SEARCH\", \"calls\": [{\"tool\": \"search_listings\", \"criteria\": \"peugeot\"}]}", "x"))
+            assertThat(invalid("{\"intent\": \"SEARCH\", \"calls\": [{\"tool\": \"search_listings\", \"criteria\": \"peugeot\"}]}", ANY))
                     .isEqualTo("calls[0].criteria");
         }
 
@@ -240,7 +243,7 @@ class PlanValidatorTest {
             assertThat(invalid(base.formatted("\"signature annonce\""), "Comment signaler une annonce suspecte ?"))
                     .isEqualTo("calls[0].query");
             assertThat(invalid(base.formatted("\"" + "a ".repeat(101) + "\""), "a")).isEqualTo("calls[0].query");
-            assertThat(invalid(base.formatted("null"), "x")).isEqualTo("calls[0].query");
+            assertThat(invalid(base.formatted("null"), ANY)).isEqualTo("calls[0].query");
         }
     }
 
@@ -269,7 +272,7 @@ class PlanValidatorTest {
             assertThat(plan.intent()).isEqualTo(Plan.Intent.CRIT_AIR);
             assertThat(plan.calls()).containsExactly(new Plan.CritAirOf(null, FuelType.DIESEL, 2011, 1));
             // A call the intent does not use at all is still a plan at odds with itself.
-            assertThat(check("{\"intent\": \"SEARCH\", \"calls\": [{\"tool\": \"crit_air\", \"ref\": \"L1\"}]}", "x", one))
+            assertThat(check("{\"intent\": \"SEARCH\", \"calls\": [{\"tool\": \"crit_air\", \"ref\": \"L1\"}]}", ANY, one))
                     .isEqualTo(new PlanValidator.Invalid("calls[0].tool"));
         }
 
@@ -283,9 +286,9 @@ class PlanValidatorTest {
                     "Compare les deux premières", one)).plan().calls())
                     .containsExactly(new Plan.TooFewToCompare(List.of(only)));
             // No listing meant: the question the planner asked.
-            assertThat(((PlanValidator.Valid) check("{\"intent\": \"FINANCE\", \"clarify\": \"BUDGET\"}", "x", several))
+            assertThat(((PlanValidator.Valid) check("{\"intent\": \"FINANCE\", \"clarify\": \"BUDGET\"}", ANY, several))
                     .plan().clarify()).isEqualTo(Plan.Question.BUDGET);
-            assertThat(check("{\"intent\": \"FINANCE\"}", "x", several)).isEqualTo(new PlanValidator.Invalid("calls"));
+            assertThat(check("{\"intent\": \"FINANCE\"}", ANY, several)).isEqualTo(new PlanValidator.Invalid("calls"));
         }
 
         @Test
@@ -297,9 +300,9 @@ class PlanValidatorTest {
             assertThat(value.intent()).isEqualTo(Plan.Intent.CLARIFY);
             assertThat(value.clarify()).isEqualTo(Plan.Question.VEHICLE);
             assertThat(((PlanValidator.Valid) check("{\"intent\": \"CRIT_AIR\", \"calls\": [{\"tool\": \"crit_air\", \"year\": 2015}]}",
-                    "x", none)).plan().clarify()).isEqualTo(Plan.Question.VEHICLE);
+                    ANY, none)).plan().clarify()).isEqualTo(Plan.Question.VEHICLE);
             // With no detail at all and a listing meant, it is that listing's.
-            assertThat(((PlanValidator.Valid) check("{\"intent\": \"CRIT_AIR\", \"calls\": [{\"tool\": \"crit_air\"}]}", "x", one))
+            assertThat(((PlanValidator.Valid) check("{\"intent\": \"CRIT_AIR\", \"calls\": [{\"tool\": \"crit_air\"}]}", ANY, one))
                     .plan().calls()).containsExactly(new Plan.CritAirOf(only, null, null, null));
         }
 
@@ -341,14 +344,14 @@ class PlanValidatorTest {
                     .isEqualTo(new PlanValidator.Valid(new Plan(Plan.Intent.FINANCE,
                             List.of(new Plan.Finance(only, null, 200_000L, 48, null)), null, null, List.of())));
             // Two listings and no page: which one is not for the server to guess.
-            assertThat(check(finance, "x", new References.Table(TABLE.references(), null)))
+            assertThat(check(finance, ANY, new References.Table(TABLE.references(), null)))
                     .isEqualTo(new PlanValidator.Invalid("calls[0].amountEuros"));
             // The page's listing, among several.
-            assertThat(((PlanValidator.Valid) check(finance, "x", TABLE)).plan().calls())
+            assertThat(((PlanValidator.Valid) check(finance, ANY, TABLE)).plan().calls())
                     .containsExactly(new Plan.Finance(FIRST, null, 200_000L, 48, null));
-            assertThat(((PlanValidator.Valid) check("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\"}]}", "x", one))
+            assertThat(((PlanValidator.Valid) check("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\"}]}", ANY, one))
                     .plan().calls()).containsExactly(new Plan.OneListing(Plan.Tool.GET_LISTING, only));
-            assertThat(((PlanValidator.Valid) check("{\"intent\": \"CRIT_AIR\", \"calls\": [{\"tool\": \"crit_air\"}]}", "x", one))
+            assertThat(((PlanValidator.Valid) check("{\"intent\": \"CRIT_AIR\", \"calls\": [{\"tool\": \"crit_air\"}]}", ANY, one))
                     .plan().calls()).containsExactly(new Plan.CritAirOf(only, null, null, null));
         }
 
@@ -357,16 +360,16 @@ class PlanValidatorTest {
         void looseCodes() throws Exception {
             for (String ref : List.of("\"l1\"", "\" L 1 \"")) {
                 assertThat(((PlanValidator.Valid) check("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": "
-                        + ref + "}]}", "x", one)).plan().calls()).as(ref).containsExactly(new Plan.OneListing(Plan.Tool.GET_LISTING, only));
+                        + ref + "}]}", ANY, one)).plan().calls()).as(ref).containsExactly(new Plan.OneListing(Plan.Tool.GET_LISTING, only));
             }
             // Blank: no code, so the listing meant, here the only one.
             assertThat(((PlanValidator.Valid) check("{\"intent\": \"SIMILAR\", \"calls\": [{\"tool\": \"similar_listings\", \"ref\": \" \"}]}",
-                    "x", one)).plan().calls()).containsExactly(new Plan.OneListing(Plan.Tool.SIMILAR_LISTINGS, only));
+                    ANY, one)).plan().calls()).containsExactly(new Plan.OneListing(Plan.Tool.SIMILAR_LISTINGS, only));
             // A code that names nothing is still refused.
-            assertThat(check("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": \"L2\"}]}", "x", one))
+            assertThat(check("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": \"L2\"}]}", ANY, one))
                     .isEqualTo(new PlanValidator.Invalid("calls[0].ref"));
             assertThat(((PlanValidator.Valid) check("{\"intent\": \"COMPARE\", \"calls\": [{\"tool\": \"compare_listings\", \"refs\": [\"l1\", \"L2 \"]}]}",
-                    "x", TABLE)).plan().calls()).containsExactly(new Plan.Compare(List.of(FIRST, SECOND)));
+                    ANY, TABLE)).plan().calls()).containsExactly(new Plan.Compare(List.of(FIRST, SECOND)));
         }
 
         @Test
@@ -390,7 +393,7 @@ class PlanValidatorTest {
         @Test
         @DisplayName("has no clarifying question about financing terms: the simulator has defaults (bug 1)")
         void noFinancingQuestion() throws Exception {
-            assertThat(check("{\"intent\": \"CLARIFY\", \"clarify\": \"FINANCING_TERMS\"}", "x", one))
+            assertThat(check("{\"intent\": \"CLARIFY\", \"clarify\": \"FINANCING_TERMS\"}", ANY, one))
                     .isEqualTo(new PlanValidator.Invalid("clarify"));
         }
 
@@ -428,7 +431,7 @@ class PlanValidatorTest {
     void durationsInsideTheTool(String months) throws Exception {
         Plan.Finance finance = (Plan.Finance) valid("""
                 {"intent": "FINANCE", "calls": [{"tool": "simulate_financing", "ref": "L1", "months": %s}]}""".formatted(months),
-                "x").calls().getFirst();
+                ANY).calls().getFirst();
         assertThat(finance.months()).isBetween(CreditFormula.MIN_MONTHS, CreditFormula.MAX_MONTHS);
         assertThat(finance.months() % 12).isZero();
     }
@@ -451,7 +454,7 @@ class PlanValidatorTest {
     void noCoercion() throws Exception {
         JsonNode plan = JSON.readTree("""
                 {"intent": "FINANCE", "calls": [{"tool": "simulate_financing", "amountEuros": "15000"}]}""");
-        assertThat(validator.validate(plan, "x", TABLE, 2)).isEqualTo(new PlanValidator.Invalid("calls[0].amountEuros"));
+        assertThat(validator.validate(plan, ANY, TABLE, 2)).isEqualTo(new PlanValidator.Invalid("calls[0].amountEuros"));
     }
 
     /** What a follow-up leaves out, read from the conversation's memory: the third evaluation. */
@@ -526,11 +529,11 @@ class PlanValidatorTest {
                     .containsExactly(new Plan.Finance(SECOND, null, null, 48, null));
             // An open page still comes first; a focus not among the listings is no listing.
             assertThat(((PlanValidator.Valid) validator.validate(JSON.readTree("""
-                    {"intent": "FINANCE", "calls": [{"tool": "simulate_financing"}]}"""), "x", TABLE, 2,
+                    {"intent": "FINANCE", "calls": [{"tool": "simulate_financing"}]}"""), ANY, TABLE, 2,
                     new ConversationMemory.Memory(null, null, SECOND))).plan().calls())
                     .containsExactly(new Plan.Finance(FIRST, null, null, null, null));
             assertThat(validator.validate(JSON.readTree("""
-                    {"intent": "FINANCE", "calls": [{"tool": "simulate_financing"}]}"""), "x", two, 2,
+                    {"intent": "FINANCE", "calls": [{"tool": "simulate_financing"}]}"""), ANY, two, 2,
                     new ConversationMemory.Memory(null, null, UUID.randomUUID())))
                     .isEqualTo(new PlanValidator.Invalid("calls[0].amountEuros"));
         }
@@ -617,6 +620,87 @@ class PlanValidatorTest {
                     .clarify()).isEqualTo(Plan.Question.BUDGET);
             // With neither a call nor a question, still a plan that cannot be followed.
             assertThat(invalid("{\"intent\": \"SEARCH\", \"calls\": []}", "Une voiture")).isEqualTo("calls");
+        }
+    }
+
+    /** The Android live test: a plan on listings that the message did not ask for. */
+    @Nested
+    class AfterTheAndroidLiveTest {
+
+        private final UUID third = UUID.randomUUID();
+        /** Three listings shown, the second explained and financed: in focus, no page open. */
+        private final References.Table shown = new References.Table(List.of(
+                TABLE.references().get(0), TABLE.references().get(1),
+                new References.Reference("L3", third, "Renault Clio, 2019, 62500 km, 10900 EUR, PETROL, MANUAL")), null);
+        private final ConversationMemory.Memory focused = new ConversationMemory.Memory(null, null, SECOND);
+        private static final String AGAIN = """
+                {"intent": "EXPLAIN", "calls": [{"tool": "get_listing", "ref": "L2"},
+                 {"tool": "simulate_financing", "ref": "L2", "months": 48, "downPaymentEuros": 2000}]}""";
+
+        private Plan read(String plan, String message) throws Exception {
+            return ((PlanValidator.Valid) validator.validate(JSON.readTree(plan), message, shown, 2, focused)).plan();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"Je cherche", "Bonjour", "je cherche une voiture"})
+        @DisplayName("asks which car to a message that names none and asks nothing, though the plan repeats the listing in focus")
+        void nothingAsked(String message) throws Exception {
+            Plan plan = read(AGAIN, message);
+            assertThat(plan.intent()).isEqualTo(Plan.Intent.CLARIFY);
+            assertThat(plan.clarify()).isEqualTo(Plan.Question.WHAT_CAR);
+            assertThat(plan.calls()).isEmpty();
+            // Another listing than the one in focus, or a comparison, the same.
+            assertThat(read("{\"intent\": \"FINANCE\", \"calls\": [{\"tool\": \"simulate_financing\", \"ref\": \"L3\"}]}",
+                    message).clarify()).isEqualTo(Plan.Question.WHAT_CAR);
+            assertThat(read("{\"intent\": \"COMPARE\", \"calls\": [{\"tool\": \"compare_listings\", \"refs\": [\"L1\", \"L2\"]}]}",
+                    message).clarify()).isEqualTo(Plan.Question.WHAT_CAR);
+        }
+
+        @Test
+        @DisplayName("asks which listing to a question about one that is not the listing meant and names none")
+        void whichListing() throws Exception {
+            Plan plan = read("{\"intent\": \"FINANCE\", \"calls\": [{\"tool\": \"simulate_financing\", \"ref\": \"L3\"}]}",
+                    "Combien par mois ?");
+            assertThat(plan.intent()).isEqualTo(Plan.Intent.CLARIFY);
+            assertThat(plan.clarify()).isEqualTo(Plan.Question.WHICH_LISTING);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"Et sur 5 ans ?", "Combien par mois avec 2000 € d'apport", "Et sa vignette",
+                "Elle a combien de km ?", "Des annonces similaires ?"})
+        @DisplayName("follows a plan on the listing in focus for a question that leaves it unnamed")
+        void followUpOnTheFocus(String message) throws Exception {
+            assertThat(read(AGAIN, message).intent()).isEqualTo(Plan.Intent.EXPLAIN);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"Explique-moi la troisième", "Et L3", "Et la Clio", "celle à 10900 €", "Et celle-ci",
+                "La dernière"})
+        @DisplayName("follows a plan on any listing the message points at: a rank, a code, its model, its price, a demonstrative")
+        void pointedAt(String message) throws Exception {
+            Plan plan = read("{\"intent\": \"EXPLAIN\", \"calls\": [{\"tool\": \"get_listing\", \"ref\": \"L3\"}]}", message);
+            assertThat(plan.calls()).containsExactly(new Plan.OneListing(Plan.Tool.GET_LISTING, third));
+        }
+
+        @Test
+        @DisplayName("follows a comparison asked for, and a plan on the page's listing")
+        void comparedAndPage() throws Exception {
+            assertThat(read("{\"intent\": \"COMPARE\", \"calls\": [{\"tool\": \"compare_listings\", \"refs\": [\"L1\", \"L3\"]}]}",
+                    "Compare-les").intent()).isEqualTo(Plan.Intent.COMPARE);
+            References.Table page = new References.Table(shown.references(), "L3");
+            assertThat(((PlanValidator.Valid) validator.validate(JSON.readTree(
+                    "{\"intent\": \"CRIT_AIR\", \"calls\": [{\"tool\": \"crit_air\"}]}"), "Quelle vignette ?", page, 2,
+                    focused)).plan().calls()).containsExactly(new Plan.CritAirOf(third, null, null, null));
+        }
+
+        @Test
+        @DisplayName("knows the listing meant for a refusal: the page's, else the one in focus, else the only one shown")
+        void meant() {
+            assertThat(PlanValidator.meant(new References.Table(shown.references(), "L3"), SECOND)).isEqualTo(third);
+            assertThat(PlanValidator.meant(shown, SECOND)).isEqualTo(SECOND);
+            assertThat(PlanValidator.meant(shown, null)).isNull();
+            assertThat(PlanValidator.meant(new References.Table(List.of(shown.references().get(2)), null), null))
+                    .isEqualTo(third);
         }
     }
 }
