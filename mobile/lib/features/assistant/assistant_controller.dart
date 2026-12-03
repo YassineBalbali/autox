@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:autox_api/autox_api.dart'
     show AssistantBlock, AssistantCapabilities, AssistantNoAnswerReason, AssistantUnavailableReason, ErrorCode;
+import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_failure.dart';
 import '../../core/api/api_providers.dart';
+import '../../core/labels/labels.g.dart' show errorCodeLabel;
 
 /// Assistant AutoX in the app (docs/assistant-plan.md, 8.3): whether this server has it, and the
 /// conversation. The web's `features/assistant/assistant.ts`, rule for rule.
@@ -20,14 +22,17 @@ const autoRetryMaxSeconds = 30;
 /// Times the same message is sent again after a busy minute, before the wait is left to the user.
 const maxAutoRetries = 2;
 
-const _capabilitiesPath = '/api/v1/assistant/capabilities';
-const _turnPath = '/api/v1/assistant/turn';
+/// The API's paths, as `frontend/openapi.json` declares them; `assistant_contract_test.dart` holds
+/// them to it, so the app and the server cannot drift apart. A path the server does not map answers
+/// 401 to an anonymous request, which once read here as an expired session.
+const assistantCapabilitiesPath = '/api/v1/assistant/capabilities';
+const assistantTurnPath = '/api/v1/assistant/turns';
 
 /// The server's answer, or null when it cannot be asked. Asked once, by the first screen that
 /// offers the assistant; a pull to refresh on the Rechercher home asks again.
 final assistantCapabilitiesProvider = FutureProvider<AssistantCapabilities?>((ref) async {
   try {
-    final response = await ref.watch(dioProvider).get<Map<String, dynamic>>(_capabilitiesPath);
+    final response = await ref.watch(dioProvider).get<Map<String, dynamic>>(assistantCapabilitiesPath);
     final body = response.data;
     return body == null ? null : AssistantCapabilities.fromJson(body);
   } on Object {
@@ -195,7 +200,7 @@ class AssistantController extends Notifier<AssistantConversation> {
       final response = await ref
           .read(dioProvider)
           .post<Map<String, dynamic>>(
-            _turnPath,
+            assistantTurnPath,
             data: {
               'message': message,
               'state': ?_state,
@@ -219,6 +224,12 @@ class AssistantController extends Notifier<AssistantConversation> {
       }
       final failure = ApiFailure.from(error);
       state = state.copyWith(pending: false);
+      if (_anonymousRefusal(error, failure)) {
+        // Anonymous use is allowed (D3): a 401 to a request that carried no token is the server's
+        // refusal, not a session that expired. Said as the assistant being unavailable.
+        _add(ErrorEntry(_nextId++, errorCodeLabel(ErrorCode.ASSISTANT_UNAVAILABLE), ErrorCode.ASSISTANT_UNAVAILABLE));
+        return;
+      }
       final code = failure is ServerFailure ? failure.code : null;
       final wait = failure is ServerFailure ? failure.retryAfterSeconds : null;
       if (code == ErrorCode.ASSISTANT_BUSY && wait != null && wait <= autoRetryMaxSeconds && retries < maxAutoRetries) {
@@ -231,6 +242,13 @@ class AssistantController extends Notifier<AssistantConversation> {
       _add(ErrorEntry(_nextId++, failure.message, code));
     }
   }
+
+  /// A 401 to a request sent without a token: there was no session to expire.
+  static bool _anonymousRefusal(Object error, ApiFailure failure) =>
+      failure is ServerFailure &&
+      failure.status == 401 &&
+      error is DioException &&
+      error.requestOptions.headers['Authorization'] == null;
 
   /// Counts a busy minute down, a second at a time, then sends the same message again.
   void _waitThenRetry(String message, String? listingId, int seconds, int retries) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:autox/features/assistant/assistant_controller.dart' show assistantCapabilitiesPath, assistantTurnPath;
 import 'package:dio/dio.dart';
 
 import 'fake_http.dart';
@@ -9,8 +10,10 @@ import 'fake_http.dart';
 /// are the web's (`frontend/src/app/features/assistant/assistant.fixture.ts`), as the API returns
 /// them.
 
-const capabilitiesPath = '/api/v1/assistant/capabilities';
-const turnPath = '/api/v1/assistant/turn';
+// The app's own paths: whatever the app calls is what this mock answers, and
+// assistant_contract_test.dart holds those paths to openapi.json.
+const capabilitiesPath = assistantCapabilitiesPath;
+const turnPath = assistantTurnPath;
 
 Map<String, Object?> capabilities({bool available = true, String? reason}) => {
   'available': available,

@@ -271,6 +271,20 @@ void main() {
       expect(find.text('Trouvez votre voiture'), findsOneWidget);
     });
 
+    testWidgets('signed out, a turn carries no token; a 401 to it is not « session expired »', (tester) async {
+      assistant.fail(const FakeResponse.json(401, {'status': 401, 'code': 'INVALID_TOKEN', 'title': 'Unauthorized'}));
+      await open(tester);
+      await ask(tester, 'Une 208');
+
+      expect(http.to(turnPath).single.headers['Authorization'], isNull);
+      expect(find.textContaining('session'), findsNothing);
+      expect(
+        find.text('L’assistant est indisponible pour le moment. Vous pouvez utiliser la recherche classique.'),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(TextButton, 'Utiliser la recherche classique'), findsOneWidget);
+    });
+
     testWidgets('the phone’s own timeout is said too, and the composer stays open', (tester) async {
       assistant.fail(const FakeResponse.error(DioExceptionType.receiveTimeout));
       await open(tester);
