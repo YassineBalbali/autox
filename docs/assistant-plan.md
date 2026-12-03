@@ -1606,3 +1606,13 @@ replace the release build already on the emulator; the suffix was not committed.
 - 16: the countdown.
 - 17–18: a listing's row and its suggestions.
 - 19: a spent quota.
+
+**After the live test (3 December 2026).** The first real turn failed: the app posted to
+`/api/v1/assistant/turn`, a path the server does not map, where it is `/turns`. Spring answers an
+unmapped path with 401, which the app worded as an expired session. The screenshots' stand-in API
+answered whatever path the app called, so nothing showed it. Fixed: the path, now one of the two
+constants `assistant_contract_test.dart` holds to `openapi.json` (method, anonymous access, the body's
+fields) and to the generated client, and that the tests' mock answers on, so the two cannot drift
+again. A 401 to a request that carried no token now says the assistant is unavailable, never « session
+expirée ». Checked signed out against the local API: the app on the emulator, and the web panel in a
+fresh browser profile (no `Authorization` header, `POST /turns` 200, the listings shown).

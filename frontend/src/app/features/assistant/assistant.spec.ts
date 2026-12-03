@@ -158,6 +158,8 @@ describe('Assistant AutoX on the site', () => {
     const first = pending(TURNS)[0];
     expect(first.request.method).toBe('POST');
     expect(first.request.body).toEqual({ message: 'Expliquer ce prix', context: { listingId: '01a1' } });
+    // Signed out: anonymous use, no token (D3).
+    expect(first.request.headers.has('Authorization')).toBe(false);
     expect(text('[data-thinking]')).toBe('L’assistant prépare sa réponse…');
     await answer(first, [BLOCKS.LISTING_FACTS]);
 
