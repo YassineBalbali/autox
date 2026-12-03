@@ -1616,3 +1616,25 @@ fields) and to the generated client, and that the tests' mock answers on, so the
 again. A 401 to a request that carried no token now says the assistant is unavailable, never « session
 expirée ». Checked signed out against the local API: the app on the emulator, and the web panel in a
 fresh browser profile (no `Authorization` header, `POST /turns` 200, the listings shown).
+
+**After the second live test (3 December 2026).** Search, explanation, financing and the refusal all
+worked; three things did not.
+
+- *« Je cherche » repeated the last explanation and financing.* After search → explain → finance →
+  seller's number (refused while the provider was busy, without a plan), the planner answered
+  « Je cherche » with that listing's facts and financing again, from the earlier turns alone. The
+  listing was the one in focus, so "backed by the focus" alone would not have caught it.
+  `PlanValidator` now follows a plan on listings (explain, finance, compare, similar, a listing's
+  Crit'Air) only when the message points at one (a code, a rank, a demonstrative, « annonce », its
+  make or model, its price), or asks something of the listing meant (the page's, the one in focus,
+  the only one shown) without naming it: « Et sur 5 ans ? », « Et sa vignette ». Otherwise
+  `WHICH_LISTING` when the message asks about a listing, `WHAT_CAR` when it asks about none. The
+  integration test replays the conversation. Every expected plan of the evaluation set still passes.
+- *No « Contacter le vendeur » on the refusal.* It named the page's listing only. Now the listing
+  meant, whether the refusal comes with a plan or without one (planner busy, down, or two invalid
+  plans): the page's, else the one in focus, else the only one shown.
+- *Opened from a listing with a conversation under way, nothing showed which listing it was about.*
+  The web panel and the app now show « À propos de : <marque modèle> » above the composer each time
+  they are opened on a listing, with its three suggestions until a message is sent, the history
+  kept. The server makes the listing a turn is sent from the focus and keeps it among those shown,
+  so the next turn is about it even sent from elsewhere.
