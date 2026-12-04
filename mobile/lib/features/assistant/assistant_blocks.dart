@@ -109,6 +109,7 @@ class AssistantBlockView extends ConsumerWidget {
         return [
           ..._cards(block.listings),
           if (_facts(block).isNotEmpty) ...[const SizedBox(height: AppSpace.s2), _Rows(rows: _facts(block))],
+          ..._noVerdict(ref),
           const SizedBox(height: AppSpace.s2),
           _Source(assistantWord('sourceListing')),
         ];
@@ -239,6 +240,34 @@ class AssistantBlockView extends ConsumerWidget {
       if (labelOf(userRoleLabels, facts.sellerRole).isNotEmpty)
         (assistantWord('factSeller'), labelOf(userRoleLabels, facts.sellerRole)),
     ];
+  }
+
+  /// Why a listing's facts carry no price indicator, in the indicator's own terms
+  /// (docs/price-indicator.md): a new car, a lease and a damaged car are never judged; any other
+  /// car had too few comparables, and La Cote, which can widen the comparison, is offered when the
+  /// make and model come from the catalogue it needs. Nothing when there is a verdict.
+  List<Widget> _noVerdict(WidgetRef ref) {
+    final facts = block.facts;
+    if (facts == null || (facts.verdict != null && facts.verdict != PriceLevel.unknownDefaultOpenApi)) {
+      return const [];
+    }
+    Widget note(String key) =>
+        KeyedSubtree(key: const Key('assistant-no-verdict'), child: _Text(assistantWord(key), soft: true));
+    final List<Widget> said;
+    if (facts.condition == 'NEW') {
+      said = [note('noVerdictNew')];
+    } else if (facts.offer == OfferType.LEASING) {
+      said = [note('noVerdictLeasing')];
+    } else if (facts.damageTypes != null) {
+      said = [note('noVerdictDamaged')];
+    } else {
+      said = [
+        note('noVerdictTooFew'),
+        if (facts.make != null && facts.model != null)
+          _Link(label: assistantWord('noVerdictLaCote'), external: true, onTap: () => openSitePath(ref, '/la-cote')),
+      ];
+    }
+    return [const SizedBox(height: AppSpace.s2), ...said];
   }
 
   /// The comparison's findings, each naming the listing it is about.

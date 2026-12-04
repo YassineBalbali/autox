@@ -20,6 +20,20 @@ Finder _composer() => find.widgetWithText(TextField, _composerName);
 
 String _eur(int minor) => formatPrice(minor);
 
+/// The fixture's listing facts with no price indicator, and [facts] changed.
+Map<String, Object?> _withoutVerdict(Map<String, Object?> facts) {
+  final block = blocks['LISTING_FACTS']!;
+  final known = block['facts']! as Map<String, Object?>;
+  return {
+    ...block,
+    'facts': {
+      for (final MapEntry(:key, :value) in known.entries)
+        if (key != 'verdict') key: value,
+      ...facts,
+    },
+  };
+}
+
 void main() {
   late FakeAssistant assistant;
   late FakeHttp http;
@@ -35,10 +49,10 @@ void main() {
     opened = [];
   });
 
-  /// The assistant, answering [names] (from the fixture) to one message.
-  Future<void> answered(WidgetTester tester, List<String> names, {SemanticsHandle? semantics}) async {
+  /// The assistant, answering [answer] to one message.
+  Future<void> answeredWith(WidgetTester tester, List<Map<String, Object?>> answer) async {
     useTallScreen(tester);
-    assistant.answer([for (final name in names) blocks[name]!]);
+    assistant.answer(answer);
     await pumpApp(tester, http, location: '/assistant', opened: opened);
     await tester.pumpAndSettle();
     await tester.enterText(_composer(), 'Une question');
@@ -46,6 +60,10 @@ void main() {
     await tester.tap(find.byTooltip('Envoyer'));
     await tester.pumpAndSettle();
   }
+
+  /// The assistant, answering [names] (from the fixture) to one message.
+  Future<void> answered(WidgetTester tester, List<String> names, {SemanticsHandle? semantics}) =>
+      answeredWith(tester, [for (final name in names) blocks[name]!]);
 
   FinderBase<SemanticsNode> label(Pattern text) => find.semantics.byLabel(text);
 
@@ -97,7 +115,35 @@ void main() {
       expect(label(fact), findsOne, reason: fact);
     }
     expect(find.text('D’après l’annonce'), findsOneWidget);
+    expect(find.byKey(const Key('assistant-no-verdict')), findsNothing);
     semantics.dispose();
+  });
+
+  testWidgets('no price indicator: why, and La Cote when it can value the car', (tester) async {
+    await answeredWith(tester, [_withoutVerdict({})]);
+    expect(
+      find.text('Pas d’indicateur de prix : il n’y a pas assez d’annonces comparables en ligne pour situer ce prix.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Estimer ce modèle sur La Cote'));
+    expect(opened, [Uri.parse('http://api.test-site/la-cote')]);
+  });
+
+  testWidgets('no price indicator on a new car, a lease or a damaged car, and no La Cote', (tester) async {
+    await answeredWith(tester, [
+      _withoutVerdict({'condition': 'NEW'}),
+      _withoutVerdict({'offer': 'LEASING'}),
+      _withoutVerdict({
+        'damageTypes': ['BODYWORK'],
+      }),
+      _withoutVerdict({'model': null}),
+    ]);
+    expect(find.textContaining('Pas d’indicateur de prix pour une voiture neuve'), findsOneWidget);
+    expect(find.textContaining('Pas d’indicateur de prix pour une location'), findsOneWidget);
+    expect(find.textContaining('Pas d’indicateur de prix pour une voiture endommagée'), findsOneWidget);
+    // A model typed as text: too few comparables, but La Cote needs the catalogue's.
+    expect(find.textContaining('pas assez d’annonces comparables en ligne'), findsOneWidget);
+    expect(find.text('Estimer ce modèle sur La Cote'), findsNothing);
   });
 
   testWidgets('a comparison names the listing of each finding, with the spreads', (tester) async {

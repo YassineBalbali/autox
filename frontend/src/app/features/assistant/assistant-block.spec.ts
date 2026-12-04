@@ -4,14 +4,25 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 
-import { AssistantBlock, AssistantBlockType, AssistantNoAnswerReason, BASE_PATH } from '../../core/api';
+import {
+  AssistantBlock,
+  AssistantBlockType,
+  AssistantListingFacts,
+  AssistantNoAnswerReason,
+  BASE_PATH,
+  DamageType,
+  OfferType,
+} from '../../core/api';
 import { AssistantBlockView } from './assistant-block';
 import { BLOCKS } from './assistant.fixture';
 import { BLOCK_HEADING, REASON_TEXT } from './assistant.fr';
 
 /** Each block as the panel shows it: the server's figures in the site's words, a source, a way on. */
 describe('AssistantBlockView', () => {
-  function render(block: AssistantBlock): { fixture: ComponentFixture<AssistantBlockView>; root: HTMLElement } {
+  function render(block: AssistantBlock): {
+    fixture: ComponentFixture<AssistantBlockView>;
+    root: HTMLElement;
+  } {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -35,7 +46,8 @@ describe('AssistantBlockView', () => {
         .filter(Boolean)
         .join(': '),
     );
-  const hrefs = (root: HTMLElement) => [...root.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+  const hrefs = (root: HTMLElement) =>
+    [...root.querySelectorAll('a')].map((a) => a.getAttribute('href'));
 
   it('gives every block a heading for screen readers, visible on the ones with content of their own', () => {
     for (const block of Object.values(BLOCKS)) {
@@ -69,6 +81,35 @@ describe('AssistantBlockView', () => {
     expect(text).toContain('100 ch');
     expect(text).toContain('Professionnel');
     expect(text).toContain('D’après l’annonce');
+    expect(render(BLOCKS.LISTING_FACTS).root.querySelector('[data-no-verdict]')).toBeNull();
+  });
+
+  it('says why a listing’s facts have no price indicator, and offers La Cote when it can value the car', () => {
+    const without = (facts: Partial<AssistantListingFacts>): AssistantBlock => ({
+      ...BLOCKS.LISTING_FACTS,
+      facts: { ...BLOCKS.LISTING_FACTS.facts, verdict: undefined, ...facts },
+    });
+    const root = (block: AssistantBlock) => render(block).root;
+    const note = (block: AssistantBlock) =>
+      root(block).querySelector('[data-no-verdict]')?.textContent?.trim();
+
+    // Too few comparables: the sentence, then La Cote, which can widen the comparison.
+    const used = root(without({}));
+    expect(note(without({}))).toBe(
+      'Pas d’indicateur de prix : il n’y a pas assez d’annonces comparables en ligne pour situer ce prix.',
+    );
+    expect(hrefs(used)).toEqual(['/annonces/01a1', '/la-cote']);
+    expect(words(used)).toContain('Estimer ce modèle sur La Cote');
+    // A model typed as text: La Cote needs the catalogue's.
+    expect(hrefs(root(without({ model: undefined })))).not.toContain('/la-cote');
+
+    // Never judged, whatever the comparables: no La Cote either.
+    expect(note(without({ condition: 'NEW' }))).toContain('pour une voiture neuve');
+    expect(note(without({ offer: OfferType.LEASING }))).toContain('pour une location');
+    expect(note(without({ damageTypes: [DamageType.BODYWORK] }))).toContain(
+      'pour une voiture endommagée',
+    );
+    expect(hrefs(root(without({ condition: 'NEW' })))).not.toContain('/la-cote');
   });
 
   it('names the listing each comparison finding is about', () => {
@@ -85,7 +126,9 @@ describe('AssistantBlockView', () => {
     const { root } = render(BLOCKS.FINANCING);
     const text = words(root);
     expect(root.querySelector('.block__figure-label')?.textContent?.trim()).toBe('Mensualité');
-    expect(root.querySelector('.block__figure-value')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('234,13 €');
+    expect(
+      root.querySelector('.block__figure-value')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('234,13 €');
     expect(pairs(root)).toContain('Durée: 48 mois');
     expect(pairs(root)).toContain('Taux annuel: 5,9 % (taux d’exemple, pas une offre de crédit)');
     expect(text).toContain('Un crédit vous engage et doit être remboursé.');
@@ -103,8 +146,12 @@ describe('AssistantBlockView', () => {
     const read = sticker.cloneNode(true) as HTMLElement;
     read.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
     expect(words(read).match(/Crit’Air ?2/g)).toEqual(['Crit’Air 2']);
-    expect(words(render(BLOCKS.CRIT_AIR_UNSETTLED).root)).toContain('seul le certificat officiel fait foi');
-    expect(words(render(BLOCKS.CRIT_AIR_UNSETTLED).root)).toContain('Le mois de première immatriculation décide');
+    expect(words(render(BLOCKS.CRIT_AIR_UNSETTLED).root)).toContain(
+      'seul le certificat officiel fait foi',
+    );
+    expect(words(render(BLOCKS.CRIT_AIR_UNSETTLED).root)).toContain(
+      'Le mois de première immatriculation décide',
+    );
   });
 
   it('shows a valuation’s range and its comparables, or says there are too few', () => {
@@ -118,7 +165,9 @@ describe('AssistantBlockView', () => {
 
   it('quotes a help passage with its links, and names the page and section it is from', () => {
     const { root } = render(BLOCKS.HELP_PASSAGE);
-    expect(words(root)).toContain('D’après nos pages d’aide : Centre d’aide › Comment arrêter les alertes ?');
+    expect(words(root)).toContain(
+      'D’après nos pages d’aide : Centre d’aide › Comment arrêter les alertes ?',
+    );
     expect(hrefs(root)).toEqual(['/aide#comment-arreter-les-alertes', '/mes-recherches']);
     expect(root.querySelector('strong')?.textContent).toBe('supprimez');
   });
@@ -149,7 +198,11 @@ describe('AssistantBlockView', () => {
   });
 
   it('says what it set aside: the words not understood, and contact details removed', () => {
-    expect(words(render(BLOCKS.NOT_UNDERSTOOD).root)).toContain('Je n’ai pas tenu compte de : couleur pistache');
-    expect(words(render(BLOCKS.CONTACT_REMOVED).root)).toContain('je les ai retirés avant de l’envoyer');
+    expect(words(render(BLOCKS.NOT_UNDERSTOOD).root)).toContain(
+      'Je n’ai pas tenu compte de : couleur pistache',
+    );
+    expect(words(render(BLOCKS.CONTACT_REMOVED).root)).toContain(
+      'je les ai retirés avant de l’envoyer',
+    );
   });
 });

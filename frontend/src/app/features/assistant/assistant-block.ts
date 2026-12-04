@@ -11,13 +11,19 @@ import {
   AssistantQuestion,
   FuelType,
   Gearbox,
+  OfferType,
   UserRole,
 } from '../../core/api';
 import { CREDIT_WARNING } from '../listing/financing-simulator';
 import { guideSegments } from '../info/guide';
 import { ContactAddress } from '../info/info-page';
 import { CritAirBadge } from '../../shared/listing/crit-air';
-import { FUEL_LABELS, GEARBOX_LABELS, SELLER_ROLE_LABELS, labelOf } from '../../shared/listing/labels.fr';
+import {
+  FUEL_LABELS,
+  GEARBOX_LABELS,
+  SELLER_ROLE_LABELS,
+  labelOf,
+} from '../../shared/listing/labels.fr';
 import { formatPrice } from '../../shared/listing/price';
 import { AssistantCard } from './assistant-card';
 import { AssistantSearchLinkView } from './assistant-search-link';
@@ -52,7 +58,14 @@ const STARTERS: readonly Starter[] = [
  */
 @Component({
   selector: 'app-assistant-block',
-  imports: [RouterLink, NgTemplateOutlet, AssistantCard, AssistantSearchLinkView, CritAirBadge, ContactAddress],
+  imports: [
+    RouterLink,
+    NgTemplateOutlet,
+    AssistantCard,
+    AssistantSearchLinkView,
+    CritAirBadge,
+    ContactAddress,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './assistant-block.html',
   styleUrl: './assistant-block.scss',
@@ -80,7 +93,9 @@ export class AssistantBlockView {
     const question = this.block().question;
     return question ? QUESTION_TEXT[question] : '';
   });
-  protected readonly offerQuestion = computed(() => this.block().question === AssistantQuestion.OFFER_TYPE);
+  protected readonly offerQuestion = computed(
+    () => this.block().question === AssistantQuestion.OFFER_TYPE,
+  );
 
   /** The listing a block is about, as a link, when it names one. */
   protected readonly listingLink = computed(() => {
@@ -98,11 +113,24 @@ export class AssistantBlockView {
     const push = (term: string, value: string | null | undefined) => {
       if (value) rows.push({ term, value });
     };
-    push(WORDS.factYear, facts.year ? (facts.month ? `${String(facts.month).padStart(2, '0')}/${facts.year}` : String(facts.year)) : null);
+    push(
+      WORDS.factYear,
+      facts.year
+        ? facts.month
+          ? `${String(facts.month).padStart(2, '0')}/${facts.year}`
+          : String(facts.year)
+        : null,
+    );
     push(WORDS.factMileage, facts.mileageKm !== undefined ? kilometres(facts.mileageKm) : null);
     push(WORDS.factFuel, facts.fuelType ? labelOf(FUEL_LABELS, facts.fuelType as FuelType) : null);
-    push(WORDS.factGearbox, facts.gearbox ? labelOf(GEARBOX_LABELS, facts.gearbox as Gearbox) : null);
-    push(WORDS.factPower, facts.powerHp ? fill(WORDS.power, { power: String(facts.powerHp) }) : null);
+    push(
+      WORDS.factGearbox,
+      facts.gearbox ? labelOf(GEARBOX_LABELS, facts.gearbox as Gearbox) : null,
+    );
+    push(
+      WORDS.factPower,
+      facts.powerHp ? fill(WORDS.power, { power: String(facts.powerHp) }) : null,
+    );
     push(
       WORDS.factPrice,
       facts.leasing?.monthlyPayment !== undefined
@@ -112,9 +140,20 @@ export class AssistantBlockView {
           : null,
     );
     push(WORDS.factCity, facts.city);
-    push(WORDS.factSeller, facts.sellerRole ? labelOf(SELLER_ROLE_LABELS, facts.sellerRole as UserRole) : null);
+    push(
+      WORDS.factSeller,
+      facts.sellerRole ? labelOf(SELLER_ROLE_LABELS, facts.sellerRole as UserRole) : null,
+    );
     return rows;
   });
+
+  /**
+   * Why a listing's facts carry no price indicator, in the indicator's own terms
+   * (docs/price-indicator.md): a new car, a lease and a damaged car are never judged; any other
+   * car had too few comparables, and La Cote, which can widen the comparison, is offered when
+   * the make and model come from the catalogue it needs. Null when there is a verdict.
+   */
+  protected readonly noVerdict = computed(() => noVerdictOf(this.block()));
 
   protected readonly financing = computed(() => {
     const financing = this.block().financing;
@@ -122,7 +161,8 @@ export class AssistantBlockView {
       return null;
     }
     const currency = financing.currencyCode ?? 'EUR';
-    const money = (amount: number | undefined) => (amount === undefined ? null : formatPrice(amount, currency));
+    const money = (amount: number | undefined) =>
+      amount === undefined ? null : formatPrice(amount, currency);
     const rate =
       financing.annualRatePercent === undefined
         ? null
@@ -136,7 +176,9 @@ export class AssistantBlockView {
         { term: WORDS.financingBorrowed, value: money(financing.borrowedAmount) },
         {
           term: WORDS.financingDuration,
-          value: financing.months ? fill(WORDS.financingMonths, { months: String(financing.months) }) : null,
+          value: financing.months
+            ? fill(WORDS.financingMonths, { months: String(financing.months) })
+            : null,
         },
         { term: WORDS.financingRate, value: rate },
         { term: WORDS.financingCost, value: money(financing.creditCost) },
@@ -144,7 +186,9 @@ export class AssistantBlockView {
       ].filter((row): row is { term: string; value: string } => row.value !== null),
       monthly: money(financing.monthlyAmount),
       warning: (financing.mentions ?? []).includes(AssistantFinancingMention.CREDIT_WARNING),
-      indicative: (financing.mentions ?? []).includes(AssistantFinancingMention.INDICATIVE_SIMULATION),
+      indicative: (financing.mentions ?? []).includes(
+        AssistantFinancingMention.INDICATIVE_SIMULATION,
+      ),
     };
   });
 
@@ -215,10 +259,18 @@ export class AssistantBlockView {
     push(WORDS.comparisonMostRecent, named(differences.mostRecent));
     push(WORDS.comparisonLowestLease, named(differences.lowestMonthlyLease));
     if (differences.priceSpread) {
-      rows.push({ term: '', value: fill(WORDS.comparisonPriceSpread, { amount: formatPrice(differences.priceSpread, currency) }) });
+      rows.push({
+        term: '',
+        value: fill(WORDS.comparisonPriceSpread, {
+          amount: formatPrice(differences.priceSpread, currency),
+        }),
+      });
     }
     if (differences.mileageSpread) {
-      rows.push({ term: '', value: fill(WORDS.comparisonMileageSpread, { km: kilometres(differences.mileageSpread) }) });
+      rows.push({
+        term: '',
+        value: fill(WORDS.comparisonMileageSpread, { km: kilometres(differences.mileageSpread) }),
+      });
     }
     for (const example of differences.monthlyAtExample ?? []) {
       const name = named(example.listingId);
@@ -245,4 +297,22 @@ export class AssistantBlockView {
 /** « 5,9 », as the simulator writes a rate. */
 function decimal(value: number): string {
   return value.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+}
+
+/** See {@link AssistantBlockView.noVerdict}. */
+function noVerdictOf(block: AssistantBlock): { text: string; laCote: boolean } | null {
+  const facts = block.facts;
+  if (block.type !== AssistantBlockType.LISTING_FACTS || !facts || facts.verdict) {
+    return null;
+  }
+  if (facts.condition === 'NEW') {
+    return { text: WORDS.noVerdictNew, laCote: false };
+  }
+  if (facts.offer === OfferType.LEASING) {
+    return { text: WORDS.noVerdictLeasing, laCote: false };
+  }
+  if (facts.damageTypes) {
+    return { text: WORDS.noVerdictDamaged, laCote: false };
+  }
+  return { text: WORDS.noVerdictTooFew, laCote: !!facts.make && !!facts.model };
 }

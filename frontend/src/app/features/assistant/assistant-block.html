@@ -24,6 +24,12 @@
           }
         </dl>
       }
+      @if (noVerdict(); as missing) {
+        <p class="block__text block__text--soft" data-no-verdict>{{ missing.text }}</p>
+        @if (missing.laCote) {
+          <a class="block__link" routerLink="/la-cote">{{ words.noVerdictLaCote }}</a>
+        }
+      }
       <p class="block__source">{{ words.sourceListing }}</p>
     }
 
@@ -71,7 +77,9 @@
           }
         </dl>
         @if (simulation.warning) {
-          <p class="block__mention"><strong>{{ creditWarning }}</strong></p>
+          <p class="block__mention">
+            <strong>{{ creditWarning }}</strong>
+          </p>
         }
         @if (simulation.indicative) {
           <p class="block__source">{{ words.indicativeSimulation }}</p>
@@ -136,7 +144,8 @@
       <p class="block__text block__text--soft">
         {{ words.notUnderstood }}
         @for (quote of block().notUnderstood ?? []; track $index) {
-          <q>{{ quote }}</q>{{ $last ? '' : ', ' }}
+          <q>{{ quote }}</q
+          >{{ $last ? '' : ', ' }}
         }
       </p>
     }
@@ -149,8 +158,16 @@
       <p class="block__text">{{ questionText() }}</p>
       @if (offerQuestion()) {
         <div class="block__replies">
-          <button class="btn btn--quiet btn--sm" type="button" (click)="reply.emit(words.replyBuy)">{{ words.replyBuy }}</button>
-          <button class="btn btn--quiet btn--sm" type="button" (click)="reply.emit(words.replyLease)">{{ words.replyLease }}</button>
+          <button class="btn btn--quiet btn--sm" type="button" (click)="reply.emit(words.replyBuy)">
+            {{ words.replyBuy }}
+          </button>
+          <button
+            class="btn btn--quiet btn--sm"
+            type="button"
+            (click)="reply.emit(words.replyLease)"
+          >
+            {{ words.replyLease }}
+          </button>
         </div>
       }
     }
@@ -162,7 +179,13 @@
           <p class="block__text block__text--soft">{{ words.canDo }}</p>
           <div class="block__replies">
             @for (starter of starters; track starter.label) {
-              <button class="btn btn--quiet btn--sm" type="button" (click)="this.starter.emit(starter.text)">{{ starter.label }}</button>
+              <button
+                class="btn btn--quiet btn--sm"
+                type="button"
+                (click)="this.starter.emit(starter.text)"
+              >
+                {{ starter.label }}
+              </button>
             }
           </div>
         }
@@ -171,7 +194,9 @@
         }
         @case (reasons.SELLER_CONTACT) {
           @if (listingLink(); as link) {
-            <a class="block__link" [routerLink]="link" fragment="contact-titre">{{ words.contactSeller }}</a>
+            <a class="block__link" [routerLink]="link" fragment="contact-titre">{{
+              words.contactSeller
+            }}</a>
           }
         }
         @case (reasons.ONLY_IN_DESCRIPTION) {
@@ -192,7 +217,9 @@
     @if (segment.contact) {
       <app-contact-address />
     } @else if (segment.path && segment.strong) {
-      <strong><a [routerLink]="segment.path">{{ segment.text }}</a></strong>
+      <strong
+        ><a [routerLink]="segment.path">{{ segment.text }}</a></strong
+      >
     } @else if (segment.path) {
       <a [routerLink]="segment.path">{{ segment.text }}</a>
     } @else if (segment.strong) {
