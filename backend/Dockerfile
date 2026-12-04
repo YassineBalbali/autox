@@ -10,7 +10,9 @@
 # about what you will get, a digest is what you get. Dependabot proposes new digests.
 
 # ---- build ----------------------------------------------------------------------------
-FROM maven:3.10.0-eclipse-temurin-27@sha256:a83dca2f65c72ace081f55a63231adbd6d88741caa4fdc68f7d5c9e450d1070c AS build
+# JDK 21, like the runtime image below and CI. Dependabot refreshes this tag's digest only:
+# a new Maven or JDK in the tag is a deliberate upgrade (PR #24 moved it to JDK 27).
+FROM maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 AS build
 WORKDIR /build
 
 # Dependencies first, in their own layer, so a source change does not download them again.

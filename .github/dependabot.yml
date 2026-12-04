@@ -21,6 +21,10 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # Named as well, so a change to the wildcard cannot let them through. Java itself is
+      # the pom's java.version property, which Dependabot never touches.
+      - dependency-name: 'org.springframework.boot:*'
+        update-types: ['version-update:semver-major']
     groups:
       backend:
         patterns: ['*']
@@ -32,13 +36,19 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # Named as well, so a change to the wildcard cannot let them through.
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@angular-devkit/*'
+        update-types: ['version-update:semver-major']
     groups:
       frontend:
         patterns: ['*']
 
   # Not mobile/ (pub) yet: its pubspec lists the generated API client as a workspace member,
   # which is not in the repository, so Dependabot could not resolve it. See docs/mobile-plan.md,
-  # "Dependency updates".
+  # "Dependency updates". Flutter itself is pinned in mobile.yml (flutter-version) and
+  # pubspec.yaml, neither of which Dependabot updates: a Flutter upgrade is always by hand.
 
   - package-ecosystem: github-actions
     directory: /
@@ -79,10 +89,12 @@ updates:
   #
   # The semver-major rule does not see a JDK change in the build image. Dependabot reads
   # "3.9-eclipse-temurin-21" as version 3.9.21 (the JDK becomes the third number), so moving
-  # to "-26" looks like a patch, 3.9.26, and PR #12 proposed it. Hence version ranges: each
-  # excludes every JDK above 21 for one Maven minor and lets 21 itself through. A Maven minor
-  # on 21 ("3.10-eclipse-temurin-21", 3.10.21) is still proposed. Add a line when Maven 3.11
-  # appears.
+  # to "-26" looks like a patch, 3.9.26, and PR #12 proposed it. Per-minor version ranges
+  # followed, and PR #24 got past them anyway: "3.10.0-eclipse-temurin-27" reads as 3.10.0,
+  # which no range covered, and it moved the build to JDK 27 while everything else is on 21.
+  # So the build image's tag is not proposed at all any more: every version above the
+  # pinned 3.9.21 is ignored, and only the digest of "3.9-eclipse-temurin-21" moves, which
+  # is how Maven 3.9.x and JDK 21.0.x fixes arrive. A new Maven minor is a manual change too.
   #
   # The runtime image's tag reads as the JDK itself ("21-jre-alpine" is 21), so a new JDK
   # is a major and the first rule already stops it. It is named too, so that does not
@@ -95,7 +107,7 @@ updates:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
       - dependency-name: 'maven'
-        versions: ['>= 3.9.22, < 3.10', '>= 3.10.22, < 3.11']
+        versions: ['>= 3.9.22']
       - dependency-name: 'eclipse-temurin'
         versions: ['>= 22']
     groups:
