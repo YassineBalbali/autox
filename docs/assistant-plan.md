@@ -1638,3 +1638,25 @@ worked; three things did not.
   they are opened on a listing, with its three suggestions until a message is sent, the history
   kept. The server makes the listing a turn is sent from the focus and keeps it among those shown,
   so the next turn is about it even sent from elsewhere.
+
+### A6: in production (3 December 2026)
+
+Assistant AutoX is live: on the site, and in the Android app from v1.2.0 (`mobile-v1.2.0`).
+
+- **A Groq project of its own for production.** The deployed API's `AUTOX_AI_API_KEY` is a key
+  of a separate Groq project, used by nothing else. The local `.env` key, the evaluation runs and
+  the live tests on the emulator spend another project's quota, so a day of testing can no longer
+  leave production's users « très demandé aujourd'hui ». The smart search and the assistant still
+  share production's key and its daily budget (section 5).
+- **Switched on:** `AUTOX_ASSISTANT_ENABLED=true` on Render.
+- **Limits on:** `AUTOX_ASSISTANT_LIMITS_ENABLED` true, its default (10 turns per address in ten
+  minutes, 15 a day signed out, 40 signed in), with the token budget and pace of section 5.
+- **Evaluation trace off:** `AUTOX_ASSISTANT_EVAL_TRACE` false, its default. It is for
+  `run-eval.mjs` on a local machine and is never set in production.
+
+**First follow-up.** « Expliquer ce prix » on a listing without a price indicator showed the facts
+and said nothing about the price. The block now says why, in the indicator's own terms
+(docs/price-indicator.md): a new car (the maker's price less a discount, not a market price), a
+lease and a damaged car are never judged; any other car had too few comparable listings, and then
+« Estimer ce modèle sur La Cote » follows when the make and model come from the catalogue La Cote
+needs. Both clients read this from the facts the server already sends: no change to the API.

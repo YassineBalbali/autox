@@ -228,9 +228,12 @@ hand (New → Web Service → the repository), these are all of them:
 | `AUTOX_AI_API_KEY` | from console.groq.com → API Keys — **secret** | Required when the provider is `groq`; the API refuses to start without it |
 | `AUTOX_AI_MODEL` | `openai/gpt-oss-120b` | Optional: this is the default, chosen on the evaluation in docs/ai-search.md |
 
-**`AUTOX_ASSISTANT_ENABLED` is not set**, and must stay unset until the assistant's milestone A6
-(`docs/assistant-plan.md`). Unset, Assistant AutoX's two endpoints answer 404 and nothing is
-counted or sent to Groq, even with `AUTOX_AI_PROVIDER=groq`.
+**`AUTOX_ASSISTANT_ENABLED` is `true`** since 3 December 2026 (`docs/assistant-plan.md`, "A6: in
+production"). Unset, Assistant AutoX's two endpoints answer 404 and nothing is counted or sent to
+Groq, even with `AUTOX_AI_PROVIDER=groq`: that is how to switch it off. The per-user limits are on and the
+evaluation trace is off: `AUTOX_ASSISTANT_LIMITS_ENABLED` unset or `true`, `AUTOX_ASSISTANT_EVAL_TRACE`
+unset or `false`, never `true` in production. `AUTOX_AI_API_KEY` is a key of a Groq project used by production only, so local runs never
+spend its quota.
 
 `AUTOX_SCHEDULE_STORAGE_CHECK` is not set, so its default applies: twelve hours (see step 2).
 `PORT` is set by Render, and the image listens on it. Do not set `AUTOX_PORT`.
