@@ -75,6 +75,8 @@ const GAP = 4;
   styles: `
     :host {
       display: block;
+      min-width: 0;
+      overflow: hidden;
     }
     svg {
       display: block;

@@ -63,6 +63,8 @@ const PAD = { top: 12, right: 16, bottom: 28, left: 56 } as const;
   styles: `
     :host {
       display: block;
+      min-width: 0;
+      overflow: hidden;
     }
     svg {
       display: block;
