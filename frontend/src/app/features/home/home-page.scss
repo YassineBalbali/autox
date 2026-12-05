@@ -147,3 +147,31 @@
   line-height: var(--lh-body);
   color: var(--c-ink-soft);
 }
+
+// Tendances du marché, when the server has it on: one card leading to the page.
+.market-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 56px;
+  padding: var(--s-3);
+  background: var(--c-surface);
+  border: var(--border);
+  border-radius: var(--r-lg);
+  color: var(--c-ink);
+  text-decoration: none;
+
+  &:hover {
+    box-shadow: var(--shadow-raised-hover);
+  }
+}
+
+.market-card__icon {
+  display: inline-flex;
+  color: var(--c-accent);
+}
+
+.market-card__body {
+  flex: 1;
+  font-size: var(--t-sm);
+}

@@ -1,8 +1,10 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Routes, provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 
 import { routes } from '../app.routes';
+import { MarketAvailability } from '../features/market/market';
 import { FOOTER_COLUMNS, SiteFooter, resolveFooter } from './site-footer';
 
 /**
@@ -56,8 +58,12 @@ describe('the demonstration notice', () => {
 });
 
 describe('SiteFooter', () => {
-  async function render(): Promise<HTMLElement> {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  /** The footer, with Tendances du marché on or off on the server. */
+  async function render(market = false): Promise<HTMLElement> {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: MarketAvailability, useValue: { available: signal(market) } }],
+    });
     const fixture = TestBed.createComponent(SiteFooter);
     await fixture.whenStable();
     return fixture.nativeElement;
@@ -82,9 +88,12 @@ describe('SiteFooter', () => {
     );
   });
 
-  it('links every entry to a page that exists', async () => {
-    const root = await render();
+  it('links every entry to a page that exists, Tendances du marché only while the server has it on', async () => {
     const declared = FOOTER_COLUMNS.flatMap((column) => column.items);
+    const hrefs = (root: HTMLElement) => Array.from(root.querySelectorAll('.footer__columns a')).map((link) => link.getAttribute('href'));
+
+    expect(hrefs(await render())).toEqual(declared.filter((item) => !item.feature).map((item) => '/' + item.path));
+    const root = await render(true);
 
     expect(resolveFooter(FOOTER_COLUMNS, routes).flatMap((column) => column.items).every((item) => item.available)).toBe(true);
     expect(Array.from(root.querySelectorAll('.footer__columns a')).map((link) => link.getAttribute('href'))).toEqual(

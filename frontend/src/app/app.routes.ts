@@ -51,6 +51,14 @@ export const routes: Routes = [
   },
 
   {
+    // Tendances du marché: asking prices by model and year, and what is on sale. Public; the
+    // page says so itself when the server has the feature off (docs/features-plan.md, M1).
+    path: 'tendances',
+    title: 'Tendances du marché · AutoX',
+    loadComponent: () => import('./features/market/market-page').then((m) => m.MarketPage),
+  },
+
+  {
     // La Cote: a car's value against live listings. Public, like the listings it is made
     // from. The described car lives in the query string — see features/la-cote/la-cote.ts.
     path: 'la-cote',

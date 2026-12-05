@@ -1,0 +1,188 @@
+<header class="market__head">
+  <h1 class="market__h1">{{ words.title }}</h1>
+  <p class="market__lead">{{ words.lead }}</p>
+</header>
+
+@if (unavailable()) {
+  <p class="market__notice" role="status">{{ words.unavailable }}</p>
+} @else if (available()) {
+  @if (demoCount() > 0) {
+    <aside class="market__demo" data-demo>
+      <strong>{{ words.demoTitle }}</strong> {{ words.demoBody }}
+    </aside>
+  }
+
+  <!-- ===== One model's prices ============================================= -->
+  <section class="market__section" aria-labelledby="market-model-title">
+    <h2 id="market-model-title" class="market__title">{{ words.modelTitle }}</h2>
+
+    @if (noModels(); as sentence) {
+      <p class="market__empty">{{ sentence }}</p>
+    } @else {
+      <div class="market__pickers">
+        <label class="market__picker">
+          <span class="market__picker-label">{{ words.pickModel }}</span>
+          <select
+            class="input"
+            [value]="modele() ?? ''"
+            (change)="chooseModel($any($event.target).value)"
+            data-model-picker
+          >
+            <option value="">{{ words.pickPrompt }}</option>
+            @for (group of makes(); track group.make) {
+              <optgroup [label]="group.make">
+                @for (model of group.models; track model.modelId) {
+                  <option [value]="model.modelId" [selected]="model.modelId === modele()">
+                    {{ model.make }} {{ model.model }}
+                  </option>
+                }
+              </optgroup>
+            }
+          </select>
+        </label>
+        @if (fuelChoices().length) {
+          <label class="market__picker">
+            <span class="market__picker-label">{{ words.pickFuel }}</span>
+            <select class="input" (change)="chooseFuel($any($event.target).value)" data-fuel-picker>
+              <option value="" [selected]="chosenFuel() === ''">{{ words.allFuels }}</option>
+              @for (fuel of fuelChoices(); track fuel.code) {
+                <option [value]="fuel.code" [selected]="fuel.code === chosenFuel()">
+                  {{ fuel.label }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+      </div>
+    }
+
+    @if (trend.error()) {
+      <p class="market__notice" role="alert">{{ words.loadError }}</p>
+    } @else if (view(); as v) {
+      <div class="market__charts">
+        <figure class="market__figure" data-years>
+          <figcaption class="market__figure-title">
+            {{ words.yearsTitle }} · {{ v.name }}
+          </figcaption>
+          @if (v.trend.enough) {
+            <app-year-chart [points]="v.points" />
+            <p class="market__hint">{{ words.yearsHint }} {{ v.gap }}</p>
+            <button
+              type="button"
+              class="market__toggle"
+              [attr.aria-expanded]="showYears()"
+              (click)="showYears.set(!showYears())"
+            >
+              {{ showYears() ? words.hideData : words.showData }}
+            </button>
+            <table class="market__table" [class.visually-hidden]="!showYears()">
+              <caption class="visually-hidden">
+                {{
+                  words.yearsTitle
+                }}
+                ·
+                {{
+                  v.name
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ words.colYear }}</th>
+                  <th scope="col">{{ words.colMedian }}</th>
+                  <th scope="col">{{ words.colLow }}</th>
+                  <th scope="col">{{ words.colHigh }}</th>
+                  <th scope="col">{{ words.colCount }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of v.rows; track row.year) {
+                  <tr>
+                    <th scope="row">{{ row.year }}</th>
+                    <td>{{ row.median }}</td>
+                    <td>{{ row.low }}</td>
+                    <td>{{ row.high }}</td>
+                    <td>{{ row.count }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="market__empty" data-not-enough>{{ v.notEnough }}</p>
+          }
+        </figure>
+
+        <figure class="market__figure" data-histogram>
+          <figcaption class="market__figure-title">
+            {{ words.histogramTitle }} · {{ v.name }}
+          </figcaption>
+          @if (v.bins.length) {
+            <app-histogram-chart [bins]="v.bins" [marker]="v.marker" />
+            @if (v.markerText) {
+              <p class="market__hint" data-marker>{{ v.markerText }}</p>
+            }
+            <button
+              type="button"
+              class="market__toggle"
+              [attr.aria-expanded]="showBins()"
+              (click)="showBins.set(!showBins())"
+            >
+              {{ showBins() ? words.hideData : words.showData }}
+            </button>
+            <table class="market__table" [class.visually-hidden]="!showBins()">
+              <caption class="visually-hidden">
+                {{
+                  words.histogramTitle
+                }}
+                ·
+                {{
+                  v.name
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ words.colPrices }}</th>
+                  <th scope="col">{{ words.colCount }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of v.binRows; track row.label) {
+                  <tr>
+                    <th scope="row">{{ row.label }}</th>
+                    <td>{{ row.count }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="market__empty" data-too-few>{{ v.tooFew }}</p>
+          }
+        </figure>
+      </div>
+      <p class="market__source" data-source>{{ v.source }} {{ words.askingNotSold }}</p>
+      <p class="market__source">{{ words.indicatorNote }}</p>
+    }
+  </section>
+
+  <!-- ===== What is on sale ================================================= -->
+  @if (overview.value(); as o) {
+    <section class="market__section" aria-labelledby="market-overview-title">
+      <h2 id="market-overview-title" class="market__title">{{ words.overviewTitle }}</h2>
+      <div class="market__charts">
+        <div class="market__figure" data-fuels>
+          <h3 class="market__figure-title">{{ words.fuelTitle }}</h3>
+          <app-share-bars [items]="fuels()" [percent]="o.sharesShown" />
+        </div>
+        <div class="market__figure" data-bodies>
+          <h3 class="market__figure-title">{{ words.bodyTitle }}</h3>
+          <app-share-bars [items]="bodies()" [percent]="o.sharesShown" />
+        </div>
+      </div>
+      @if (overviewNote(); as note) {
+        @if (note.sharesHidden) {
+          <p class="market__hint">{{ note.sharesHidden }}</p>
+        }
+        <p class="market__source" data-overview-source>{{ note.source }}</p>
+      }
+    </section>
+  }
+}

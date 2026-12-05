@@ -1,0 +1,127 @@
+@use '../../../styles/tokens' as t;
+
+.market__head {
+  margin-bottom: var(--s-4);
+}
+
+.market__h1 {
+  margin: 0;
+  font-size: var(--t-xl);
+  font-weight: var(--fw-heavy);
+}
+
+.market__lead {
+  margin: var(--s-1) 0 0;
+  color: var(--c-ink-soft);
+}
+
+.market__notice,
+.market__empty {
+  margin: 0;
+  color: var(--c-ink-soft);
+}
+
+.market__demo {
+  margin-bottom: var(--s-4);
+  padding: var(--s-3);
+  background: var(--c-warn-soft);
+  border: 1px solid var(--c-warn);
+  border-radius: var(--r-md);
+  font-size: var(--t-sm);
+}
+
+.market__section {
+  display: grid;
+  gap: var(--s-3);
+  margin-bottom: var(--s-6);
+}
+
+.market__title {
+  margin: 0;
+  font-size: var(--t-lg);
+  font-weight: var(--fw-bold);
+}
+
+.market__pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.market__picker {
+  display: grid;
+  gap: var(--s-1);
+  width: min(100%, 20rem);
+}
+
+.market__picker-label {
+  font-size: var(--t-sm);
+  font-weight: var(--fw-semibold);
+}
+
+// Side by side from a wide screen; each chart takes the full width below it.
+.market__charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+
+  @media (min-width: t.$bp-lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.market__figure {
+  display: grid;
+  gap: var(--s-2);
+  align-content: start;
+  margin: 0;
+  padding: var(--s-3);
+  background: var(--c-surface);
+  border: var(--border);
+  border-radius: var(--r-lg);
+  min-width: 0;
+}
+
+.market__figure-title {
+  margin: 0;
+  font-size: var(--t-md);
+  font-weight: var(--fw-bold);
+}
+
+.market__hint,
+.market__source {
+  margin: 0;
+  color: var(--c-ink-soft);
+  font-size: var(--t-xs);
+}
+
+.market__toggle {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--c-accent-strong);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+
+.market__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: var(--s-1) var(--s-2);
+    border-bottom: 1px solid var(--c-line);
+    text-align: right;
+  }
+
+  th:first-child {
+    text-align: left;
+  }
+}

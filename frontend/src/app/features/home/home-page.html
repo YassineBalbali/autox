@@ -58,6 +58,20 @@
   </ul>
 </section>
 
+<!-- ===== Tendances du marché: only when the server has it on ============ -->
+@if (market.available()) {
+  <section class="home-section" aria-labelledby="market-title" data-home-market>
+    <header class="home-section__head">
+      <h2 id="market-title" class="home-section__title">{{ marketWords.homeTitle }}</h2>
+    </header>
+    <a class="market-card" [routerLink]="marketPath">
+      <span class="market-card__icon"><app-icon name="chart-column" [size]="22" /></span>
+      <span class="market-card__body">{{ marketWords.homeBody }}</span>
+      <app-icon name="arrow-right" [size]="18" />
+    </a>
+  </section>
+}
+
 <!-- ===== Why AutoX ========================================================== -->
 <section class="home-section why" aria-labelledby="why-title">
   <header class="home-section__head">

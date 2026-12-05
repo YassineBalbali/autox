@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, Routes } from '@angular/router';
 
 import { routes } from '../app.routes';
+import { MarketAvailability } from '../features/market/market';
 import { Logo } from '../shared/brand/logo';
 import { Icon } from '../shared/ui/icon';
 
@@ -10,6 +11,8 @@ export interface FooterItem {
   readonly label: string;
   /** Top-level route path, without a leading slash, of the page this will link to. */
   readonly path: string;
+  /** A page behind a server switch: listed only while the server has it on. */
+  readonly feature?: 'market';
 }
 
 export interface FooterColumn {
@@ -34,6 +37,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
     items: [
       { label: 'Voitures d’occasion', path: 'recherche' },
       { label: 'Annuaire des professionnels', path: 'professionnels' },
+      { label: 'Tendances du marché', path: 'tendances', feature: 'market' },
       { label: 'Déposer une annonce', path: 'vendre' },
       { label: 'Mes annonces', path: 'mes-annonces' },
     ],
@@ -118,7 +122,7 @@ export function resolveFooter(
   template: `
     <div class="page">
       <nav class="footer__columns" aria-label="Pied de page" i18n-aria-label="@@footerLabel">
-        @for (column of columns; track column.title; let i = $index) {
+        @for (column of columns(); track column.title; let i = $index) {
           <section class="footer__column">
             <h2 class="footer__title">
               <span class="footer__title-text">{{ column.title }}</span>
@@ -364,7 +368,16 @@ export function resolveFooter(
   `,
 })
 export class SiteFooter {
-  protected readonly columns = resolveFooter(FOOTER_COLUMNS, routes);
+  private readonly market = inject(MarketAvailability);
+  private readonly resolved = resolveFooter(FOOTER_COLUMNS, routes);
+
+  /** The columns, without the pages whose server switch is off. */
+  protected readonly columns = computed(() =>
+    this.resolved.map((column) => ({
+      ...column,
+      items: column.items.filter((item) => item.feature !== 'market' || this.market.available()),
+    })),
+  );
 
   /** The columns unfolded on a phone, by position. All folded to begin with. */
   private readonly opened = signal<ReadonlySet<number>>(new Set());

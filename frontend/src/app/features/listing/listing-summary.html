@@ -42,6 +42,7 @@
           <p class="summary__basis">{{ basis() }}</p>
         </div>
       }
+      <app-market-link [modelId]="listing().vehicle?.modelId" [priceAmount]="listing().priceAmount" />
       @if (listing().priceNegotiable || listing().vatDeductible) {
         <div class="summary__terms">
           @if (listing().priceNegotiable) {

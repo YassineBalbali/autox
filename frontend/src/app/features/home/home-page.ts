@@ -11,6 +11,7 @@ import { RecentSearches } from '../search/recent-searches';
 import { toQueryParams } from '../search/search-query';
 import { SearchResolver } from '../search/search-resolver';
 import { HomeHero } from './home-hero';
+import { MARKET_PATH, MARKET_WORDS, MarketAvailability } from '../market/market';
 import { HomeSmartSearch } from './home-smart-search';
 import { BUDGETS, CATEGORIES, Shortcut, TRUST_POINTS } from './home-shortcuts';
 import { RecentSearchCards } from './recent-search-cards';
@@ -46,6 +47,9 @@ export class HomePage {
   private readonly reference = inject(ReferenceStore);
   private readonly resolver = inject(SearchResolver);
   protected readonly recent = inject(RecentSearches);
+  protected readonly market = inject(MarketAvailability);
+  protected readonly marketWords = MARKET_WORDS;
+  protected readonly marketPath = MARKET_PATH;
 
   protected readonly searchPath = SEARCH_PATH;
   protected readonly trustPoints = TRUST_POINTS;

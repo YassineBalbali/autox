@@ -22,6 +22,8 @@ import { TextField } from '../../shared/forms/text-field';
 import { parseWholeNumber, requiredText, wholeNumber } from '../../shared/forms/validation';
 import { FUEL_LABELS, GEARBOX_LABELS } from '../../shared/listing/labels.fr';
 import { Alert } from '../../shared/ui/alert';
+import { MARKET_WORDS } from '../market/market';
+import { MarketLink } from '../market/market-link';
 import { CoteResult, CoteLinks } from './cote-result';
 import {
   CoteQuery,
@@ -63,7 +65,7 @@ type State =
  */
 @Component({
   selector: 'app-la-cote-page',
-  imports: [ReactiveFormsModule, SelectField, TextField, Alert, CoteResult],
+  imports: [ReactiveFormsModule, SelectField, TextField, Alert, CoteResult, MarketLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './la-cote-page.html',
   styleUrl: './la-cote-page.scss',
@@ -76,6 +78,7 @@ export class LaCotePage {
   private readonly route = inject(ActivatedRoute);
 
   protected readonly other = OTHER_ENGINE;
+  protected readonly marketWords = MARKET_WORDS;
   private readonly now = new Date();
 
   protected readonly form = new FormGroup({
