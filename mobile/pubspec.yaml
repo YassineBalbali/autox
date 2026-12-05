@@ -40,6 +40,8 @@ dependencies:
   # Where the export is written before it is shared: the app's cache directory. Already in the
   # tree through cached_network_image; named here because the app imports it.
   path_provider: 2.1.6
+  # Tendances du marché's charts (docs/features-plan.md, D6). MIT; drawn with the app's colours.
+  fl_chart: 1.3.2
 
 dev_dependencies:
   flutter_test:

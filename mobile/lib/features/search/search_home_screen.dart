@@ -15,6 +15,8 @@ import '../../core/widgets/wordmark.dart';
 import '../assistant/assistant_controller.dart';
 import '../assistant/assistant_entries.dart';
 import '../listing/listing_locations.dart';
+import '../market/market_providers.dart';
+import '../market/market_screen.dart';
 import 'recent_searches.dart';
 import 'search_locations.dart';
 import 'search_providers.dart';
@@ -51,6 +53,7 @@ class SearchHomeScreen extends ConsumerWidget {
             ref.invalidate(listingTotalProvider);
             ref.invalidate(smartSearchAvailableProvider);
             ref.invalidate(assistantCapabilitiesProvider);
+            ref.invalidate(marketAvailableProvider);
             await ref.refresh(makesProvider.future).catchError((Object _) => const <Make>[]);
           },
           child: ListView(
@@ -61,6 +64,7 @@ class SearchHomeScreen extends ConsumerWidget {
               const SizedBox(height: AppSpace.s4),
               const _Shortcuts(),
               const AssistantHomeCard(),
+              const MarketHomeCard(),
               if (recents.isNotEmpty) _RecentSearches(entries: recents),
               const SizedBox(height: AppSpace.s5),
               const _DealersCard(),

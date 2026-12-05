@@ -16,6 +16,8 @@ import '../../features/dealers/dealer_directory_screen.dart';
 import '../../features/dealers/dealer_screen.dart';
 import '../../features/favourites/favourites_screen.dart';
 import '../../features/listing/listing_screen.dart';
+import '../../features/market/market_screen.dart';
+import '../../features/market/market_text.dart';
 import '../../features/messages/conversation_screen.dart';
 import '../../features/messages/messages_screen.dart';
 import '../../features/messages/messaging_providers.dart';
@@ -88,6 +90,16 @@ GoRouter buildRouter({String initialLocation = AppRoutes.search, AuthState Funct
         GoRoute(
           path: assistantLocation,
           builder: (_, state) => AssistantScreen(listingId: state.uri.queryParameters['annonce']),
+        ),
+        // Tendances du marché, over the bar: from the Rechercher home or a listing's price. The
+        // site's path and query (`modele`, `energie`, `prix`).
+        GoRoute(
+          path: marketLocation,
+          builder: (_, state) => MarketScreen(
+            modelId: state.uri.queryParameters['modele'],
+            fuel: state.uri.queryParameters['energie'],
+            priceEuros: int.tryParse(state.uri.queryParameters['prix'] ?? ''),
+          ),
         ),
         GoRoute(
           path: '/professionnels',

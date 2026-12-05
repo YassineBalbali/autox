@@ -282,6 +282,7 @@ function generateLabels() {
     ['notices', 'noticeTexts', 'Sentences shown as they are; links written [words](/path), split by linkedSegments.'],
     ['messaging', 'messagingTexts', 'What the messages and report screens say; {title}, {text}, {count} to fill.'],
     ['assistant', 'assistantTexts', 'What Assistant AutoX says outside the API’s codes; {count}, {max}… to fill, links as in notices.'],
+    ['market', 'marketTexts', 'What Tendances du marché says around its figures; {count}, {minimum}, {date}… to fill.'],
   ]) {
     out.push(`/// ${what}`);
     out.push(`const Map<String, String> ${name} = {`);

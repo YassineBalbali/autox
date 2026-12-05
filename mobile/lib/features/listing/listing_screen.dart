@@ -15,6 +15,7 @@ import '../../core/widgets/surfaces.dart';
 import '../assistant/assistant_entries.dart';
 import '../favourites/favourite_button.dart';
 import '../favourites/favourites.dart';
+import '../market/market_screen.dart';
 import '../messages/contact_seller.dart';
 import '../search/search_locations.dart';
 import 'listing_locations.dart';
@@ -296,6 +297,7 @@ class _Summary extends StatelessWidget {
             PriceBadge(indicator: listing.priceIndicator!),
             if (basis != null) ...[const SizedBox(height: AppSpace.s1), Text(basis, style: theme.textTheme.bodySmall)],
           ],
+          MarketListingLink(modelId: listing.vehicle?.modelId, priceAmount: listing.priceAmount),
           if ((listing.priceNegotiable ?? false) || (listing.vatDeductible ?? false)) ...[
             const SizedBox(height: AppSpace.s2),
             Wrap(

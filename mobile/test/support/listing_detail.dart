@@ -16,6 +16,7 @@ Map<String, Object?> detailJson({
   String sellerId = 's1',
   bool demo = false,
   List<Map<String, Object?>> images = const [],
+  String? modelId,
 }) => {
   'id': id,
   'title': 'Peugeot 3008 1.5 BlueHDi 130 Allure',
@@ -26,6 +27,7 @@ Map<String, Object?> detailJson({
   'vehicle': {
     'make': 'Peugeot',
     'model': '3008',
+    'modelId': ?modelId,
     'version': '1.5 BlueHDi 130 Allure',
     'firstRegistrationYear': 2020,
     'firstRegistrationMonth': 3,
