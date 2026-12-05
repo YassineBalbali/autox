@@ -244,16 +244,15 @@ class ShareBars extends StatelessWidget {
                   ExcludeSemantics(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.sm),
-                      child: SizedBox(
+                      child: Container(
                         height: 10,
-                        child: Stack(
-                          children: [
-                            const Positioned.fill(child: ColoredBox(color: AppColors.surfaceSunk)),
-                            FractionallySizedBox(
-                              widthFactor: count / most,
-                              child: const ColoredBox(color: AppColors.accent),
-                            ),
-                          ],
+                        width: double.infinity,
+                        color: AppColors.surfaceSunk,
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: count / most,
+                          heightFactor: 1,
+                          child: const ColoredBox(color: AppColors.accent),
                         ),
                       ),
                     ),

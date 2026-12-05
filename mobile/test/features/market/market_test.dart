@@ -1,3 +1,5 @@
+import 'package:autox/core/theme/tokens.dart';
+import 'package:autox/features/market/market_charts.dart';
 import 'package:autox/features/market/market_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -147,6 +149,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('market-listing-link')), findsNothing);
     });
+  });
+
+  testWidgets('each share is a bar its count long, the largest full width', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SizedBox(width: 300, child: ShareBars(rows: [('Essence', 4), ('Diesel', 1)])),
+        ),
+      ),
+    );
+    final fills = find.byWidgetPredicate((widget) => widget is ColoredBox && widget.color == AppColors.accent);
+    final sizes = [for (var i = 0; i < 2; i++) tester.getSize(fills.at(i))];
+    expect(sizes.map((size) => size.height), everyElement(10));
+    expect(sizes[1].width, closeTo(sizes[0].width / 4, 0.5));
   });
 
   testWidgets('360 dp wide, text at 200 %: nothing overflows, from the picker to the overview', (tester) async {
