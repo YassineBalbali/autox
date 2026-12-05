@@ -817,20 +817,34 @@ steps: about 27.
 - **M4 last:** it depends only on the viewed list, and it benefits most from the catalogue
   growing in the meantime.
 
-## 10. Decisions needed from the owner
+## 10. Decisions (approved 5 December 2026)
 
-| # | Decision | Recommended |
+The plan is approved milestone by milestone, in the order of section 9. The owner decided:
+
+| # | Decision | Settled |
 |---|---|---|
-| **D1** | Favourites on the account for signed-in users: automatic at sign-in, or opt-in | Automatic, said on the Favoris page and in the policy |
-| **D2** | Push through FCM, or polling without Firebase | FCM |
-| **D3** | Separate Firebase projects for development and production | Yes |
-| **D4** | Time to sell deferred until 20 real sales per model in 12 months; add a status-change log now? | Defer; the log is optional |
-| **D5** | "By year" = registration year, not calendar time | Registration year |
-| **D6** | App charts: `fl_chart` or hand-drawn | `fl_chart` |
-| **D7** | Thresholds 5 / 10 / 20 / 30 and the demo banner's wording | As written |
-| **D8** | Web push | Not now |
-| **D9** | Sender's name in message pushes | No |
-| **D10** | Price-drop threshold | 2 % and 100 € |
-| **D11** | Price-drop e-mail: offered? digest section or own e-mail? | Offered, opt-in, as a digest section |
-| **D12** | A recently viewed list on both clients (20, device only) | Yes |
-| **D13** | An anonymous daily click counter to measure « Pour vous » | Yes, once real traffic exists |
+| **D1** | Favourites on the account | **Automatic at sign-in** for signed-in users, merged from the device, with a one-line notice in the UI and a privacy-policy addition. In the data export; deleted with the account |
+| **D2** | Push | **Firebase Cloud Messaging, for delivery only**: no Analytics, no token before sign-in, no message text and no names in a notification |
+| **D3** | Separate Firebase projects for development and production | Yes, as recommended (both on the free Spark plan) |
+| **D4** | Time to sell | **Not now.** Deferred until 20 real sales per model in 12 months. The optional status-change log is **pending**: see below |
+| **D5** | "By year" | Registration year, as recommended |
+| **D6** | App charts | `fl_chart` (MIT), as recommended |
+| **D7** | Thresholds and demo banner | 5 / 10 / 20 / 30 and the wording of 3.4, as recommended |
+| **D8** | Web push | Not now, as recommended |
+| **D9** | Sender's name in message pushes | No (also covered by D2) |
+| **D10** | Price-drop threshold | **At least 2 % and at least 100 €** |
+| **D11** | Price-drop e-mails | **Yes, opt-in (off by default)**, one daily digest at most, through the existing outbox |
+| **D12** | Recently viewed | **Yes, on both clients**, stored on the device only, sent for recommendations |
+| **D13** | Anonymous click counter for « Pour vous » | **Pending**: see below |
+
+**Pending: the owner's call, because it affects privacy or adds stored data.** The owner took the
+recommendation on everything else, except anything that affects privacy or could cost money. Two
+recommendations fall under that and wait for an explicit answer. None of the remaining decisions
+costs money: FCM and the Firebase Spark plan are free, and `fl_chart` is an MIT package.
+
+- **D4, the status-change log** (`listing_status_change`: listing, status, date). It is new stored
+  data and a migration, though it holds nothing about a person beyond what the listing already
+  shows. It is only needed for time to sell, which is deferred. Ask again before that milestone.
+- **D13, the anonymous daily click counter** for « Pour vous » against similar listings. It holds
+  no user, listing or device, but it is still measurement of visitors' behaviour. Ask again before
+  M4.
