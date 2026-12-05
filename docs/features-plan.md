@@ -848,3 +848,116 @@ costs money: FCM and the Firebase Spark plan are free, and `fl_chart` is an MIT 
 - **D13, the anonymous daily click counter** for « Pour vous » against similar listings. It holds
   no user, listing or device, but it is still measurement of visitors' behaviour. Ask again before
   M4.
+
+---
+
+## 11. M1 as built: Tendances du marché (5 December 2026)
+
+Behind `AUTOX_MARKET_TRENDS_ENABLED`, **off by default**. No migration, no new stored data,
+nothing about the visitor recorded.
+
+### What was built
+
+- **API** (`backend/.../market/`), public and read-only, rate-limited like the other public reads:
+  - `GET /api/v1/market/capabilities`: always 200, `available` false while the switch is off.
+  - `GET /api/v1/market/overview?makeId=`: live sale listings by fuel and by body type.
+  - `GET /api/v1/market/models`: the models with a page.
+  - `GET /api/v1/market/models/{modelId}?fuel=`: median, 25th and 75th percentiles by
+    registration year, and the spread of prices.
+
+  Off, the last three answer 404. Every answer carries its minimum sizes, the number of demo
+  listings it counted, and when it was computed. It is computed when asked, cached in memory for
+  15 minutes per key, and sent with `Cache-Control: public, max-age=900`.
+- **Site:** `/tendances`. A model picker (with a fuel choice when the model has several), the
+  median by year over the quartile band (a missing year breaks the line), the spread with the
+  listing's price marked when opened from one, and the overview's bars. Each chart has its data
+  table, always there for screen readers and shown with « Voir les données ». Entries: the footer,
+  a card on the home page, a link under a listing's price, and a link under La Cote's result.
+- **App:** the same screen (`/tendances`, over the tab bar), drawn with `fl_chart` 1.3.2.
+  Entries: a card on the Rechercher home and a link under a listing's price.
+- **The words** are in `frontend/labels.fr.json` (`market`), shared by both clients.
+
+### Choices made in building it
+
+- **Which listings each figure counts:**
+  - Model figures use the price indicator's population (live, for sale, used, not damaged,
+    catalogue model, euros) without its engine and mileage narrowing.
+  - The overview counts every live sale listing, new and damaged cars included: it shows what is
+    on sale, not a price.
+- **Percentiles** interpolate as PostgreSQL's `percentile_cont` does, so the same listings give
+  the same median as the price indicator.
+- **The spread** has up to eight bins, edges on 500 €, both ends open.
+- **Charts on the site:**
+  - The year chart and the spread are hand-drawn SVG, sized to their box (no scaling, so their
+    text stays legible at 320 px).
+  - The fuel and body-type bars are HTML lists, which a screen reader reads row by row.
+- **The page's address** carries the model's id (`?modele=<uuid>&energie=&prix=`), not a slug.
+- **No entry ever leads to an empty page.** Each entry is shown only while the server has the
+  feature on, and, from a listing or La Cote, only when the model has a page.
+- **No header change:** the main navigation is untouched, on or off.
+
+### What the demo data gives (decision for the owner)
+
+The plan expected the ten volume models to get a page each. It was wrong:
+
+- The seed spreads each model's ten or so listings over three or four registration years, so few
+  years reach five.
+- On the local demo (176 live listings), **one model has a page**: Tesla Model 3, with 10
+  listings, 2022 and 2023 at five each.
+- **No model reaches the 20 needed for a spread.**
+- The overview (176 listings) shows full percentages.
+
+Choices:
+
+- **(a) Accept it** (recommended until real listings arrive). The page is honest and says why
+  each figure is missing.
+- **(b) Concentrate the seed** on fewer years per volume model. That changes `DemoCatalogue` and
+  its test, and the production demo would need removing and reseeding.
+- **(c) Lower the thresholds.** Not recommended: they were approved as the site's one rule for
+  "enough" (D7).
+
+### Trying it locally
+
+1. Start the API with the switch on: `AUTOX_MARKET_TRENDS_ENABLED=true` in `.env`, or as a real
+   environment variable for one run, which outranks `.env`. Then run `mvn spring-boot:run` in
+   `backend/`, with the demo data loaded.
+2. **Site:** `npm start` in `frontend/`, then `http://localhost:4200/tendances`. The footer link
+   and the home card appear; a Tesla Model 3 listing has the link under its price.
+3. **App:** `flutter run` in `mobile/` on the emulator (debug builds call `http://10.0.2.2:8081`).
+   The card is on the Rechercher home, under the assistant's.
+4. **Switched off:** restart the API without the variable. The entries disappear, and
+   `/tendances` says the page is not available.
+
+### Pushing it, with the switch off
+
+Production gets the code and nothing changes for visitors:
+
+- `/api/v1/market/capabilities` says unavailable; the three figure endpoints answer 404.
+- No query runs and nothing is cached.
+- The site and the app show no entry; `/tendances` typed by hand says the page is not available.
+- No migration and no new Render variable. Setting `AUTOX_MARKET_TRENDS_ENABLED=true` later is
+  the only step.
+
+An app release is only needed for the app's screen. Versions already installed simply never show
+it.
+
+### Screenshots
+
+- **Site** (`docs/screenshots/tendances/`):
+  - 01: a model, on a desktop;
+  - 02: the year chart with its table open;
+  - 03: no model chosen;
+  - 04: the link under a listing's price;
+  - 05: the home card;
+  - 06: a model on a phone (390 px);
+  - 07: the switch off.
+- **App** (`docs/screenshots/tendances-android/`), on the Pixel 9 emulator:
+  - 01: the Rechercher card;
+  - 02: no model chosen;
+  - 03: a model;
+  - 04: its table;
+  - 05: the link under a listing's price.
+
+  The debug build carried a temporary `.shots` package suffix, not committed, then uninstalled.
+
+Taken against the local API and its demo data, never production.

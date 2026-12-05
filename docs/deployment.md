@@ -235,6 +235,11 @@ evaluation trace is off: `AUTOX_ASSISTANT_LIMITS_ENABLED` unset or `true`, `AUTO
 unset or `false`, never `true` in production. `AUTOX_AI_API_KEY` is a key of a Groq project used by production only, so local runs never
 spend its quota.
 
+**`AUTOX_MARKET_TRENDS_ENABLED` is not set**, so Tendances du marché is off: `/api/v1/market/capabilities`
+says unavailable, the figures answer 404, and the site and the app show no entry to the page. Set it
+to `true` to switch it on; nothing else is needed (no migration, no other variable). See
+`docs/features-plan.md`, "M1 as built".
+
 `AUTOX_SCHEDULE_STORAGE_CHECK` is not set, so its default applies: twelve hours (see step 2).
 `PORT` is set by Render, and the image listens on it. Do not set `AUTOX_PORT`.
 

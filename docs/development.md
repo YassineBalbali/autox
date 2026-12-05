@@ -571,6 +571,7 @@ code.
 | `AUTOX_REGISTRATION_THROTTLE_ENABLED` | `true` | Leave on. |
 | `AUTOX_REGISTRATION_MAX_ATTEMPTS` | `5` | Registration attempts per hour, per address — successful or not |
 | `AUTOX_MESSAGING_THROTTLE_ENABLED` | `true` | Leave on. Per account: 20 messages per 10 minutes, 10 new conversations a day |
+| `AUTOX_MARKET_TRENDS_ENABLED` | `false` | Tendances du marché (`/tendances` on the site, a screen in the app). Off, its capabilities say unavailable, its figures answer 404 and both clients hide their entries. See `docs/features-plan.md`, "M1 as built" |
 
 The compose file also reads `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`,
 `POSTGRES_PORT`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_PORT` and
