@@ -49,7 +49,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         "autox.ai.provider = none",
         "autox.mail.provider = log",
         "autox.assistant.enabled = false",
-        "autox.assistant.eval-trace = false"})
+        "autox.assistant.eval-trace = false",
+        "autox.market-trends.enabled = false"})
 public abstract class AbstractIntegrationTest {
 
     /**

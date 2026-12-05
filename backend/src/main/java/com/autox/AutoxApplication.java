@@ -29,7 +29,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
         PublicRateLimitProperties.class,
         com.autox.messaging.MessagingThrottleProperties.class,
         com.autox.search.interpret.AiProperties.class,
-        com.autox.assistant.AssistantProperties.class})
+        com.autox.assistant.AssistantProperties.class,
+        com.autox.market.MarketTrendsProperties.class})
 public class AutoxApplication {
 
     public static void main(String[] args) {

@@ -44,6 +44,10 @@
       "description": "The directory of professionals and their public pages. Reading needs no authentication; writing to a dealer does."
     },
     {
+      "name": "Market trends",
+      "description": "Tendances du marché: aggregates of live listings' asking prices. No authentication. Off, the capabilities say unavailable and the figures are 404."
+    },
+    {
       "name": "La Cote",
       "description": "Public valuation of a described car against live listings. No authentication."
     },
@@ -4372,6 +4376,167 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/AssistantCapabilities"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/market/overview": {
+      "get": {
+        "tags": [
+          "Market trends"
+        ],
+        "summary": "Live sale listings by fuel and body type, for every make or one.",
+        "description": "Live sale listings by fuel and body type, for every make or one. 404 for an unknown make.",
+        "operationId": "marketOverview",
+        "parameters": [
+          {
+            "name": "makeId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketOverview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/market/models": {
+      "get": {
+        "tags": [
+          "Market trends"
+        ],
+        "summary": "The models with enough listings for their own trends, by make then model.",
+        "description": "The models with enough listings for their own trends, by make then model.",
+        "operationId": "marketModels",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarketModel"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/market/models/{modelId}": {
+      "get": {
+        "tags": [
+          "Market trends"
+        ],
+        "summary": "One model's median asking price by year of first registration, and the spread of its prices,\n optionally for one fuel.",
+        "description": "One model's median asking price by year of first registration, and the spread of its prices,\n optionally for one fuel. 404 for an unknown model; a model without enough listings answers\n with <code>enough</code> false.",
+        "operationId": "marketModel",
+        "parameters": [
+          {
+            "name": "modelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "fuel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/FuelType"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketModelTrend"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/market/capabilities": {
+      "get": {
+        "tags": [
+          "Market trends"
+        ],
+        "summary": "Whether the page can be offered.",
+        "description": "Whether the page can be offered. Always 200.",
+        "operationId": "marketCapabilities",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketCapabilities"
                 }
               }
             }
@@ -9873,6 +10038,302 @@
             "minimum": 0
           }
         }
+      },
+      "MarketMinimums": {
+        "type": "object",
+        "description": "The fewest listings behind each figure (docs/features-plan.md, 3.4), sent so the pages can say\n « N sur 20 » without a copy of the rule.",
+        "properties": {
+          "point": {
+            "type": "integer",
+            "format": "int32",
+            "description": "a year's median"
+          },
+          "model": {
+            "type": "integer",
+            "format": "int32",
+            "description": "a model's page, which also needs <code>modelPoints</code> year points"
+          },
+          "modelPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "histogram": {
+            "type": "integer",
+            "format": "int32",
+            "description": "the spread of prices"
+          },
+          "shares": {
+            "type": "integer",
+            "format": "int32",
+            "description": "percentages by fuel and body type; under it, counts only"
+          }
+        },
+        "required": [
+          "histogram",
+          "model",
+          "modelPoints",
+          "point",
+          "shares"
+        ]
+      },
+      "MarketOverview": {
+        "type": "object",
+        "description": "Live sale listings by fuel and by body type, for the whole site or one make.",
+        "properties": {
+          "makeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "the make asked for, or null for every make"
+          },
+          "listingCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "the live sale listings counted"
+          },
+          "demoCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "how many of them are the demo seed's: the page says so when it is not zero"
+          },
+          "sharesShown": {
+            "type": "boolean",
+            "description": "whether there are enough listings for percentages (<code>minimums.shares</code>)"
+          },
+          "fuels": {
+            "type": "array",
+            "description": "most first, « Autres » last",
+            "items": {
+              "$ref": "#/components/schemas/MarketShare"
+            }
+          },
+          "bodyTypes": {
+            "type": "array",
+            "description": "most first, « Autres » last",
+            "items": {
+              "$ref": "#/components/schemas/MarketShare"
+            }
+          },
+          "minimums": {
+            "$ref": "#/components/schemas/MarketMinimums"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "when these figures were computed; they are reused for 15 minutes"
+          }
+        },
+        "required": [
+          "bodyTypes",
+          "demoCount",
+          "fuels",
+          "generatedAt",
+          "listingCount",
+          "minimums",
+          "sharesShown"
+        ]
+      },
+      "MarketShare": {
+        "type": "object",
+        "description": "How many live listings have one fuel or one body type.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "a <code>FuelType</code> or <code>BodyType</code> value, or <code>OTHER</code>: the categories with\n             fewer than three listings, listings with no body type and the body type <code>OTHER</code>,\n             together"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "code",
+          "count"
+        ]
+      },
+      "MarketModel": {
+        "type": "object",
+        "description": "A catalogue model with enough live listings for its own trends: what the picker offers, and\n what a listing page checks before linking to them.",
+        "properties": {
+          "makeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "make": {
+            "type": "string"
+          },
+          "modelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model": {
+            "type": "string"
+          },
+          "listingCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "the live listings the model's trends are computed from"
+          }
+        },
+        "required": [
+          "listingCount",
+          "make",
+          "makeId",
+          "model",
+          "modelId"
+        ]
+      },
+      "MarketModelTrend": {
+        "type": "object",
+        "description": "One model's asking prices: the median by year of first registration, and their spread.\n\n <p>The listings are the price indicator's population, without its narrowing to one engine and\n one mileage band: live, for sale, used, not damaged, priced in euros. These are asking prices,\n not what cars sold for, and the pages say so.",
+        "properties": {
+          "makeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "make": {
+            "type": "string"
+          },
+          "modelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model": {
+            "type": "string"
+          },
+          "fuel": {
+            "$ref": "#/components/schemas/FuelType",
+            "description": "the fuel asked for, or null for all"
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "listingCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "the listings behind these figures"
+          },
+          "demoCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "how many of them are the demo seed's"
+          },
+          "enough": {
+            "type": "boolean",
+            "description": "whether the model has a page: <code>minimums.model</code> listings and\n                     <code>minimums.modelPoints</code> years. Otherwise the points are empty"
+          },
+          "years": {
+            "type": "array",
+            "description": "the years with at least <code>minimums.point</code> listings, oldest first; a year\n                     with fewer is absent, and drawn as a gap",
+            "items": {
+              "$ref": "#/components/schemas/MarketYearPoint"
+            }
+          },
+          "histogram": {
+            "type": "array",
+            "description": "null under <code>minimums.histogram</code> listings",
+            "items": {
+              "$ref": "#/components/schemas/MarketPriceBin"
+            }
+          },
+          "fuels": {
+            "type": "array",
+            "description": "the model's listings by fuel, for choosing one, whatever <code>fuel</code> is",
+            "items": {
+              "$ref": "#/components/schemas/MarketShare"
+            }
+          },
+          "minimums": {
+            "$ref": "#/components/schemas/MarketMinimums"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "currencyCode",
+          "demoCount",
+          "enough",
+          "fuels",
+          "generatedAt",
+          "listingCount",
+          "make",
+          "makeId",
+          "minimums",
+          "model",
+          "modelId",
+          "years"
+        ]
+      },
+      "MarketPriceBin": {
+        "type": "object",
+        "description": "One bar of the spread: prices from <code>fromAmount</code> up to, not including, <code>toAmount</code>.\n The first bin has no lower end and the last no upper end.",
+        "properties": {
+          "fromAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "toAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "MarketYearPoint": {
+        "type": "object",
+        "description": "One year of first registration.",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "medianAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "the median asking price, in cents, rounded to the euro"
+          },
+          "lowAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "the 25th percentile"
+          },
+          "highAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "the 75th percentile"
+          }
+        },
+        "required": [
+          "count",
+          "highAmount",
+          "lowAmount",
+          "medianAmount",
+          "year"
+        ]
+      },
+      "MarketCapabilities": {
+        "type": "object",
+        "description": "Whether Tendances du marché is on: the clients ask before offering the page.",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "false while <code>AUTOX_MARKET_TRENDS_ENABLED</code> is off; the figures then answer 404"
+          }
+        },
+        "required": [
+          "available"
+        ]
       }
     },
     "securitySchemes": {

@@ -100,6 +100,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/dealers", "/api/v1/dealers/*").permitAll()
                         // La Cote: a valuation is public, like the listings it is made from.
                         .requestMatchers(HttpMethod.GET, "/api/v1/valuation", "/api/v1/valuation/engines").permitAll()
+                        // Tendances du marché: aggregates of public listings.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/market/**").permitAll()
                         // Vocabularies a client needs before it can render a login form, let
                         // alone a search form. Public for the same reason the search is.
                         .requestMatchers(HttpMethod.GET, "/api/v1/reference/**").permitAll()

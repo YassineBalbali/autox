@@ -220,6 +220,12 @@ autox:
     # local machine. Never set in production.
     eval-trace: ${AUTOX_ASSISTANT_EVAL_TRACE:false}
 
+  # Tendances du marché (docs/features-plan.md, M1). Off by default, and off its figures answer 404.
+  # Read-only aggregates of live listings, each reused for cache-ttl.
+  market-trends:
+    enabled: ${AUTOX_MARKET_TRENDS_ENABLED:false}
+    cache-ttl: PT15M
+
   # How often the background sweeps run. Each touches the database, so on a database that
   # scales to zero each run is a wake-up; a demo with nothing to expire can run them a few
   # times a day. Durations for the two interval sweeps, a Spring cron for the hourly one.
