@@ -38,10 +38,15 @@ import { coverOf } from './summary';
         </span>
       }
 
+      <!-- What the card puts on the photo: « Neuf », « Pro », « Bonne affaire ». -->
+      <div class="thumb__badges"><ng-content /></div>
+
       @if (photoCount() > 0) {
-        <span class="thumb__count">
+        <span class="thumb__count" [class.thumb__count--fraction]="counter() === 'fraction'">
           <app-icon name="camera" [size]="14" [strokeWidth]="2" />
-          <span class="thumb__figure" aria-hidden="true">{{ photoCount() }}</span>
+          <span class="thumb__figure" aria-hidden="true">{{
+            counter() === 'fraction' ? '1/' + photoCount() : photoCount()
+          }}</span>
           <span class="visually-hidden">{{ countLabel() }}</span>
         </span>
       }
@@ -103,6 +108,31 @@ import { coverOf } from './summary';
       font-variant-numeric: tabular-nums;
     }
 
+    // Top left, on the photo; nothing when the card projects nothing.
+    .thumb__badges {
+      position: absolute;
+      top: var(--s-3);
+      left: var(--s-3);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s-1);
+      max-width: calc(100% - 4.5rem);
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    // The card's counter: « 1/N », a pill, bottom right.
+    .thumb__count--fraction {
+      left: auto;
+      right: var(--s-3);
+      bottom: var(--s-3);
+      padding: var(--s-1) var(--s-2);
+      border-radius: var(--r-pill);
+      background: rgb(17 17 17 / 72%);
+    }
+
     .thumb__fav {
       position: absolute;
       top: var(--s-2);
@@ -123,6 +153,8 @@ export class ListingThumb {
   readonly alt = input.required<string>();
   /** Load at once rather than lazily: for the results on screen when the page opens. */
   readonly eager = input(false);
+  /** How the photo count reads: a camera and « 3 » (the row), or « 1/3 » (the card). */
+  readonly counter = input<'icon' | 'fraction'>('icon');
 
   /** Set when the image failed to load, so the box falls back to the placeholder. */
   protected readonly photoBroken = signal(false);

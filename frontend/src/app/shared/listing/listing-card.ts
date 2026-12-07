@@ -1,41 +1,58 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { PublicListingSummary } from '../../core/api';
+import { PriceLevel, PublicListingSummary } from '../../core/api';
+import { relativeDateFr } from '../format/date';
+import { Icon } from '../ui/icon';
 import { DamageNotice } from './damage-notice';
 import { LeasingPrice } from './leasing-price';
-import { Icon } from '../ui/icon';
 import { ListingThumb } from './listing-thumb';
 import { Price } from './price';
 import { PriceBadge } from './price-badge';
-import { SellerBadge } from './seller-badge';
 import { SpecFacts } from './spec-facts';
 import { headlineOf, listingLink, placeOf } from './summary';
 
 /**
- * One vehicle as a card: photo on top, then make and model, the version, the facts two
- * by two, the price, and where it is and who sells it.
+ * One vehicle as a card, the refreshed one shared by every list of listings: a large photo with
+ * what matters at a glance on it (« Neuf », the kind of seller, « Bonne affaire », the heart and
+ * « 1/N »), then make and model, the version, the facts on one line, the price large and blue
+ * with its verdict, and where it is and since when.
  *
- * <p>The alternative to {@link ListingRow} for the same result, for a buyer who chooses by
- * looking rather than by comparing. It is deliberately the same information in a
- * different arrangement — same picture, same heading, same facts, same price — so that
- * switching views changes how the list is laid out and nothing about what it says.
+ * <p>The alternative to {@link ListingRow} for the same result, and the same information: the
+ * picture, the heading, the facts, the price, the place. Switching views changes the layout and
+ * nothing about what is said.
  *
- * <p>The price sits under the facts, at the same height on every card in a row: the
- * heading is clamped to its lines and the facts are a fixed grid, so the prices line up
- * across the row and can be compared at a glance.
+ * <p>The price sits at the same height on every card in a row: the heading is clamped to its
+ * lines and the facts to one, so prices line up across the row and can be compared at a glance.
  */
 @Component({
   selector: 'app-listing-card',
-  imports: [DamageNotice, LeasingPrice, Price, PriceBadge, SpecFacts, SellerBadge, ListingThumb, Icon, RouterLink],
+  imports: [DamageNotice, LeasingPrice, Price, PriceBadge, SpecFacts, ListingThumb, Icon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="card">
       <app-listing-thumb
+        class="card__thumb"
         [listing]="listing()"
         [alt]="listing().title ?? headline().title"
         [eager]="eager()"
-      />
+        counter="fraction"
+      >
+        @if (listing().soldNew) {
+          <span class="card__badge card__badge--new" data-badge="new">Neuf</span>
+        }
+        @if (seller(); as kind) {
+          <span class="card__badge" [attr.data-badge]="kind.key">
+            @if (kind.key === 'pro') {
+              <app-icon name="store" [size]="13" [strokeWidth]="2" />
+            }
+            {{ kind.label }}
+          </span>
+        }
+        @if (goodDeal()) {
+          <span class="card__badge card__badge--deal" data-badge="deal">Bonne affaire</span>
+        }
+      </app-listing-thumb>
 
       <div class="card__body">
         <!-- A heading of the page's outline: level 2 under the results' title, 3 under a
@@ -51,7 +68,7 @@ import { headlineOf, listingLink, placeOf } from './summary';
         </h2>
 
         <app-spec-facts
-          layout="grid"
+          class="card__facts"
           [year]="listing().firstRegistrationYear"
           [mileage]="listing().mileageKm"
           [isNew]="!!listing().soldNew"
@@ -78,15 +95,19 @@ import { headlineOf, listingLink, placeOf } from './summary';
           <app-price-badge [indicator]="listing().priceIndicator" />
         </div>
 
-        <div class="card__foot">
-          @if (place()) {
-            <span class="card__place">
-              <app-icon name="map-pin" [size]="15" />
-              {{ place() }}
-            </span>
-          }
-          <app-seller-badge [role]="listing().seller?.role" />
-        </div>
+        @if (place() || published()) {
+          <div class="card__foot">
+            @if (place()) {
+              <span class="card__place">
+                <app-icon name="map-pin" [size]="15" />
+                {{ place() }}
+              </span>
+            }
+            @if (published(); as when) {
+              <span class="card__date">{{ when }}</span>
+            }
+          </div>
+        }
       </div>
     </article>
   `,
@@ -104,16 +125,15 @@ import { headlineOf, listingLink, placeOf } from './summary';
       flex-direction: column;
       height: 100%;
       background: var(--c-surface);
-      border: 1px solid var(--c-line);
-      border-radius: var(--r-lg);
-      box-shadow: var(--shadow-raised);
+      border: var(--divider);
+      border-radius: var(--r-xl);
       overflow: hidden;
       transition:
         box-shadow 150ms ease,
         transform 150ms ease;
 
       &:hover {
-        box-shadow: var(--shadow-raised-hover);
+        box-shadow: var(--shadow-card-hover);
         transform: translateY(-2px);
       }
 
@@ -126,12 +146,36 @@ import { headlineOf, listingLink, placeOf } from './summary';
       }
     }
 
+    // On the photo: small pills, legible on any picture.
+    .card__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s-1);
+      padding: var(--s-0) var(--s-2);
+      border-radius: var(--r-pill);
+      background: var(--c-surface);
+      color: var(--c-ink);
+      font-size: var(--t-xs);
+      font-weight: var(--fw-bold);
+      line-height: 1.6;
+    }
+
+    .card__badge--new {
+      background: var(--c-dark);
+      color: var(--c-on-dark);
+    }
+
+    .card__badge--deal {
+      background: var(--c-success);
+      color: #fff;
+    }
+
     .card__body {
       display: flex;
       flex: 1;
       flex-direction: column;
-      gap: var(--s-3);
-      padding: var(--s-3) var(--s-4) var(--s-4);
+      gap: var(--s-2);
+      padding: var(--s-4) var(--s-4) var(--s-4);
     }
 
     .card__title {
@@ -139,9 +183,10 @@ import { headlineOf, listingLink, placeOf } from './summary';
       flex-direction: column;
       gap: var(--s-0);
       margin: 0;
-      font-size: var(--t-md);
-      font-weight: var(--fw-bold);
-      line-height: var(--lh-snug);
+      font-size: var(--t-lg);
+      font-weight: var(--fw-heavy);
+      letter-spacing: -0.01em;
+      line-height: var(--lh-tight);
     }
 
     .card__version {
@@ -150,6 +195,7 @@ import { headlineOf, listingLink, placeOf } from './summary';
       color: var(--c-ink-soft);
       font-size: var(--t-sm);
       font-weight: var(--fw-regular);
+      letter-spacing: 0;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -160,7 +206,7 @@ import { headlineOf, listingLink, placeOf } from './summary';
       text-decoration: none;
 
       .card:hover & {
-        color: var(--c-accent);
+        color: var(--c-accent-strong);
       }
 
       &::after {
@@ -175,7 +221,7 @@ import { headlineOf, listingLink, placeOf } from './summary';
         &::after {
           outline: 2px solid var(--c-focus);
           outline-offset: -2px;
-          border-radius: var(--r-lg);
+          border-radius: var(--r-xl);
         }
       }
     }
@@ -188,6 +234,7 @@ import { headlineOf, listingLink, placeOf } from './summary';
       justify-content: space-between;
       gap: var(--s-1) var(--s-2);
       margin-top: auto;
+      padding-top: var(--s-1);
     }
 
     .card__foot {
@@ -198,6 +245,8 @@ import { headlineOf, listingLink, placeOf } from './summary';
       gap: var(--s-1) var(--s-2);
       padding-top: var(--s-3);
       border-top: var(--divider);
+      color: var(--c-ink-soft);
+      font-size: var(--t-sm);
     }
 
     .card__place {
@@ -205,9 +254,11 @@ import { headlineOf, listingLink, placeOf } from './summary';
       align-items: center;
       gap: var(--s-1);
       min-width: 0;
-      color: var(--c-ink-soft);
-      font-size: var(--t-sm);
       font-weight: var(--fw-semibold);
+    }
+
+    .card__date {
+      color: var(--c-ink-faint);
     }
   `,
 })
@@ -224,4 +275,21 @@ export class ListingCard {
   protected readonly electric = computed(() => this.listing().fuelType === 'ELECTRIC');
   protected readonly place = computed(() => placeOf(this.listing()));
   protected readonly link = computed(() => listingLink(this.listing().id));
+  protected readonly published = computed(() => relativeDateFr(this.listing().publishedAt));
+  protected readonly goodDeal = computed(() => this.listing().priceIndicator?.level === PriceLevel.GOOD_DEAL);
+
+  /**
+   * Both kinds of seller, not only « Pro »: a buyer weighs a dealer's warranty against a private
+   * sale's price, and an absent badge says nothing either way (as {@link SellerBadge}).
+   */
+  protected readonly seller = computed(() => {
+    switch (this.listing().seller?.role) {
+      case 'PROFESSIONNEL':
+        return { key: 'pro', label: 'Pro' };
+      case 'PARTICULIER':
+        return { key: 'private', label: 'Particulier' };
+      default:
+        return null;
+    }
+  });
 }

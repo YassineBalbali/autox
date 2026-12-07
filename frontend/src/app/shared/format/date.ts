@@ -52,3 +52,37 @@ function parse(iso: string | null | undefined): Date | null {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : date;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * How long ago, as a listing card says it: « aujourd’hui », « hier », « il y a 3 jours », « il y a
+ * 2 semaines », then the date itself (« le 3 mars 2026 »). Days are counted in the viewer's own
+ * calendar, so a listing published at 23:50 is « hier » ten minutes later. `null` for a missing or
+ * unparseable value, or a date in the future, which a clock out of step can give.
+ */
+export function relativeDateFr(iso: string | null | undefined, now: Date = new Date()): string | null {
+  const date = parse(iso);
+  if (!date) {
+    return null;
+  }
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(now) - startOf(date)) / DAY_MS);
+  if (days < 0) {
+    return null;
+  }
+  if (days === 0) {
+    return 'aujourd’hui';
+  }
+  if (days === 1) {
+    return 'hier';
+  }
+  if (days < 7) {
+    return `il y a ${days} jours`;
+  }
+  if (days < 35) {
+    const weeks = Math.floor(days / 7);
+    return weeks === 1 ? 'il y a 1 semaine' : `il y a ${weeks} semaines`;
+  }
+  return `le ${DATE_ONLY.format(date)}`;
+}

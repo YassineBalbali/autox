@@ -64,7 +64,7 @@ describe('ListingCard', () => {
     };
   }
 
-  it('reads photo, heading, facts, price, then place and seller — in that order', async () => {
+  it('reads photo, heading, facts, price, then place and date — in that order', async () => {
     const { card } = await render();
     const body = card.querySelector('.card__body') as HTMLElement;
 
@@ -73,29 +73,42 @@ describe('ListingCard', () => {
     );
     expect(Array.from(body.children).map((child) => child.classList[0] ?? child.tagName.toLowerCase())).toEqual([
       'card__title',
-      'app-spec-facts',
+      'card__facts',
       'card__price',
       'card__foot',
     ]);
   });
 
-  it('lays the facts out two by two, and the price large', async () => {
+  it('puts the facts on one line, and the price large', async () => {
     const { card } = await render();
 
-    expect(card.querySelector('.facts')?.classList).toContain('facts--grid');
+    expect(card.querySelector('.facts')?.classList).not.toContain('facts--grid');
     expect(card.querySelector('app-price')?.textContent?.trim()).toBe(`12${NBSP}500${NBSP}€`);
     expect(card.querySelector('.price')?.classList).toContain('price--result');
   });
 
-  it('says where the car is, and what kind of seller has it', async () => {
-    const { card } = await render();
+  it('says where the car is and since when, and on the photo what kind of seller has it', async () => {
+    const { card } = await render({ ...LISTING, publishedAt: new Date().toISOString() });
     const foot = card.querySelector('.card__foot') as HTMLElement;
 
     expect(foot.querySelector('.card__place')?.textContent?.trim()).toBe('Lyon (69)');
-    expect(foot.querySelector('app-seller-badge')?.textContent?.trim()).toBe('Pro');
+    expect(foot.querySelector('.card__date')?.textContent?.trim()).toBe('aujourd’hui');
+    expect(card.querySelector('.thumb [data-badge="pro"]')?.textContent?.trim()).toBe('Pro');
 
     const { card: private_ } = await render({ ...LISTING, seller: { role: 'PARTICULIER' } });
-    expect(private_.querySelector('app-seller-badge')?.textContent?.trim()).toBe('Particulier');
+    expect(private_.querySelector('.thumb [data-badge="private"]')?.textContent?.trim()).toBe('Particulier');
+  });
+
+  it('marks a new car and a good deal on the photo, and counts its photos as « 1/N »', async () => {
+    const { card } = await render({
+      ...LISTING,
+      soldNew: true,
+      priceIndicator: { level: 'GOOD_DEAL' as never, medianPriceAmount: 1_400_000, comparableCount: 8 },
+    });
+
+    expect(card.querySelector('[data-badge="new"]')?.textContent?.trim()).toBe('Neuf');
+    expect(card.querySelector('[data-badge="deal"]')?.textContent?.trim()).toBe('Bonne affaire');
+    expect(card.querySelector('.thumb__figure')?.textContent?.trim()).toBe('1/' + LISTING.photoCount);
   });
 
   it('keeps the version line when there is no version, so the facts line up across a row', async () => {
@@ -113,8 +126,8 @@ describe('ListingCard', () => {
 
       same('h2 a');
       same('app-price');
-      same('.thumb__count');
-      same('app-seller-badge');
+      // The count, in words, for a screen reader; the card writes it « 1/N » on the photo.
+      same('.thumb__count .visually-hidden');
       expect(card.querySelector('.card__place')?.textContent?.trim()).toBe(
         row.querySelector('.listing__place')?.textContent?.trim(),
       );
