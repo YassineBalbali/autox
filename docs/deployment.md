@@ -132,7 +132,8 @@ certain. Supabase emails a warning before pausing. **If it pauses**, every photo
 upload fails until you press **Resume project** in the dashboard. The rest of the site
 keeps working.
 
-Free allowances: 1 GB stored (the demo seed uses about 36 MB) and 5 GB of egress a month.
+Free allowances: 1 GB stored and 5 GB of egress a month. The demo uses about 120 MB, about 210 MB
+with the market sample (measured locally in December 2026: some 620 KB of photos per listing).
 Every photo a visitor views is egress.
 
 ## Step 3 — Render: the API
@@ -353,6 +354,31 @@ Demo data is already present (172 listings); nothing seeded.
 
 A later start says `Demo leasing offers: complete, nothing added (12 offers).` As with the damaged
 vehicles, an offer is recognised by its title among those in the ledger.
+
+**To add the market sample for Tendances du marché** (December 2026), it is the same single deploy
+with `SPRING_PROFILES_ACTIVE=demo` and no `AUTOX_DEMO_ACTION`, then remove the profile. It creates the
+150 listings of `DemoCatalogue.MARKET_SAMPLE`: used cars on ten popular models, five per model and
+registration year over three years, from the existing demo dealers' towns, with drawn photos, through
+the real upload and publish steps, already approved and recorded in the ledger. **It is additive:** no
+account, make, model or existing listing is created, changed or deleted. Other steps of the same boot
+change nothing on a database already up to date, and each says so in the log.
+
+- **Time:** about three minutes on a laptop; allow **about thirty minutes** on Render's free
+  instance (the 60-listing seed took twelve there). Do not deploy, restart or save variables until
+  the lines below appear. If the instance is replaced partway, the next demo boot carries on where
+  it stopped (the ledger counts the sample's listings); nothing needs removing.
+- **Storage:** about 93 MB in Supabase (1 800 objects: three photos per listing, each with its three
+  sizes), and about 2 MB in Neon. Both stay well inside the free allowances.
+
+The log shows (the second figure counts everything in the ledger):
+
+```
+Demo market sample: added 150 of 150 listings; other listings untouched.
+Demo data is already present (337 listings); nothing seeded.
+```
+
+A later start says `Demo market sample: complete, nothing added (150 listings).` The sample goes with
+the rest of the demo on a removal.
 
 **To correct a seeded database's demo listings in place** (descriptions, fields and photos made by
 an older seed), it is the same single deploy with `SPRING_PROFILES_ACTIVE=demo` and no

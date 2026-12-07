@@ -1,7 +1,8 @@
 # Four features: design proposal
 
 **Status: proposal, 4 December 2026. Nothing here is built, and nothing is migrated.** Every
-decision the owner needs to make is marked **D1** to **D13** and listed again in section 10.
+decision the owner needs to make is marked **D1** to **D13** and listed again in section 10, with
+what was decided.
 
 The four features:
 
@@ -826,7 +827,7 @@ The plan is approved milestone by milestone, in the order of section 9. The owne
 | **D1** | Favourites on the account | **Automatic at sign-in** for signed-in users, merged from the device, with a one-line notice in the UI and a privacy-policy addition. In the data export; deleted with the account |
 | **D2** | Push | **Firebase Cloud Messaging, for delivery only**: no Analytics, no token before sign-in, no message text and no names in a notification |
 | **D3** | Separate Firebase projects for development and production | Yes, as recommended (both on the free Spark plan) |
-| **D4** | Time to sell | **Not now.** Deferred until 20 real sales per model in 12 months. The optional status-change log is **pending**: see below |
+| **D4** | Time to sell | **Not now.** Deferred until 20 real sales per model in 12 months. **The status-change log: yes** (decided 7 December 2026), on the terms below |
 | **D5** | "By year" | Registration year, as recommended |
 | **D6** | App charts | `fl_chart` (MIT), as recommended |
 | **D7** | Thresholds and demo banner | 5 / 10 / 20 / 30 and the wording of 3.4, as recommended |
@@ -835,19 +836,24 @@ The plan is approved milestone by milestone, in the order of section 9. The owne
 | **D10** | Price-drop threshold | **At least 2 % and at least 100 €** |
 | **D11** | Price-drop e-mails | **Yes, opt-in (off by default)**, one daily digest at most, through the existing outbox |
 | **D12** | Recently viewed | **Yes, on both clients**, stored on the device only, sent for recommendations |
-| **D13** | Anonymous click counter for « Pour vous » | **Pending**: see below |
+| **D13** | Anonymous click counter for « Pour vous » | **Yes** (decided 7 December 2026), on the terms below |
 
-**Pending: the owner's call, because it affects privacy or adds stored data.** The owner took the
-recommendation on everything else, except anything that affects privacy or could cost money. Two
-recommendations fall under that and wait for an explicit answer. None of the remaining decisions
-costs money: FCM and the Firebase Spark plan are free, and `fl_chart` is an MIT package.
+**Decided on 7 December 2026: the two calls that touched privacy or stored data.** The owner took
+the recommendation on everything else, except anything that affects privacy or could cost money,
+and answered these two separately. None of the decisions costs money: FCM and the Firebase Spark
+plan are free, and `fl_chart` is an MIT package.
 
-- **D4, the status-change log** (`listing_status_change`: listing, status, date). It is new stored
-  data and a migration, though it holds nothing about a person beyond what the listing already
-  shows. It is only needed for time to sell, which is deferred. Ask again before that milestone.
-- **D13, the anonymous daily click counter** for « Pour vous » against similar listings. It holds
-  no user, listing or device, but it is still measurement of visitors' behaviour. Ask again before
-  M4.
+- **D4, the status-change log: yes.** One row per change of a listing's status, holding only the
+  listing's id, the old status, the new status and when. Nothing about any person: not who made
+  the change, not an address, not an account. **Retention:** the rows go with their listing, which
+  the daily retention sweep deletes 30 days after the listing is deleted, and none is kept beyond
+  24 months even while the listing exists (the same sweep). It is still built with time to sell,
+  not before, since nothing reads it until then.
+- **D13, the « Pour vous » click counter: yes.** Daily aggregate counts only: per day, how many
+  clicks there were on « Pour vous » cards and how many on similar-listings cards. No user,
+  device, address or listing identifier is stored or derived, and the request that counts a
+  click sends none. **Retention:** 13 months of daily rows, enough to compare a month with the
+  same month a year earlier, then deleted by the daily sweep. Built with M4.
 
 ---
 
@@ -896,7 +902,33 @@ nothing about the visitor recorded.
   feature on, and, from a listing or La Cote, only when the model has a page.
 - **No header change:** the main navigation is untouched, on or off.
 
-### What the demo data gives (decision for the owner)
+### What the demo data gives
+
+**Update, 7 December 2026: the market sample.** The owner chose to add demo data rather than lower
+the thresholds. A new demo-boot step (`DemoCatalogue.MARKET_SAMPLE`, `DemoData.addMissingMarket`)
+adds 150 used listings on ten popular models, five per model and year over three years, additive and
+idempotent like the other top-ups (`docs/deployment.md`, step 4). On the local demo afterwards:
+
+| Model | Listings | Years of five or more | Spread |
+|---|---|---|---|
+| Peugeot 208 | 25 | 2021, 2022, 2023 | yes |
+| Peugeot 308 | 26 | 2022, 2023, 2024 | yes |
+| Peugeot 3008 | 26 | 2020, 2021, 2022 | yes |
+| Renault Clio | 25 | 2022, 2023, 2024 | yes |
+| Renault Captur | 25 | 2022, 2023, 2024 | yes |
+| Volkswagen Golf | 26 | 2020, 2021, 2022 | yes |
+| Dacia Sandero | 26 | 2022, 2023, 2024 | yes |
+| Citroën C3 | 18 | 2019, 2020, 2021 | no |
+| Toyota Yaris | 18 | 2020, 2021, 2022 | no |
+| Volkswagen Polo | 17 | 2021, 2022, 2023 | no |
+| Tesla Model 3 | 10 | 2022, 2023 | no |
+
+Eleven models in the picker, seven with a spread. `DemoCatalogueTest` holds the rule in memory: the ten
+models over three years, at least four with twenty listings.
+
+The paragraph below is what was found before the sample.
+
+#### Before the sample (5 December 2026)
 
 The plan expected the ten volume models to get a page each. It was wrong:
 
