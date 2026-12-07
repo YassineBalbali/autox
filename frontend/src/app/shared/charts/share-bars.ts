@@ -71,6 +71,8 @@ export interface ShareRow {
 export class ShareBars {
   readonly items = input.required<readonly ShareRow[]>();
   readonly percent = input(true);
+  /** How a count is written: the bare figure by default, « 71 annonces » where the page says so. */
+  readonly countLabel = input<(count: number) => string>(formatIntegerFr);
 
   protected readonly rows = computed(() => {
     const total = this.items().reduce((sum, item) => sum + item.count, 0);
@@ -80,8 +82,8 @@ export class ShareBars {
       width: (item.count / most) * 100,
       value:
         this.percent() && total > 0
-          ? `${formatIntegerFr(item.count)} · ${Math.round((item.count / total) * 100)}${NBSP}%`
-          : formatIntegerFr(item.count),
+          ? `${this.countLabel()(item.count)} · ${Math.round((item.count / total) * 100)}${NBSP}%`
+          : this.countLabel()(item.count),
     }));
   });
 }

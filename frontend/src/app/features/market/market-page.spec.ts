@@ -128,7 +128,10 @@ describe('MarketPage', () => {
 
     expect(text('[data-demo]')).toContain('Données de démonstration.');
     expect(text('[data-fuels]')).toContain('Essence');
-    expect(text('[data-fuels]')).toContain('100 · 57');
+    expect(text('[data-fuels]')).toContain('100 annonces · 57 %');
+    expect(text('[data-pick-note]')).toBe(
+      'Seuls les modèles qui ont assez d’annonces en ligne pour leurs tendances sont proposés.',
+    );
     expect(text('[data-fuels]')).toContain('Autres');
     expect(text('[data-overview-source]')).toBe(
       'D’après 176 annonces en vente le 5 décembre 2026, dont 175 de démonstration.',

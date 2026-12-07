@@ -91,7 +91,11 @@ class _Body extends ConsumerWidget {
                 ? [
                     Text(marketFill('noModels', {'model': '10', 'point': '5'}), key: const Key('market-no-models')),
                   ]
-                : [_ModelPicker(models: models, selected: id)],
+                : [
+                    _ModelPicker(models: models, selected: id),
+                    const SizedBox(height: AppSpace.s1),
+                    Text(marketWord('pickNote'), key: const Key('market-pick-note'), style: theme.textTheme.bodySmall),
+                  ],
           ),
           if (trend != null)
             ...trend.when(
@@ -316,27 +320,54 @@ class _DataTable extends StatelessWidget {
         style: head ? theme.textTheme.labelMedium : theme.textTheme.bodySmall,
       ),
     );
+    // Two columns fit a phone at any text size, as a table. More do not: each row becomes a block,
+    // its first value as a heading and the others under it, label and value on a line.
+    final Widget data = headers.length <= 2
+        ? Table(
+            columnWidths: const {0: FlexColumnWidth(), 1: IntrinsicColumnWidth()},
+            border: const TableBorder(horizontalInside: BorderSide(color: AppColors.line)),
+            children: [
+              TableRow(children: [for (final (i, header) in headers.indexed) cell(header, head: true, first: i == 0)]),
+              for (final row in rows)
+                TableRow(children: [for (final (i, value) in row.indexed) cell(value, first: i == 0)]),
+            ],
+          )
+        : Column(
+            key: const Key('market-data-stacked'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, row) in rows.indexed) ...[
+                if (index > 0) const Divider(height: AppSpace.s3, color: AppColors.line),
+                MergeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('${headers.first} ${row.first}', style: theme.textTheme.labelLarge),
+                      for (var i = 1; i < row.length && i < headers.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpace.s1),
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            spacing: AppSpace.s2,
+                            children: [
+                              Text(headers[i], style: theme.textTheme.bodySmall),
+                              Text(row[i], style: theme.textTheme.bodySmall?.copyWith(color: AppColors.ink)),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          );
     return Theme(
       data: theme.copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
         tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: AppSpace.s2),
         title: Text(marketWord('showData'), style: theme.textTheme.labelLarge?.copyWith(color: AppColors.accentStrong)),
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Table(
-              defaultColumnWidth: const IntrinsicColumnWidth(),
-              border: const TableBorder(horizontalInside: BorderSide(color: AppColors.line)),
-              children: [
-                TableRow(
-                  children: [for (final (i, header) in headers.indexed) cell(header, head: true, first: i == 0)],
-                ),
-                for (final row in rows)
-                  TableRow(children: [for (final (i, value) in row.indexed) cell(value, first: i == 0)]),
-              ],
-            ),
-          ),
-        ],
+        children: [data],
       ),
     );
   }

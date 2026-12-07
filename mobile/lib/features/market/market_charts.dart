@@ -232,11 +232,15 @@ class ShareBars extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-                      Text(
-                        percent && total > 0
-                            ? '${formatInteger(count)} · ${(count * 100 / total).round()} %'
-                            : formatInteger(count),
-                        style: theme.textTheme.bodySmall,
+                      const SizedBox(width: AppSpace.s2),
+                      Flexible(
+                        child: Text(
+                          percent && total > 0
+                              ? '${marketListings(count)} · ${(count * 100 / total).round()} %'
+                              : marketListings(count),
+                          textAlign: TextAlign.end,
+                          style: theme.textTheme.bodySmall,
+                        ),
                       ),
                     ],
                   ),

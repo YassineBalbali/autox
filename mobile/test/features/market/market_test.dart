@@ -66,10 +66,14 @@ void main() {
       expect(find.byType(MarketScreen), findsOneWidget);
       expect(find.byKey(const Key('market-demo')), findsOneWidget);
       expect(find.byKey(const Key('market-model-picker')), findsOneWidget);
+      expect(
+        find.text('Seuls les modèles qui ont assez d’annonces en ligne pour leurs tendances sont proposés.'),
+        findsOneWidget,
+      );
       await tester.scrollUntilVisible(find.byKey(const Key('market-overview-source')), 300);
       expect(find.text('Diesel'), findsOneWidget);
       expect(find.text('Autres'), findsOneWidget);
-      expect(find.textContaining('100 · 57'), findsOneWidget);
+      expect(find.textContaining('100 annonces · 57'), findsOneWidget);
       expect(find.text('D’après 176 annonces en vente le 5 décembre 2026, dont 175 de démonstration.'), findsOneWidget);
     });
 
@@ -182,6 +186,51 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('360 dp wide, text at 200 %: each year’s figures fit, stacked, with nothing cut off', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpApp(tester, FakeHttp(marketRoutes()), location: '/tendances?modele=m3008');
+    await tester.pumpAndSettle();
+
+    final page = find.byType(Scrollable).first;
+    final years = find.byKey(const Key('market-years'));
+    await tester.scrollUntilVisible(years, 300, scrollable: page);
+    final toggle = find.descendant(of: years, matching: find.text('Voir les données'));
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final stacked = find.byKey(const Key('market-data-stacked'));
+    expect(stacked, findsOneWidget);
+    expect(find.byType(Table), findsNothing, reason: 'no table wider than the phone');
+    final screen = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    // Every header and every figure, whole and inside the screen.
+    for (final text in [
+      'Année 2020',
+      'Année 2023',
+      'Prix médian',
+      'Quart le moins cher',
+      'Quart le plus cher',
+      'Annonces',
+    ]) {
+      expect(
+        find.descendant(of: stacked, matching: find.textContaining(text)),
+        findsWidgets,
+        reason: text,
+      );
+    }
+    for (final element in find.descendant(of: stacked, matching: find.byType(Text)).evaluate()) {
+      final box = element.renderObject! as RenderBox;
+      final right = box.localToGlobal(Offset(box.size.width, 0)).dx;
+      expect(right, lessThanOrEqualTo(screen + 0.5), reason: (element.widget as Text).data);
     }
   });
 }

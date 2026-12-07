@@ -54,6 +54,7 @@
           </label>
         }
       </div>
+      <p class="market__hint" data-pick-note>{{ words.pickNote }}</p>
     }
 
     @if (trend.error()) {
@@ -170,11 +171,19 @@
       <div class="market__charts">
         <div class="market__figure" data-fuels>
           <h3 class="market__figure-title">{{ words.fuelTitle }}</h3>
-          <app-share-bars [items]="fuels()" [percent]="o.sharesShown" />
+          <app-share-bars
+            [items]="fuels()"
+            [percent]="o.sharesShown"
+            [countLabel]="listingsCount"
+          />
         </div>
         <div class="market__figure" data-bodies>
           <h3 class="market__figure-title">{{ words.bodyTitle }}</h3>
-          <app-share-bars [items]="bodies()" [percent]="o.sharesShown" />
+          <app-share-bars
+            [items]="bodies()"
+            [percent]="o.sharesShown"
+            [countLabel]="listingsCount"
+          />
         </div>
       </div>
       @if (overviewNote(); as note) {

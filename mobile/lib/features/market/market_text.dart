@@ -54,3 +54,7 @@ String compactEuros(double euros) {
       : NumberFormat('0.#', 'fr_FR').format(thousands);
   return '$text k€';
 }
+
+/// « 1 annonce », « 71 annonces ».
+String marketListings(int count) =>
+    marketFill(count >= 2 ? 'listingsMany' : 'listingsOne', {'count': formatInteger(count)});

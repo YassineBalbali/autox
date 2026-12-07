@@ -15,6 +15,7 @@ import {
   binLabel,
   frenchDate,
   histogramBins,
+  listingsCount,
   modelSource,
   shareLabel,
   yearPoints,
@@ -45,6 +46,7 @@ export class MarketPage {
   readonly prix = input<string | undefined>();
 
   protected readonly words = MARKET_WORDS;
+  protected readonly listingsCount = listingsCount;
 
   protected readonly capabilities = rxResource({ stream: () => this.api.marketCapabilities() });
   protected readonly available = computed(() => this.capabilities.value()?.available === true);

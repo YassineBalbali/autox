@@ -63,5 +63,10 @@ describe('ShareBars', () => {
     fixture.componentRef.setInput('percent', false);
     fixture.detectChanges();
     expect(values()).toEqual(['3', '1']);
+    fixture.componentRef.setInput('countLabel', (count: number) =>
+      count >= 2 ? `${count} annonces` : `${count} annonce`,
+    );
+    fixture.detectChanges();
+    expect(values()).toEqual(['3 annonces', '1 annonce']);
   });
 });

@@ -113,3 +113,10 @@ export function binLabel(bin: HistogramBin): string {
 export function marketParams(modelId: string, price?: number | null): Record<string, string> {
   return price ? { modele: modelId, prix: String(Math.round(price)) } : { modele: modelId };
 }
+
+/** « 1 annonce », « 71 annonces ». */
+export function listingsCount(count: number): string {
+  return fill(count >= 2 ? MARKET_WORDS.listingsMany : MARKET_WORDS.listingsOne, {
+    count: formatIntegerFr(count),
+  });
+}
