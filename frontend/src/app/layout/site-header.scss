@@ -1,14 +1,15 @@
 @use '../../styles/tokens' as t;
 
-// A white bar with a navy rule under it. The rule is the one piece of brand colour in the
-// chrome besides the wordmark itself: it ties the header to the mark without spending the
-// accent, which is reserved for prices and actions.
+// The v1.2 refresh's bar: white, a thin bottom border, held at the top of the screen. The logo
+// on the left, the navigation in the middle with the active page in a soft blue pill, then the
+// search, « + Vendre » and the round account button.
 :host {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: block;
   background: var(--c-surface);
-  border-bottom: 2px solid var(--c-navy);
-  position: relative;
-  z-index: 20;
+  border-bottom: var(--divider);
   // Under a status bar that the page runs beneath (the site saved to a home screen); the
   // sides are the gutter's.
   padding-top: env(safe-area-inset-top, 0px);
@@ -17,125 +18,128 @@
 .header__inner {
   display: flex;
   align-items: center;
-  // Tighter on a phone, where four things share 343px.
   gap: var(--s-2);
   height: var(--h-header);
 
   @media (min-width: t.$bp-md) {
-    gap: var(--s-5);
-  }
-
-  // A tablet, signed in: the logo, five entries, the messages and the account in 720px.
-  @media (min-width: t.$bp-md) and (max-width: calc(t.$bp-lg - 0.02px)) {
     gap: var(--s-3);
   }
 }
 
-// The logo's slot. The box is sized by app-logo from --logo-h and the artwork's ratio, so
-// it has its final dimensions before anything paints and the navigation beside it never
-// shifts. flex: none keeps a long nav from squeezing the mark.
+// The logo's slot. The box is sized by app-logo from --logo-h and the artwork's ratio, so it
+// has its final dimensions before anything paints. flex: none keeps the nav from squeezing it.
 .header__brand {
   display: flex;
   align-items: center;
   flex: none;
-  // A little air around the mark, inside the link, so the focus ring does not hug it.
+  min-height: 44px;
   padding: var(--s-1) 0;
   text-decoration: none;
-
-  @include t.touch {
-    min-height: 44px;
-  }
 }
 
 // ---- primary navigation ---------------------------------------------------
 
+// Centred between the logo and the actions: the spacer after it takes the rest.
 .header__nav {
   display: none;
-  align-self: stretch;
-  gap: var(--s-4);
+  align-items: center;
+  flex: 1;
+  justify-content: center;
+  gap: var(--s-1);
 
-  // Hidden rather than stacked below this width: the mobile answer is a drawer.
+  // Hidden rather than stacked below this width: the mobile answer is the drawer.
   @media (min-width: t.$bp-md) {
     display: flex;
   }
-
-  // A tablet: five entries, the messages and the account share 768px. Tighter here only;
-  // from the large breakpoint on, the desktop bar as designed.
-  @media (min-width: t.$bp-md) and (max-width: calc(t.$bp-lg - 0.02px)) {
-    gap: var(--s-3);
-  }
 }
 
-// Full-height links with the active state as a bar on the bottom edge, sitting on the
-// header's own rule. No pill and no background: the bar is enough, and it is the same
-// idiom as the sidebar's.
 .header__nav-link {
   display: inline-flex;
   align-items: center;
-  border-bottom: 3px solid transparent;
-  // Balances the bottom border so the label stays vertically centred.
-  border-top: 3px solid transparent;
-  color: var(--c-ink);
+  gap: var(--s-1);
+  min-height: 40px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-pill);
+  color: var(--c-ink-soft);
   font-size: var(--t-body);
   font-weight: var(--fw-bold);
   text-decoration: none;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  white-space: nowrap;
 
-  @media (min-width: t.$bp-md) and (max-width: calc(t.$bp-lg - 0.02px)) {
-    font-size: var(--t-sm);
-    white-space: nowrap;
+  // A tablet: the icons give way to the labels.
+  app-icon {
+    @media (max-width: calc(t.$bp-lg - 0.02px)) {
+      display: none;
+    }
   }
 
-  // A finger on a tablet: a short label such as "Neuf" is still 44px wide.
   @include t.touch {
-    justify-content: center;
-    min-width: 44px;
+    min-height: 44px;
   }
 
   &:hover {
-    color: var(--c-accent);
+    background: var(--c-surface-sunk);
+    color: var(--c-ink);
   }
 }
 
 .header__nav-link--active {
-  border-bottom-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-strong);
+
+  &:hover {
+    background: var(--c-accent-soft);
+    color: var(--c-accent-strong);
+  }
 }
 
 .header__spacer {
   flex: 1;
-}
 
-// ---- signed out -----------------------------------------------------------
-
-.header__auth {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-}
-
-.header__signin {
-  display: inline-flex;
-  align-items: center;
-  // The whole height of the bar is the target on a phone, not the line of text.
-  min-height: 44px;
-  color: var(--c-ink);
-  font-size: var(--t-sm);
-  font-weight: var(--fw-semibold);
-  text-decoration: none;
-  white-space: nowrap;
-
-  &:hover {
-    color: var(--c-accent);
+  // The navigation takes the middle from the medium width; below it, this pushes the actions right.
+  @media (min-width: t.$bp-md) {
+    display: none;
   }
 }
 
-.header__cta {
-  // The sign-in link alone is enough on a phone; the drawer offers registration.
+// ---- the actions ----------------------------------------------------------
+
+// A round, 44px icon button: the search, and a visitor's account.
+.header__icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: var(--divider);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-ink);
+
+  &:hover {
+    border-color: var(--c-line-strong);
+    background: var(--c-surface-sunk);
+  }
+}
+
+// The search icon: in the drawer and on the home page below the medium width.
+.header__search {
   display: none;
 
   @media (min-width: t.$bp-md) {
     display: inline-flex;
+  }
+}
+
+.header__sell {
+  flex: none;
+  gap: var(--s-1);
+  padding: 0 var(--s-4);
+
+  // A phone: the « + » and the word, compact.
+  @media (max-width: calc(t.$bp-sm - 0.02px)) {
+    padding: 0 var(--s-3);
   }
 }
 
@@ -148,8 +152,8 @@
   flex: none;
   width: 44px;
   height: 44px;
-  margin-right: calc(-1 * var(--s-2));
-  border-radius: var(--r-md);
+  border: var(--divider);
+  border-radius: var(--r-pill);
   color: var(--c-ink);
 
   @media (min-width: t.$bp-md) {
@@ -158,6 +162,7 @@
 }
 
 .header__account-link--active {
+  border-color: var(--c-accent);
   color: var(--c-accent);
 }
 
@@ -176,74 +181,62 @@
 .account-menu__button {
   display: inline-flex;
   align-items: center;
-  gap: var(--s-2);
-  max-width: 14rem;
-  height: calc(var(--h-control) - 4px);
-  padding: 0 var(--s-2);
-  border: var(--border);
-  border-radius: var(--r-md);
-  background: var(--c-surface);
-  font-size: var(--t-sm);
-  font-weight: var(--fw-semibold);
-
-  // A tablet: a long name gives way to the navigation, ellipsised.
-  @media (min-width: t.$bp-md) and (max-width: calc(t.$bp-lg - 0.02px)) {
-    max-width: 8rem;
-  }
-
-  @include t.touch {
-    height: 44px;
-  }
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-navy);
+  color: var(--c-on-dark);
+  font-size: var(--t-md);
+  font-weight: var(--fw-heavy);
 
   &:hover {
-    border-color: var(--c-ink-faint);
+    background: var(--c-accent);
   }
 }
 
+// The name is what a screen reader hears; the initial is what is seen.
 .account-menu__name {
-  // A display name is user-supplied and can be any length.
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 
-.account-menu__caret {
-  color: var(--c-ink-faint);
-  font-size: var(--t-2xs);
-}
-
-// The one thing in the interface with a shadow: it floats over the page.
+// It floats over the page: the one shadow of the bar.
 .account-menu__panel {
   position: absolute;
-  top: calc(100% + var(--s-1));
+  top: calc(100% + var(--s-2));
   right: 0;
   z-index: 30;
   display: flex;
   flex-direction: column;
-  min-width: 13rem;
+  min-width: 14rem;
+  padding: var(--s-2);
   background: var(--c-surface);
-  border: var(--border);
-  border-radius: var(--r-md);
+  border: var(--divider);
+  border-radius: var(--r-xl);
   box-shadow: var(--shadow-overlay);
 }
 
 .account-menu__item {
   display: flex;
   align-items: center;
-  height: var(--h-control);
+  min-height: 40px;
   padding: 0 var(--s-3);
   border: 0;
-  border-bottom: var(--divider);
+  border-radius: var(--r-pill);
   background: none;
   color: var(--c-ink);
-  font-size: var(--t-sm);
+  font-size: var(--t-body);
+  font-weight: var(--fw-semibold);
   text-align: left;
   text-decoration: none;
   white-space: nowrap;
-
-  &:last-child {
-    border-bottom: 0;
-  }
 
   &:hover {
     background: var(--c-surface-sunk);

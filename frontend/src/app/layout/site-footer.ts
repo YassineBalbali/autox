@@ -180,9 +180,9 @@ export function resolveFooter(
 
     :host {
       display: block;
-      margin-top: var(--s-6);
+      margin-top: var(--s-7);
       background: var(--c-surface);
-      border-top: 2px solid var(--c-navy);
+      border-top: var(--divider);
     }
 
     // One column of folded sections on a phone; the grid from the medium breakpoint up.
@@ -195,7 +195,7 @@ export function resolveFooter(
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--s-5);
-        padding-block: var(--s-5) var(--s-4);
+        padding-block: var(--s-7) var(--s-5);
       }
 
       @media (min-width: t.$bp-lg) {
@@ -210,11 +210,11 @@ export function resolveFooter(
     }
 
     .footer__title {
-      font-size: var(--t-xs);
+      font-size: var(--t-eyebrow);
       font-weight: var(--fw-bold);
       color: var(--c-ink);
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: var(--ls-eyebrow);
     }
 
     // ---- phone: the title is a button, the list is folded --------------------------
@@ -264,7 +264,7 @@ export function resolveFooter(
 
     @media (min-width: t.$bp-md) {
       .footer__title {
-        margin-bottom: var(--s-2);
+        margin-bottom: var(--s-3);
       }
 
       .footer__title-text {
@@ -277,7 +277,7 @@ export function resolveFooter(
 
       .footer__list {
         display: flex;
-        gap: var(--s-1);
+        gap: var(--s-2);
         padding: 0;
       }
     }
@@ -301,11 +301,11 @@ export function resolveFooter(
     }
 
     a.footer__link {
-      color: var(--c-ink);
+      color: var(--c-ink-soft);
     }
 
     a.footer__link:hover {
-      color: var(--c-accent);
+      color: var(--c-accent-strong);
       text-decoration: underline;
     }
 
@@ -322,11 +322,11 @@ export function resolveFooter(
     .footer__demo {
       // Overrides the global reading measure on p.
       max-width: none;
-      margin-bottom: var(--s-3);
-      padding: var(--s-2) var(--s-3);
+      margin-bottom: var(--s-4);
+      padding: var(--s-3) var(--s-4);
       background: var(--c-warn-soft);
-      border-left: 3px solid var(--c-warn);
-      border-radius: var(--r-sm);
+      border: 1px solid var(--c-warn);
+      border-radius: var(--r-xl);
       color: var(--c-warn);
       font-size: var(--t-sm);
       line-height: var(--lh-snug);
@@ -338,7 +338,7 @@ export function resolveFooter(
       gap: var(--s-1);
       // The mark, the line and the copyright on one left edge, not the mark centred.
       align-items: flex-start;
-      padding-block: var(--s-3);
+      padding-block: var(--s-4) var(--s-5);
       border-top: var(--divider);
 
       @media (min-width: t.$bp-md) {
@@ -349,7 +349,7 @@ export function resolveFooter(
     }
 
     .footer__logo {
-      --logo-h: 14px;
+      --logo-h: 18px;
     }
 
     .footer__note {

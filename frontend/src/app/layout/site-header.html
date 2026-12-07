@@ -7,15 +7,18 @@
     <app-logo />
   </a>
 
-  @if (navItems.length) {
+  @if (barItems.length) {
     <nav class="header__nav" aria-label="Navigation principale" i18n-aria-label="@@navPrimaryLabel">
-      @for (item of navItems; track item.path) {
+      @for (item of barItems; track item.path) {
         <a
           class="header__nav-link"
           [routerLink]="'/' + item.path"
           routerLinkActive="header__nav-link--active"
           [routerLinkActiveOptions]="{ exact: item.path === '' }"
         >
+          @if (item.icon) {
+            <app-icon [name]="item.icon" [size]="16" />
+          }
           {{ item.label }}
         </a>
       }
@@ -39,6 +42,19 @@
        stranded in the middle of nowhere on a 1440px screen. -->
   <div class="header__spacer"></div>
 
+  <!-- The search, from anywhere; on a phone it is in the menu and on the home page. -->
+  <a class="header__icon-button header__search" routerLink="/recherche" aria-label="Rechercher une voiture">
+    <app-icon name="search" [size]="20" />
+  </a>
+
+  <!-- Selling, the marketplace's other half, as the one filled button of the bar. -->
+  @if (sellPath) {
+    <a class="btn btn--primary btn--pill header__sell" [routerLink]="sellPath" data-nav="sell">
+      <app-icon name="plus" [size]="18" [strokeWidth]="2.5" />
+      <span>Vendre</span>
+    </a>
+  }
+
   @if (signedIn()) {
     <app-messages-link />
 
@@ -54,6 +70,7 @@
     </a>
 
     <div class="account-menu">
+      <!-- Round, the account's initial in it; the name is what a screen reader hears. -->
       <button
         class="account-menu__button"
         type="button"
@@ -61,8 +78,8 @@
         aria-haspopup="menu"
         (click)="toggleMenu()"
       >
+        <span class="account-menu__initial" aria-hidden="true">{{ initial() }}</span>
         <span class="account-menu__name">{{ accountName() }}</span>
-        <span class="account-menu__caret" aria-hidden="true">▾</span>
       </button>
 
       @if (menuOpen()) {
@@ -128,11 +145,9 @@
       }
     </div>
   } @else {
-    <div class="header__auth">
-      <a class="header__signin" routerLink="/connexion" i18n="@@headerSignIn">Se connecter</a>
-      <a class="btn btn--primary btn--sm header__cta" routerLink="/inscription" i18n="@@headerRegister">
-        Créer un compte
-      </a>
-    </div>
+    <!-- A visitor's round button leads to signing in; registering is one link further. -->
+    <a class="header__icon-button header__account-round header__signin" routerLink="/connexion" aria-label="Se connecter">
+      <app-icon name="user" [size]="20" />
+    </a>
   }
 </div>

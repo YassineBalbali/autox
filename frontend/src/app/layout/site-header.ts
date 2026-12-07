@@ -71,6 +71,15 @@ export class SiteHeader {
 
   protected readonly navItems = availableNav(routes);
 
+  /** The bar's entries: all but selling, which is the « + Vendre » button beside them. */
+  protected readonly barItems = this.navItems.filter((item) => item.path !== 'vendre');
+
+  /** Where « + Vendre » goes, when the route exists. */
+  protected readonly sellPath = this.navItems.some((item) => item.path === 'vendre') ? '/vendre' : null;
+
+  /** The account's initial, for the round button. */
+  protected readonly initial = computed(() => (this.accountName().trim().charAt(0) || '?').toUpperCase());
+
   protected readonly menuOpen = signal(false);
 
   constructor() {

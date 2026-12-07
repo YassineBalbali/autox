@@ -88,7 +88,7 @@ describe('SiteHeader', () => {
     expect(brand.getAttribute('href')).toBe('/');
   });
 
-  it('carries the phone’s menu, fed the same navigation as the desktop bar', async () => {
+  it('carries the phone’s menu, fed the same navigation as the desktop bar and its « + Vendre »', async () => {
     await render(false);
 
     const drawer = query('app-nav-drawer') as HTMLElement;
@@ -99,7 +99,9 @@ describe('SiteHeader', () => {
     const barLinks = Array.from((query('.header__nav') as HTMLElement).querySelectorAll('a')).map((a) =>
       a.getAttribute('href'),
     );
-    expect(drawerLinks).toEqual(barLinks);
+    // Selling is the bar's filled button rather than one of its entries.
+    const sell = (query('[data-nav="sell"]') as HTMLAnchorElement).getAttribute('href');
+    expect(drawerLinks).toEqual([...barLinks.slice(0, 2), sell, ...barLinks.slice(2)]);
   });
 
   describe('signed out', () => {
@@ -263,10 +265,24 @@ describe('SiteHeader', () => {
     expect(links).toEqual([
       ['Acheter', '/recherche'],
       ['Neuf', '/neuf'],
-      ['Vendre', '/vendre'],
       ['La Cote', '/la-cote'],
       ['Professionnels', '/professionnels'],
     ]);
+    // Selling, beside them, as the bar's one filled button.
+    const sell = query('[data-nav="sell"]') as HTMLAnchorElement;
+    expect(sell.textContent?.trim()).toBe('Vendre');
+    expect(sell.getAttribute('href')).toBe('/vendre');
+    expect(sell.classList).toContain('btn--primary');
+  });
+
+  it('leads to the search from an icon named in words, and gives a visitor a round button to sign in', async () => {
+    await render(false);
+
+    expect((query('.header__search') as HTMLAnchorElement).getAttribute('aria-label')).toBe('Rechercher une voiture');
+    expect((query('.header__search') as HTMLAnchorElement).getAttribute('href')).toBe('/recherche');
+    const signIn = query('.header__signin') as HTMLAnchorElement;
+    expect(signIn.getAttribute('aria-label')).toBe('Se connecter');
+    expect(signIn.getAttribute('href')).toBe('/connexion');
   });
 
   describe('the administration entry', () => {

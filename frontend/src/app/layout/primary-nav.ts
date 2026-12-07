@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 
+import { IconName } from '../shared/ui/icons.data';
+
 /** An entry in the header's primary navigation. */
 export interface NavItem {
   readonly label: string;
@@ -8,6 +10,8 @@ export interface NavItem {
    * The empty string is the home page.
    */
   readonly path: string;
+  /** The small icon beside the label in the header's bar. */
+  readonly icon?: IconName;
 }
 
 /**
@@ -18,11 +22,11 @@ export interface NavItem {
  * question a seller asks before selling and a buyer before making an offer. Then the professionals: the garages and dealers, and theirs.
  */
 export const PRIMARY_NAV: readonly NavItem[] = [
-  { label: 'Acheter', path: 'recherche' },
-  { label: 'Neuf', path: 'neuf' },
-  { label: 'Vendre', path: 'vendre' },
-  { label: 'La Cote', path: 'la-cote' },
-  { label: 'Professionnels', path: 'professionnels' },
+  { label: 'Acheter', path: 'recherche', icon: 'car-front' },
+  { label: 'Neuf', path: 'neuf', icon: 'sparkles' },
+  { label: 'Vendre', path: 'vendre', icon: 'plus' },
+  { label: 'La Cote', path: 'la-cote', icon: 'gauge' },
+  { label: 'Professionnels', path: 'professionnels', icon: 'store' },
 ];
 
 /**
