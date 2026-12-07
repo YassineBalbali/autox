@@ -51,3 +51,7 @@ Thumbs.db
 # regeneration diff teaches nobody anything. The snapshot it is generated FROM is committed,
 # which is the part worth reviewing.
 /src/app/core/api/generated/
+
+# The generator's jar (openapitools.json, storageDir): kept here rather than in node_modules, so
+# `npm ci`, which empties node_modules, does not download it again. Downloaded on first use.
+/.openapi-generator/

@@ -71,6 +71,14 @@ jobs:
       - name: Install
         run: npm ci
 
+      # The generator's jar, outside node_modules (openapitools.json, storageDir), restored here so
+      # a run does not download it from Maven Central each time. Keyed on the version it names.
+      - name: Cache the API client generator
+        uses: actions/cache@v5
+        with:
+          path: frontend/.openapi-generator
+          key: openapi-generator-cli-${{ hashFiles('frontend/openapitools.json') }}
+
       # Known vulnerabilities in what reaches a browser: the production dependencies.
       # The build tools are left out of the gate on purpose — the API client generator
       # pulls in a dependency chain with open advisories that never ships, and failing on
