@@ -206,7 +206,11 @@ take the password. This was wider than R9. Since 27 October 2026 the URL is
 `sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory`, and the API refuses
 to start with a URL for another machine that does not verify (docs/deployment.md, step 1).
 
-### R11. A picomatch advisory with no fix, excused in the audit until 18 December 2026 — low
+### R11. A picomatch advisory with no fix, excused in the audit until 18 December 2026 — closed
+
+**Closed on 7 December 2026.** `npm audit` no longer reports GHSA-fc5q-39xc-vjpf against the
+installed picomatch 4.0.7, so `npm run audit:prod` warned that the exception matched nothing,
+and it was removed: `frontend/audit-exceptions.json` is empty. What follows is the record.
 
 **The advisory.** GHSA-fc5q-39xc-vjpf (high, CVSS 7.5): a pattern with a repeated single-branch
 extglob, such as `+(a)`, makes picomatch's regular expression backtrack for a very long time
