@@ -207,6 +207,107 @@ textarea.input {
   }
 }
 
+// ---- the refreshed pages' shapes ----------------------------------------------------
+//
+// Modifiers rather than new defaults, so a page not yet refreshed keeps its controls as they are.
+
+.btn--pill {
+  height: var(--h-pill);
+  padding: 0 var(--s-5);
+  border-radius: var(--r-pill);
+  font-weight: var(--fw-bold);
+}
+
+// On a dark section: white, ink text.
+.btn--light {
+  background: var(--c-on-dark);
+  color: var(--c-ink);
+
+  &:hover:not(:disabled) {
+    background: var(--c-surface-sunk);
+  }
+}
+
+.input--pill {
+  height: var(--h-pill);
+  padding-inline: var(--s-4);
+  border-color: var(--c-line);
+  border-radius: var(--r-pill);
+  background-color: var(--c-surface);
+}
+
+select.input--pill {
+  padding-inline-end: var(--s-6);
+}
+
+// The small uppercase blue label above a section title.
+.eyebrow {
+  margin: 0;
+  color: var(--c-accent);
+  font-size: var(--t-eyebrow);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+}
+
+// A section's head: eyebrow and title on the left, « Voir tout → » on the right.
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  margin-bottom: var(--s-4);
+}
+
+.section-head__title {
+  margin: var(--s-1) 0 0;
+  font-size: var(--t-xl);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
+  line-height: var(--lh-tight);
+
+  @media (min-width: 768px) {
+    font-size: var(--t-3xl);
+  }
+}
+
+.section-head__more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 44px;
+  color: var(--c-accent-strong);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// A near-black surface: a call to action, La Cote's card.
+.dark-card {
+  padding: var(--s-5);
+  border-radius: var(--r-2xl);
+  background: var(--c-dark);
+  color: var(--c-on-dark);
+}
+
+// The two-tone headline of a dark section: white, then grey.
+.dark-card__title {
+  margin: 0;
+  font-size: var(--t-xl);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
+  line-height: var(--lh-tight);
+
+  .dark-card__soft {
+    display: block;
+    color: var(--c-on-dark-soft);
+  }
+}
+
 // The one filled button. Accent — the logo's blue — and used once per view: if two
 // things on a screen are primary, neither is.
 .btn--primary {

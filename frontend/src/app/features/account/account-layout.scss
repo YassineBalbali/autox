@@ -24,7 +24,7 @@
 
   @media (min-width: t.$bp-lg) {
     position: sticky;
-    top: var(--s-4);
+    top: calc(var(--sticky-top) + var(--s-4));
   }
 }
 

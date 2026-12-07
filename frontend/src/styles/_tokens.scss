@@ -1,10 +1,11 @@
 // Design tokens — the whole visual vocabulary of AutoX, in one file.
 //
-// The register is a car-classifieds one: dense and information-first. A results page is a
-// comparison tool, and what a buyer wants from it is many vehicles visible at once with
-// the price and five facts legible for each. So the scales here are tight — small type for
-// specifications, compact rows, short controls — and decoration is nearly absent: borders
-// and dividers, square-ish corners, no drop shadows on content.
+// Two registers share it. The site's pages (the v1.2 refresh, phase 1: header, footer, home,
+// results) are a modern marketplace's: generous space, large bold display headings, large
+// corner radii, pill-shaped controls, soft 1px borders, a shadow only under the pointer, and
+// near-black sections for the calls to action. The information inside stays dense: a card or a
+// row still shows the price and five facts at a glance, on the tight type scale below. Pages
+// not yet refreshed keep the original square-ish register through the same tokens.
 //
 // CSS custom properties rather than Sass variables, deliberately: they are readable at
 // runtime, overridable per component and per media query, and a second theme is a second
@@ -29,7 +30,8 @@ $emit: false !default;
     // static file cannot read a custom property — and wordmark.spec.ts fails if that copy
     // stops matching.
 
-    --c-navy: #0b1f3a;
+    // Near-black, the app's ink (v1.1 refresh): "Auto" in the wordmark, the dark sections.
+    --c-navy: #111111;
     --c-accent: #0057ff;
 
     // ---- the accent, derived ----------------------------------------------
@@ -43,15 +45,15 @@ $emit: false !default;
     // white rows separates from its background by tone alone, with a hairline doing the
     // rest — no shadow needed.
 
-    --c-page: #f2f3f5; // behind everything
+    --c-page: #f4f5f7; // behind everything: the app's light cool grey
     --c-surface: #ffffff; // panels, rows, inputs
-    --c-surface-sunk: #f7f8fa; // table heads, hover, disabled fields
+    --c-surface-sunk: #f0f2f5; // table heads, hover, disabled fields, pill fields
 
-    --c-ink: #0b1f3a; // primary text — the navy, so type and mark agree
-    --c-ink-soft: #46546a; // labels, secondary text
-    --c-ink-faint: #647082; // captions, units, placeholders (4.5:1 on the page grey)
+    --c-ink: #111111; // primary text — the near-black, so type and mark agree
+    --c-ink-soft: #4b5563; // labels, secondary text
+    --c-ink-faint: #5f6672; // captions, units, placeholders (5.3:1 on the page grey)
 
-    --c-line: #dde1e7; // dividers between rows
+    --c-line: #e3e6eb; // dividers between rows, the soft border of a card
     --c-line-strong: #b8c0cc; // panel and input borders
 
     // ---- status ------------------------------------------------------------
@@ -64,6 +66,13 @@ $emit: false !default;
     --c-warn-soft: #fdf4e3;
 
     --c-focus: #0057ff;
+
+    // ---- dark sections -----------------------------------------------------
+    // The calls to action: near-black with white type and a grey second tone in the headline.
+    --c-dark: #111111;
+    --c-dark-raised: #1f2329; // a surface on the dark, such as a chip
+    --c-on-dark: #ffffff;
+    --c-on-dark-soft: #a7adb8; // the headline's second tone, captions (8.6:1 on the dark)
 
     // ---- spacing -----------------------------------------------------------
     //
@@ -106,6 +115,13 @@ $emit: false !default;
     --t-lg: 1.25rem; // 20px — section titles, the price in a list
     --t-xl: 1.625rem; // 26px — page titles
     --t-2xl: 2rem; // 32px — the price on a listing
+    --t-3xl: 2.5rem; // 40px — a refreshed page's section headline
+    // The home page's headline: large and very bold, from a phone to a wide screen.
+    --t-display: clamp(2.125rem, 1.4rem + 3vw, 3.75rem);
+    --t-eyebrow: 0.75rem; // 12px, uppercase, spaced: the label above a section title
+
+    --ls-display: -0.025em; // display headings, tight
+    --ls-eyebrow: 0.09em; // eyebrows, wide
 
     --lh-tight: 1.15; // headings, prices
     --lh-snug: 1.3; // rows, spec lines
@@ -127,6 +143,10 @@ $emit: false !default;
     // The one softer corner: a surface that is itself a way in — the home page's search
     // card and its shortcut tiles. Everything that holds information stays square-ish.
     --r-lg: 8px;
+    // The refreshed pages' shapes: cards, panels and dark sections, and pill controls.
+    --r-xl: 20px; // a listing card, a tile
+    --r-2xl: 24px; // a panel, a dark section
+    --r-pill: 999px; // inputs, selects, buttons, chips
 
     // One shadow, for things that float above the page — a dropdown, the skip link.
     // Content never casts one: rows and panels are separated by borders.
@@ -135,6 +155,8 @@ $emit: false !default;
     // are the exception, and the lift on hover is what says "this is one thing you click".
     --shadow-raised: 0 1px 2px rgb(11 31 58 / 8%), 0 1px 6px rgb(11 31 58 / 6%);
     --shadow-raised-hover: 0 2px 4px rgb(11 31 58 / 10%), 0 6px 18px rgb(11 31 58 / 12%);
+    // A refreshed card at rest has none; under the pointer, this soft one.
+    --shadow-card-hover: 0 10px 30px rgb(17 17 17 / 10%);
 
     --border: 1px solid var(--c-line-strong);
     --divider: 1px solid var(--c-line);
@@ -152,7 +174,11 @@ $emit: false !default;
     // controls shows half as many filters. A finger is not a cursor, though, so a coarse
     // pointer gets the 44px target back, below.
     --h-control: 34px;
-    --h-header: 56px;
+    --h-header: 64px;
+    // A pill control on a refreshed page: an input, a select, a button. The touch floor of 44px.
+    --h-pill: 44px;
+    // Where a sticky element stops: under the sticky header and the status bar above it.
+    --sticky-top: calc(var(--h-header) + env(safe-area-inset-top, 0px));
 
     // The logo's box, reserved in the header so nothing moves when it paints. Height is
     // the cap height of the letters; the width follows from the artwork's own ratio.

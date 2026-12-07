@@ -33,9 +33,9 @@ $tabs-h: 3.75rem;
   @media (min-width: t.$bp-lg) {
     display: block;
     position: sticky;
-    top: 0;
+    top: var(--sticky-top);
     align-self: stretch;
-    max-height: 100dvh;
+    max-height: calc(100dvh - var(--sticky-top));
     overflow-y: auto;
     padding: var(--s-4) 0;
   }

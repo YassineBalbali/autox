@@ -21,7 +21,7 @@
 // on the page grey, so the results scrolling under it disappear behind a clean edge.
 .search__sticky {
   position: sticky;
-  top: 0;
+  top: var(--sticky-top);
   z-index: 10;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
