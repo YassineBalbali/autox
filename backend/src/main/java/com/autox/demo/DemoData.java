@@ -98,6 +98,9 @@ class DemoData {
     /** And of {@link DemoCatalogue#NEW_CARS}. */
     private final int newLimit;
 
+    /** And of {@link DemoCatalogue#MARKET_SAMPLE}. */
+    private final int marketLimit;
+
     DemoData(DemoLedger ledger, AppUserRepository users, ProProfileRepository proProfiles,
              CountryRepository countries, VehicleMakeRepository makes, VehicleModelRepository models,
              ListingService listings, ListingImageService imageService, ListingImageRepository images,
@@ -108,7 +111,8 @@ class DemoData {
              @Value("${autox.demo.listings:" + DemoCatalogue.SIZE + "}") int limit,
              @Value("${autox.demo.damaged-listings:8}") int damagedLimit,
              @Value("${autox.demo.leasing-listings:12}") int leasedLimit,
-             @Value("${autox.demo.new-listings:15}") int newLimit) {
+             @Value("${autox.demo.new-listings:15}") int newLimit,
+             @Value("${autox.demo.market-listings:" + DemoCatalogue.MARKET_SAMPLE_SIZE + "}") int marketLimit) {
         this.ledger = ledger;
         this.users = users;
         this.proProfiles = proProfiles;
@@ -128,6 +132,7 @@ class DemoData {
         this.damagedLimit = Math.min(damagedLimit, DemoCatalogue.DAMAGED.size());
         this.leasedLimit = Math.min(leasedLimit, DemoCatalogue.LEASED.size());
         this.newLimit = Math.min(newLimit, DemoCatalogue.NEW_CARS.size());
+        this.marketLimit = Math.min(marketLimit, DemoCatalogue.MARKET_SAMPLE.size());
         this.transactions = new TransactionTemplate(transactionManager);
     }
 
@@ -160,6 +165,7 @@ class DemoData {
                 addMissingDamaged();
                 addMissingLeased();
                 addMissingNew();
+                addMissingMarket();
                 log.info("Demo data is already present ({} listings); nothing seeded.",
                         ledger.ids(DemoLedger.LISTING).size());
             } else {
@@ -193,6 +199,7 @@ class DemoData {
         created += addMissingDamaged();
         created += addMissingLeased();
         created += addMissingNew();
+        created += addMissingMarket();
         completeDealerPages();
 
         log.warn("Seeded {} demo listings, {} demo accounts and {} demo makes. This is invented data "
@@ -366,6 +373,37 @@ class DemoData {
                     DemoDetails.newDescription(car), null, null);
         }
         log.warn("Demo new cars: added {} of {}; other listings untouched.", missing.size(), newLimit);
+        return missing.size();
+    }
+
+    /**
+     * Creates the listings of {@link DemoCatalogue#MARKET_SAMPLE} this database lacks, so that
+     * Tendances du marché has models to show. Additive: it creates listings, their photos and their
+     * ledger rows, and changes or deletes nothing else. No account, make or model is created: the
+     * sample uses the demo's dealers and catalogue, which the earlier steps have already made.
+     *
+     * <p>Idempotent by count, not by title: sample cars share titles with the generated ones. Each
+     * is recorded as {@link DemoLedger#MARKET} as well as {@link DemoLedger#LISTING}; the sample is
+     * made in order, so the number recorded says which come next, and a boot that stopped partway
+     * carries on where it stopped. A second run adds nothing.
+     *
+     * @return how many listings were created
+     */
+    int addMissingMarket() {
+        int present = ledger.ids(DemoLedger.MARKET).size();
+        if (present >= marketLimit) {
+            log.info("Demo market sample: complete, nothing added ({} listings).", marketLimit);
+            return 0;
+        }
+
+        storage.ensureReady();
+        Map<String, UUID[]> catalogue = seedCatalogue().ids();
+        List<DemoCatalogue.Vehicle> missing = DemoCatalogue.MARKET_SAMPLE.subList(present, marketLimit);
+        for (DemoCatalogue.Vehicle vehicle : missing) {
+            seedListing(vehicle, demoSeller(vehicle), catalogue.get(vehicle.makeSlug() + "/" + vehicle.modelSlug()),
+                    DemoDetails.description(vehicle), null, null, DemoLedger.MARKET);
+        }
+        log.warn("Demo market sample: added {} of {} listings; other listings untouched.", missing.size(), marketLimit);
         return missing.size();
     }
 
@@ -573,6 +611,10 @@ class DemoData {
         for (DemoCatalogue.NewVehicle car : DemoCatalogue.NEW_CARS) {
             byTitle.put(car.vehicle().title(), new Expected(car.vehicle(), city -> DemoDetails.newDescription(car)));
         }
+        for (DemoCatalogue.Vehicle vehicle : DemoCatalogue.MARKET_SAMPLE) {
+            byTitle.putIfAbsent(vehicle.title(),
+                    new Expected(vehicle, city -> DemoDetails.description(vehicle.in(city))));
+        }
         return byTitle;
     }
 
@@ -702,8 +744,15 @@ class DemoData {
         return jdbc.queryForList(sql, UUID.class, arguments).stream().findFirst();
     }
 
-    private void seedListing(DemoCatalogue.Vehicle vehicle, UUID sellerId, UUID[] catalogueIds,
+    private UUID seedListing(DemoCatalogue.Vehicle vehicle, UUID sellerId, UUID[] catalogueIds,
                              String description, DamageDeclaration damage, LeasingDeclaration offer) {
+        return seedListing(vehicle, sellerId, catalogueIds, description, damage, offer, null);
+    }
+
+    /** @param alsoAs a second ledger type to record the listing under, at once, or null */
+    private UUID seedListing(DemoCatalogue.Vehicle vehicle, UUID sellerId, UUID[] catalogueIds,
+                             String description, DamageDeclaration damage, LeasingDeclaration offer,
+                             String alsoAs) {
         CreateListingRequest request = new CreateListingRequest(
                 vehicle.title(),
                 description,
@@ -754,6 +803,9 @@ class DemoData {
 
         UUID listingId = listings.create(sellerId, request).id();
         ledger.record(DemoLedger.LISTING, listingId);
+        if (alsoAs != null) {
+            ledger.record(alsoAs, listingId);
+        }
 
         // The real three-step upload, with the seeder standing in for the browser: ask for
         // a slot, put the bytes where the slot says, confirm. That is what produces the
@@ -787,6 +839,7 @@ class DemoData {
                                    published_at = now() - make_interval(days => ?)
                  WHERE id = ?""",
                 vehicle.publishedDaysAgo(), listingId);
+        return listingId;
     }
 
     static final int PHOTOS_PER_LISTING = 3;

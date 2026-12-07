@@ -34,6 +34,11 @@ class DemoLedger {
      * demo drops it with the rest of the ledger.
      */
     static final String DRAWING = "DRAWING";
+    /**
+     * A listing of {@link DemoCatalogue#MARKET_SAMPLE}, also recorded as a {@link #LISTING}: their count
+     * says how far the sample got, so a boot that stopped partway carries on where it stopped.
+     */
+    static final String MARKET = "MARKET";
 
     private final JdbcTemplate jdbc;
 

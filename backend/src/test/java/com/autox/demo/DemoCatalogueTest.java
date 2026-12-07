@@ -395,4 +395,59 @@ class DemoCatalogueTest {
         assertThat(vehicles.stream().map(DemoCatalogue.Vehicle::priceEuros).distinct())
                 .hasSizeGreaterThan(30);
     }
+
+    @Test
+    @DisplayName("the market sample: 150 used cars from the dealers, each a version sold that year, sensibly priced")
+    void marketSample() {
+        List<DemoCatalogue.Vehicle> sample = DemoCatalogue.MARKET_SAMPLE;
+        assertThat(sample).hasSize(DemoCatalogue.MARKET_SAMPLE_SIZE).hasSize(150);
+        Set<String> dealers = DemoCatalogue.SELLERS.stream()
+                .filter(seller -> seller.role() == UserRole.PROFESSIONNEL)
+                .map(DemoCatalogue.Seller::key)
+                .collect(Collectors.toSet());
+        assertThat(sample).allSatisfy(car -> {
+            assertThat(car.sellerKey()).isIn(dealers);
+            assertThat(car.condition()).isEqualTo(com.autox.listing.VehicleCondition.USED);
+            DemoCatalogue.Variant variant = DemoCatalogue.TEMPLATES.stream()
+                    .filter(t -> t.makeSlug().equals(car.makeSlug()) && t.modelSlug().equals(car.modelSlug()))
+                    .flatMap(t -> t.variants().stream())
+                    .filter(v -> v.version().equals(car.version()))
+                    .findFirst().orElseThrow();
+            assertThat(car.year()).isBetween(variant.firstYear(), variant.lastYear());
+            assertThat(car.year()).isGreaterThanOrEqualTo(DemoCatalogue.LAUNCH_YEARS.get(car.makeSlug() + "/" + car.modelSlug()));
+            assertThat(car.priceEuros()).isBetween(3_490L, (long) variant.newPriceEuros());
+            double age = DemoCatalogue.ageInYears(car.year(), car.month());
+            assertThat(car.mileageKm()).isBetween((int) (age * 9_000), (int) (age * 17_500) + 1_500);
+        });
+        // Several towns, not one dealer's yard.
+        assertThat(sample.stream().map(DemoCatalogue.Vehicle::city).distinct().count()).isGreaterThanOrEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("with the sample, ten models have a Tendances page over three years, and at least four a spread")
+    void marketSampleFillsTheTrends() {
+        // What Tendances du marché counts: used cars of a catalogue model, for sale (the damaged,
+        // leased and new demo lists are apart from these two).
+        Map<String, Map<Integer, Long>> byModelAndYear = java.util.stream.Stream
+                .concat(DemoCatalogue.vehicles().stream(), DemoCatalogue.MARKET_SAMPLE.stream())
+                .filter(car -> car.condition() == com.autox.listing.VehicleCondition.USED)
+                .collect(Collectors.groupingBy(car -> car.makeSlug() + "/" + car.modelSlug(),
+                        Collectors.groupingBy(DemoCatalogue.Vehicle::year, Collectors.counting())));
+
+        Map<String, Long> listings = byModelAndYear.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
+                entry -> entry.getValue().values().stream().mapToLong(Long::longValue).sum()));
+        Map<String, Long> yearsOfFive = byModelAndYear.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
+                entry -> entry.getValue().values().stream().filter(count -> count >= 5).count()));
+
+        Set<String> withPages = listings.keySet().stream()
+                .filter(model -> listings.get(model) >= 10 && yearsOfFive.get(model) >= 3)
+                .collect(Collectors.toSet());
+        Set<String> withSpreads = listings.keySet().stream()
+                .filter(model -> listings.get(model) >= 20)
+                .collect(Collectors.toSet());
+
+        assertThat(withPages).containsAll(DemoCatalogue.MARKET_MODELS.stream()
+                .map(model -> model.makeSlug() + "/" + model.modelSlug()).toList());
+        assertThat(withSpreads).hasSizeGreaterThanOrEqualTo(4);
+    }
 }

@@ -864,4 +864,95 @@ final class DemoCatalogue {
                     "Peugeot 5008 PureTech 130 Allure 7 places, entretien à jour", 10_490, 2016, 4, 96_500,
                     FuelType.PETROL, Gearbox.MANUAL, BodyType.MPV, 130, VehicleCondition.USED,
                     ExteriorColor.BLACK, "Lyon", "69008", 44));
+
+    // ---- the market sample ----------------------------------------------------------------------
+
+    /**
+     * One model of {@link #MARKET_SAMPLE}: its template (the versions, prices and body come from
+     * there, so a sample car and a generated one of the same version agree in everything) and the
+     * years of first registration it is given {@link #MARKET_PER_YEAR} listings in.
+     */
+    record MarketModel(String makeSlug, String modelSlug, List<Integer> years) {
+    }
+
+    /** Listings per model and year: the five a year needs for its point on Tendances du marché. */
+    static final int MARKET_PER_YEAR = 5;
+
+    /** How many listings {@link #MARKET_SAMPLE} holds: a constant, for the property that limits it. */
+    static final int MARKET_SAMPLE_SIZE = 150;
+
+    /**
+     * The popular models the market sample fills, and the years: three each, within the years the
+     * template's versions were sold, so every model has a page on Tendances du marché (ten
+     * listings over two years of five), over three years, and those with listings already reach
+     * the twenty a spread of prices needs.
+     */
+    static final List<MarketModel> MARKET_MODELS = List.of(
+            new MarketModel("peugeot", "208", List.of(2021, 2022, 2023)),
+            new MarketModel("peugeot", "308", List.of(2022, 2023, 2024)),
+            new MarketModel("peugeot", "3008", List.of(2020, 2021, 2022)),
+            new MarketModel("renault", "clio", List.of(2022, 2023, 2024)),
+            new MarketModel("renault", "captur", List.of(2022, 2023, 2024)),
+            new MarketModel("citroen", "c3", List.of(2019, 2020, 2021)),
+            new MarketModel("volkswagen", "golf", List.of(2020, 2021, 2022)),
+            new MarketModel("volkswagen", "polo", List.of(2021, 2022, 2023)),
+            new MarketModel("dacia", "sandero", List.of(2022, 2023, 2024)),
+            new MarketModel("toyota", "yaris", List.of(2020, 2021, 2022)));
+
+    /**
+     * Listings added on top of everything else, so that Tendances du marché has models to show:
+     * {@link #MARKET_PER_YEAR} per model and year of {@link #MARKET_MODELS}, 150 in all. Added to a
+     * database already seeded, in this order, and counted in the ledger ({@code MARKET}), so a boot
+     * that stopped partway carries on where it stopped and a second one adds nothing.
+     *
+     * <p>Made as the generated listings are: from a fixed seed, the version one sold that year,
+     * mileage following age, the asking price from the same depreciation and the same spread of
+     * sellers' keenness, sold by the demo's dealers from their own towns (Bordeaux, Mérignac,
+     * Marseille, Aix-en-Provence, Lille, Roubaix, Lyon). Private sellers are left out: twenty cars
+     * for sale is a dealer's stock, not a person's.
+     */
+    static final List<Vehicle> MARKET_SAMPLE = marketSample();
+
+    private static List<Vehicle> marketSample() {
+        List<Vehicle> sample = new java.util.ArrayList<>();
+        int index = 0;
+        for (MarketModel model : MARKET_MODELS) {
+            Template template = TEMPLATES.stream()
+                    .filter(t -> t.makeSlug().equals(model.makeSlug()) && t.modelSlug().equals(model.modelSlug()))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("No template for " + model));
+            for (int year : model.years()) {
+                List<Variant> sold = template.variants().stream()
+                        .filter(variant -> variant.firstYear() <= year && year <= variant.lastYear())
+                        .flatMap(variant -> java.util.Collections.nCopies(variant.share(), variant).stream())
+                        .toList();
+                if (sold.isEmpty()) {
+                    throw new IllegalStateException("No version of " + template.name() + " was sold in " + year);
+                }
+                for (int turn = 0; turn < MARKET_PER_YEAR; turn++) {
+                    Variant variant = sold.get(turn % sold.size());
+                    java.util.Random random = new java.util.Random(java.util.Objects.hash(
+                            20_261_207L, model.makeSlug(), model.modelSlug(), year, turn));
+                    Base base = BASES.get(index++ % DEALER_BASES);
+                    int month = 1 + random.nextInt(12);
+                    double age = ageInYears(year, month);
+                    int mileage = Math.max(1_500, roundTo((int) (age * (10_000 + random.nextInt(7_000))), 100));
+                    long price = askingPrice(variant.newPriceEuros(), variant.fuel(), age, mileage,
+                            ASKING[random.nextInt(ASKING.length)]);
+                    String note = TITLE_NOTES.get(random.nextInt(TITLE_NOTES.size()));
+                    if (note.equals(LOW_MILEAGE) && mileage > 0.8 * age * KM_PER_YEAR) {
+                        note = "";
+                    }
+                    sample.add(new Vehicle(
+                            base.sellerKey(), template.makeSlug(), template.modelSlug(), variant.version(),
+                            template.name() + " " + variant.version() + note,
+                            price, year, month, mileage,
+                            variant.fuel(), variant.gearbox(), template.body(), variant.powerHp(),
+                            VehicleCondition.USED, COLOURS[random.nextInt(COLOURS.length)],
+                            base.city(), base.postalCode(), random.nextInt(120)));
+                }
+            }
+        }
+        return List.copyOf(sample);
+    }
 }
