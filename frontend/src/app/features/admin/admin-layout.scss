@@ -5,7 +5,11 @@ $tabs-h: 3.75rem;
 
 // Fills the shell's main, which drops its container and its footer for the back office
 // (app.ts), so the sidebar reaches the foot of a short page too.
+// The back office takes the refresh through the tokens only: its fields and buttons keep the
+// dense desktop height (44px on a touch screen all the same), for tables and filter bars.
 :host {
+  --h-pill: var(--h-control);
+
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;

@@ -9,35 +9,34 @@
 
 // ---- panels ---------------------------------------------------------------
 //
-// A white surface with a hairline border. No shadow and nearly no radius: on a grey page
-// the tone change already separates it, and a results page of forty shadowed cards is
-// forty things competing with the photographs.
+// A white surface with a soft hairline and a large corner. No shadow: on a grey page the
+// tone change already separates it, and a page of shadowed blocks is a page of things
+// competing with the photographs.
 
 .panel {
   background: var(--c-surface);
-  border: var(--border);
-  border-radius: var(--r-md);
-  padding: var(--s-3) var(--s-4);
+  border: var(--divider);
+  border-radius: var(--r-2xl);
+  padding: var(--s-4);
+
+  @media (min-width: t.$bp-md) {
+    padding: var(--s-5);
+  }
 }
 
-// The title row of a panel: a heading, a rule under it, optionally something on the right.
+// The title row of a panel: a heading, optionally something on the right.
 .panel__head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--s-3);
-  margin: calc(var(--s-3) * -1) calc(var(--s-4) * -1) 0;
-  padding: var(--s-2) var(--s-4);
-  border-bottom: var(--divider);
-  background: var(--c-surface-sunk);
-  border-radius: var(--r-md) var(--r-md) 0 0;
+  margin-bottom: var(--s-1);
 
   h2 {
-    font-size: var(--t-sm);
-    font-weight: var(--fw-bold);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--c-ink-soft);
+    font-size: var(--t-lg);
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--ls-display);
+    color: var(--c-ink);
   }
 }
 
@@ -74,11 +73,11 @@
   // <b>The measure cap.</b> A text field stretched across a desktop panel is unreadable
   // and unanswerable. Declared once here so no form can forget it.
   max-width: var(--w-field);
-  height: var(--h-control);
-  padding: 0 var(--s-2);
+  height: var(--h-pill);
+  padding: 0 var(--s-4);
   background: var(--c-surface);
-  border: var(--border);
-  border-radius: var(--r-md);
+  border: 1px solid var(--c-field-line);
+  border-radius: var(--r-pill);
   // 16px on a phone and on any touch screen, a tablet included: iOS Safari zooms the
   // viewport when a smaller field takes focus. The desktop size only with a mouse.
   font-size: 1rem;
@@ -92,7 +91,7 @@
   }
 
   &:hover:not(:disabled) {
-    border-color: var(--c-ink-faint);
+    border-color: var(--c-ink-soft);
   }
 
   // The focus state is the border itself turning accent, plus the global ring. A filled
@@ -114,10 +113,15 @@
   }
 }
 
+select.input {
+  padding-inline-end: var(--s-6);
+}
+
 textarea.input {
   height: auto;
   min-height: 5.5rem;
-  padding-block: var(--s-2);
+  padding-block: var(--s-3);
+  border-radius: var(--r-lg);
   resize: vertical;
   line-height: var(--lh-snug);
 }
@@ -152,7 +156,7 @@ textarea.input {
     .field__label {
       // Centred on the control's height, not on the whole cell, so the label stays level
       // with its input when a hint or an error adds lines underneath.
-      min-height: var(--h-control);
+      min-height: var(--h-pill);
       display: flex;
       align-items: center;
       flex-wrap: wrap;
@@ -170,6 +174,12 @@ textarea.input {
   }
 }
 
+// A form in a card narrower than the field cap: every field the card's width, so the two
+// columns of a pair and a full-width field end on the same line.
+.form--fill .input {
+  max-width: none;
+}
+
 // Where a form's buttons go: left-aligned, natural width.
 .form-actions {
   display: flex;
@@ -185,13 +195,13 @@ textarea.input {
   align-items: center;
   justify-content: center;
   gap: var(--s-2);
-  height: var(--h-control);
-  padding: 0 var(--s-4);
+  height: var(--h-pill);
+  padding: 0 var(--s-5);
   border: 1px solid transparent;
-  border-radius: var(--r-md);
+  border-radius: var(--r-pill);
   background: none;
   font-size: var(--t-body);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-bold);
   line-height: 1;
   text-align: center;
   text-decoration: none;
@@ -209,13 +219,11 @@ textarea.input {
 
 // ---- the refreshed pages' shapes ----------------------------------------------------
 //
-// Modifiers rather than new defaults, so a page not yet refreshed keeps its controls as they are.
+// Every button and field is a pill since the refresh's phase 2a. The two modifiers phase 1
+// introduced stay as names for the same thing, so its templates read as they did.
 
 .btn--pill {
   height: var(--h-pill);
-  padding: 0 var(--s-5);
-  border-radius: var(--r-pill);
-  font-weight: var(--fw-bold);
 }
 
 // On a dark section: white, ink text.
@@ -230,14 +238,6 @@ textarea.input {
 
 .input--pill {
   height: var(--h-pill);
-  padding-inline: var(--s-4);
-  border-color: var(--c-line);
-  border-radius: var(--r-pill);
-  background-color: var(--c-surface);
-}
-
-select.input--pill {
-  padding-inline-end: var(--s-6);
 }
 
 // The small uppercase blue label above a section title.
@@ -363,16 +363,16 @@ select.input--pill {
 
 // ---- tags -----------------------------------------------------------------
 //
-// A short label on a row: "Pro", "Cet appareil". Rectangular and outlined — a pill with a
-// fill is a button-shaped thing that is not a button.
+// A short label on a row: "Pro", "Cet appareil". Outlined, never filled: a filled pill is a
+// button-shaped thing that is not a button.
 
 .tag {
   display: inline-flex;
   align-items: center;
-  height: 1.25rem;
-  padding: 0 var(--s-1);
+  height: 1.375rem;
+  padding: 0 var(--s-2);
   border: 1px solid var(--c-line-strong);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-pill);
   background: var(--c-surface);
   color: var(--c-ink-soft);
   font-size: var(--t-2xs);
@@ -415,6 +415,13 @@ select.input--pill {
 
 .page-title {
   margin-bottom: var(--s-1);
+  font-size: var(--t-xl);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
+
+  @media (min-width: t.$bp-md) {
+    font-size: var(--t-2xl);
+  }
 }
 
 .lede {
@@ -475,8 +482,8 @@ select.input--pill {
   padding: 0;
   list-style: none;
   background: var(--c-surface);
-  border: var(--border);
-  border-radius: var(--r-md);
+  border: var(--divider);
+  border-radius: var(--r-xl);
 }
 
 .row {
@@ -484,7 +491,7 @@ select.input--pill {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s-2) var(--s-4);
-  padding: var(--s-2) var(--s-4);
+  padding: var(--s-3) var(--s-4);
   border-bottom: var(--divider);
 
   &:last-child {

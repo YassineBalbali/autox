@@ -44,8 +44,8 @@ void main() {
   };
 
   /// The site's colours the app sets for itself: it has no navy (the site's is now the same
-  /// near-black as the ink), and its field outlines are a lighter grey than the site's inputs.
-  const appsOwn = {'c-navy', 'c-line-strong'};
+  /// near-black as the ink), and its borders and field outlines are its own greys.
+  const appsOwn = {'c-navy', 'c-line-strong', 'c-field-line'};
 
   /// The site's colours the app has no use for yet: the near-black call-to-action sections of the
   /// site's v1.2 refresh. They move to [shared] when the app is aligned with the refresh and draws

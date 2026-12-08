@@ -1,11 +1,10 @@
 // Design tokens — the whole visual vocabulary of AutoX, in one file.
 //
-// Two registers share it. The site's pages (the v1.2 refresh, phase 1: header, footer, home,
-// results) are a modern marketplace's: generous space, large bold display headings, large
+// One register since the v1.2 refresh (phase 1: header, footer, home, results; phase 2a: every
+// other page, the admin through these tokens only). A modern marketplace's: generous space, large bold display headings, large
 // corner radii, pill-shaped controls, soft 1px borders, a shadow only under the pointer, and
 // near-black sections for the calls to action. The information inside stays dense: a card or a
-// row still shows the price and five facts at a glance, on the tight type scale below. Pages
-// not yet refreshed keep the original square-ish register through the same tokens.
+// row still shows the price and five facts at a glance, on the tight type scale below.
 //
 // CSS custom properties rather than Sass variables, deliberately: they are readable at
 // runtime, overridable per component and per media query, and a second theme is a second
@@ -58,7 +57,10 @@ $emit: false !default;
     --c-ink-faint: #5f6672; // captions, units, placeholders (5.3:1 on the page grey)
 
     --c-line: #e3e6eb; // dividers between rows, the soft border of a card
-    --c-line-strong: #b8c0cc; // panel and input borders
+    --c-line-strong: #b8c0cc; // a quiet button's border, a divider that must show on grey
+    // The edge of a text field or a select: 3.2:1 on the page grey and above, the 3:1 WCAG AA
+    // asks of a control's boundary. A lighter line would leave an empty field invisible.
+    --c-field-line: #808997;
 
     // ---- status ------------------------------------------------------------
     // Never the accent. Blue means "price" and "act"; it must not also mean "information".
@@ -140,14 +142,11 @@ $emit: false !default;
 
     // ---- shape -------------------------------------------------------------
     //
-    // Nearly square. A large radius reads as friendly and soft, which is the SaaS register
-    // this is deliberately not; 2–3px takes the harshness off a corner and no more.
-    --r-sm: 2px; // tags, chips
-    --r-md: 3px; // inputs, buttons, panels
-    // The one softer corner: a surface that is itself a way in — the home page's search
-    // card and its shortcut tiles. Everything that holds information stays square-ish.
-    --r-lg: 8px;
-    // The refreshed pages' shapes: cards, panels and dark sections, and pill controls.
+    // Soft, from small to large: the larger the surface, the larger its corner. Controls are
+    // pills; cards and panels take the two large radii.
+    --r-sm: 6px; // a focus ring, a small thumbnail, a badge
+    --r-md: 12px; // a menu, a notice, a block inside a panel
+    --r-lg: 16px; // a textarea, a photo, an inner card
     --r-xl: 20px; // a listing card, a tile
     --r-2xl: 24px; // a panel, a dark section
     --r-pill: 999px; // inputs, selects, buttons, chips
@@ -155,12 +154,11 @@ $emit: false !default;
     // One shadow, for things that float above the page — a dropdown, the skip link.
     // Content never casts one: rows and panels are separated by borders.
     --shadow-overlay: 0 4px 16px rgb(11 31 58 / 14%);
-    // A clickable tile, at rest and under the pointer. Content still has no shadow: these
-    // are the exception, and the lift on hover is what says "this is one thing you click".
-    --shadow-raised: 0 1px 2px rgb(11 31 58 / 8%), 0 1px 6px rgb(11 31 58 / 6%);
-    --shadow-raised-hover: 0 2px 4px rgb(11 31 58 / 10%), 0 6px 18px rgb(11 31 58 / 12%);
-    // A refreshed card at rest has none; under the pointer, this soft one.
+    // A card or a tile: none at rest, a soft lift under the pointer, which is what says "this is
+    // one thing you click". The two raised names are the older ones for the same pair.
     --shadow-card-hover: 0 10px 30px rgb(17 17 17 / 10%);
+    --shadow-raised: none;
+    --shadow-raised-hover: var(--shadow-card-hover);
 
     --border: 1px solid var(--c-line-strong);
     --divider: 1px solid var(--c-line);
@@ -179,7 +177,8 @@ $emit: false !default;
     // pointer gets the 44px target back, below.
     --h-control: 34px;
     --h-header: 64px;
-    // A pill control on a refreshed page: an input, a select, a button. The touch floor of 44px.
+    // A field or a button: a 44px pill everywhere, the touch floor. The admin pages, whose tables
+    // and filter bars are dense by design, set it back to --h-control.
     --h-pill: 44px;
     // Where a sticky element stops: under the sticky header and the status bar above it.
     --sticky-top: calc(var(--h-header) + env(safe-area-inset-top, 0px));
