@@ -51,8 +51,8 @@ It replaced an earlier CC0 photo (Nabeel Syed, a city street at dusk), judged to
 
 The icon shapes are copied in as data, not installed: the site uses about thirty of
 Lucide's icons, and `scripts/icons.mjs` explains how to add one. Of those in use,
-`arrow-left`, `arrow-right`, `calendar`, `check`, `chevron-down`, `clock`, `search` and `x`
-are among those Lucide lists as derived from Feather.
+`arrow-left`, `arrow-right`, `calendar`, `check`, `chevron-down`, `clock`, `globe`, `phone`,
+`search` and `x` are among those Lucide lists as derived from Feather.
 
 Both licences require their notice to accompany copies, which is what this section is for.
 

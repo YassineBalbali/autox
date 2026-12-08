@@ -366,3 +366,51 @@ its title was an h2. Fixed, and the results spec now binds route inputs as the a
 | Home page chunk | 19.6 kB | 21.8 kB |
 
 The initial budget warning (600 kB) was already exceeded before.
+
+## The v1.2 visual refresh, phase 2a (December 2026)
+
+Every page not redone in phase 1 now has the same style: the listing page, La Cote, the
+professionals, selling (the current flow, restyled only), sign-in and the account pages,
+messages, saved searches, market trends, help and legal pages, 404 and the assistant panel; the
+back office through the tokens only. Web only, no backend change. Screenshots before and after,
+on a desktop (1440 px) and a phone (360 px): `docs/screenshots/refresh-phase2a/`.
+
+**The refreshed shapes are now the defaults** (`_controls.scss`), rather than modifiers. Buttons
+and fields are 44 px pills, panels have the 24 px corner and a soft line, panel and page titles
+are heavy and tight, tags and row lists are rounded. The small radii grew (6, 12, 16 px), and
+`--shadow-raised` is `none`: nothing casts a shadow at rest. `.btn--pill` and `.input--pill`
+stay as names for the same thing. The back office sets `--h-pill` back to `--h-control`, so its
+tables and filter bars keep their density.
+
+**Fields have a border colour of their own**, `--c-field-line` (`#808997`, 3.2:1 on the page
+grey and up): WCAG AA asks 3:1 of a control's edge, which the old `#b8c0cc` (1.8:1) and phase 1's
+pill border (1.2:1) did not reach. The app's token test lists it as a colour the app sets for
+itself.
+
+**Choices made:**
+
+- **La Cote** is a split page: the pitch and then the answer on the left, the form as a card on
+  the right with a count of the required fields filled (the gearbox, optional, does not count).
+- **Directory cards** keep one link each; the « Voir le professionnel » pill inside it is hidden
+  from screen readers, which already have the link's name.
+- **The dealer's contact card** has the phone and the website as pill rows. There is no e-mail
+  row: a dealer's address is not public, and visitors write through AutoX's messages.
+- **The home page's trends card** shows a glimpse of the market overview (listings read, the
+  most common fuel, the first three fuels' shares of all listings) and is as tall as La Cote's.
+- **The list row** shows the date as the card does (« Publiée hier », « Publiée il y a 3 jours »).
+- **There is no favourites page or contact page to restyle**: favourites are the heart on a
+  card, kept in the browser, and the site has no contact form.
+
+**Found on the way:** the assistant panel's classes were named `panel*`, like the site's
+`.panel`, so the docked panel took the site panel's padding (pushing it off its corner) and its
+title the panel heading's capitals. They are `chat*` now.
+
+**Bundle:**
+
+| | Before | After |
+|---|---|---|
+| Initial, raw | 652.3 kB | 652.8 kB |
+| Initial, transferred | 150.9 kB | 150.8 kB |
+| All JS and CSS | 1394.8 kB | 1407.3 kB |
+| Home page chunk | 21.8 kB | 25.8 kB |
+| La Cote chunk | 20.8 kB | 25.3 kB |
