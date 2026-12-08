@@ -5,9 +5,10 @@ import 'package:flutter/widgets.dart';
 ///
 /// The palette is the launcher icon's: white surfaces on a very light cool grey, near-black for
 /// text and strong elements, AutoX blue for what acts and what is selected, a light-blue tint
-/// behind selected things. The status colours and the blue are the site's
-/// (`frontend/src/styles/_tokens.scss`); `test/core/theme/tokens_test.dart` keeps those equal and
-/// lists the ones the app sets for itself. The contrast of every text colour on every surface it
+/// behind selected things. The blue, the status colours and the neutrals (which the site took from
+/// the app in its v1.2 refresh) are shared with the site (`frontend/src/styles/_tokens.scss`);
+/// `test/core/theme/tokens_test.dart` keeps those equal and lists the ones each side sets for
+/// itself. The contrast of every text colour on every surface it
 /// is drawn on is checked by the same test, against WCAG AA.
 ///
 /// Sizes are logical pixels. Android scales text with the system font size.

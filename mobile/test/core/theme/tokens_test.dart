@@ -5,10 +5,10 @@ import 'package:autox/core/theme/tokens.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The app's palette is its own since v1.1, but the brand blue and the status colours are the
-/// site's. This reads the site's token file and fails when a shared colour drifts, or when the
-/// site gains a colour nobody has decided about. Then it checks the contrast of every text colour
-/// on every surface it is drawn on.
+/// The brand blue, the status colours and, since the site's v1.2 refresh took the app's ink and
+/// greys, the neutrals are the same on both sides. This reads the site's token file and fails when
+/// a shared colour drifts, or when the site gains a colour nobody has decided about. Then it
+/// checks the contrast of every text colour on every surface it is drawn on.
 void main() {
   // `flutter test` runs from mobile/.
   final scss = File('../frontend/src/styles/_tokens.scss').readAsStringSync();
@@ -27,7 +27,13 @@ void main() {
     'c-accent-ink': AppColors.accentInk,
     'c-accent-strong': AppColors.accentStrong,
     'c-accent-soft': AppColors.accentSoft,
+    'c-page': AppColors.page,
     'c-surface': AppColors.surface,
+    'c-surface-sunk': AppColors.surfaceSunk,
+    'c-ink': AppColors.ink,
+    'c-ink-soft': AppColors.inkSoft,
+    'c-ink-faint': AppColors.inkFaint,
+    'c-line': AppColors.line,
     'c-danger': AppColors.danger,
     'c-danger-soft': AppColors.dangerSoft,
     'c-success': AppColors.success,
@@ -37,18 +43,14 @@ void main() {
     'c-focus': AppColors.focus,
   };
 
-  /// The site's colours the app sets for itself: its neutrals are the launcher icon's black and a
-  /// cooler grey, and it has no navy.
-  const appsOwn = {
-    'c-navy',
-    'c-page',
-    'c-surface-sunk',
-    'c-ink',
-    'c-ink-soft',
-    'c-ink-faint',
-    'c-line',
-    'c-line-strong',
-  };
+  /// The site's colours the app sets for itself: it has no navy (the site's is now the same
+  /// near-black as the ink), and its field outlines are a lighter grey than the site's inputs.
+  const appsOwn = {'c-navy', 'c-line-strong'};
+
+  /// The site's colours the app has no use for yet: the near-black call-to-action sections of the
+  /// site's v1.2 refresh. They move to [shared] when the app is aligned with the refresh and draws
+  /// such a section.
+  const webOnly = {'c-dark', 'c-dark-raised', 'c-on-dark', 'c-on-dark-soft'};
 
   for (final MapEntry(key: name, value: color) in shared.entries) {
     test('--$name matches the site', () {
@@ -56,10 +58,10 @@ void main() {
     });
   }
 
-  test('every colour token of the site is either shared or the app’s own', () {
+  test('every colour token of the site is shared, the app’s own, or web-only', () {
     final webColours = RegExp(r'--(c-[a-z-]+):\s*#').allMatches(scss).map((m) => m.group(1)).toSet();
 
-    expect(webColours, {...shared.keys, ...appsOwn});
+    expect(webColours, {...shared.keys, ...appsOwn, ...webOnly});
   });
 
   group('contrast, WCAG AA', () {

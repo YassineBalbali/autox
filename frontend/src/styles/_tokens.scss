@@ -44,6 +44,10 @@ $emit: false !default;
     // A grey-white page with white surfaces on it. The page is the grey so that a list of
     // white rows separates from its background by tone alone, with a hairline doing the
     // rest — no shadow needed.
+    //
+    // Shared with the app (mobile/lib/core/theme/tokens.dart): page, surfaces, the three inks and
+    // the line. Its tokens test fails if one changes here alone; a new colour must be listed there
+    // as shared, the app's own, or web-only.
 
     --c-page: #f4f5f7; // behind everything: the app's light cool grey
     --c-surface: #ffffff; // panels, rows, inputs
