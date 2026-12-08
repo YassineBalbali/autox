@@ -311,3 +311,58 @@ Also absent, and worth naming:
   yet, because a toast or an inline banner is a screen decision.
 - **No HTTP retry or offline handling** beyond distinguishing a transport failure from a
   server error.
+
+## The v1.2 visual refresh, phase 1 (December 2026)
+
+A modern marketplace look for the site, with AutoX's own identity: header, footer, home page,
+search results and the shared listing card. Web only, no backend change. Screenshots before and
+after, on a desktop (1440 px) and a phone (360 px): `docs/screenshots/refresh-phase1/`.
+
+**Tokens** (`src/styles/_tokens.scss`), still the one vocabulary:
+
+- **Colours:** the ink and the wordmark's "Auto" are the app's near-black `#111111`, the page its
+  cool grey `#f4f5f7`. Dark sections have their own tokens (`--c-dark`, `--c-on-dark`,
+  `--c-on-dark-soft`).
+- **Shapes and type:** radii 20 px (cards, tiles), 24 px (panels, dark sections) and pills. A
+  display size with tight tracking for headings, and the eyebrow label.
+- **Controls and layout:** a shadow only under the pointer (`--shadow-card-hover`), 44 px pill
+  controls, a 64 px sticky header, and `--sticky-top` for the sticky elements under it.
+
+**Shared classes** (`_controls.scss`), modifiers rather than new defaults, so pages not yet
+refreshed keep their controls: `.btn--pill`, `.btn--light`, `.input--pill`, `.eyebrow`,
+`.section-head`, `.dark-card`.
+
+**Choices made:**
+
+- **No new font.** The self-hosted Barlow Semi Condensed takes the heavy, tight display headings
+  well, and a second family would cost a download and a third-party entry. A switch to another
+  open-licensed face can still be made with the app.
+- **No photo in the hero.** A rounded white block with a soft blue glow. The road photo is kept
+  until the refresh is reviewed (`docs/third-party-assets.md`).
+- **The header.** « Vendre » is the bar's filled « + Vendre » button rather than one of its
+  entries. A visitor's round account button leads to signing in, and registering is one link
+  further, on that page and in the phone's menu.
+- **The home page.** The budget, category and make tiles, with their live counts, gave way to
+  the panel's body tiles and selects and to the make chips on the selling card. « Pourquoi
+  AutoX » went too. The postal code moved to « Plus de critères ».
+- **The results page.**
+  - Cards are the default view, and always on a phone; the list stays a choice on wider
+    screens.
+  - Price, year, mileage, market price, fuel and location show at once. The other filters are
+    under « Plus de filtres », open by themselves when one of them is set.
+- **One card everywhere** (`shared/listing/listing-card.ts`): results, new cars, similar listings
+  and the home page's newest listings.
+
+**Found on the way:** the public results page was being taken for a dealer's. The router binds an
+absent seller as `undefined`, and the page tested for `null`, so it had no « Créer une alerte » and
+its title was an h2. Fixed, and the results spec now binds route inputs as the application does.
+
+**Bundle:**
+
+| | Before | After |
+|---|---|---|
+| Initial, raw | 649.5 kB | 652.3 kB |
+| Initial, transferred | 150.0 kB | 150.9 kB |
+| Home page chunk | 19.6 kB | 21.8 kB |
+
+The initial budget warning (600 kB) was already exceeded before.
