@@ -14,30 +14,37 @@
   margin-top: var(--s-1);
 }
 
-// The filter: a strip of links, the current one underlined in the accent. Links, because
-// each is an address (`?statut=`) that can be bookmarked.
+// The filter: a row of pill links, the current one filled. Links, because each is an address
+// (`?statut=`) that can be bookmarked.
 .mine__filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-1) var(--s-4);
-  border-bottom: var(--border);
+  gap: var(--s-2);
 }
 
 .mine__filter {
-  padding: var(--s-2) 0;
-  border-bottom: 2px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--h-pill);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
   color: var(--c-ink-soft);
   font-weight: var(--fw-semibold);
   text-decoration: none;
 
   &:hover {
+    border-color: var(--c-line-strong);
     color: var(--c-ink);
   }
 }
 
-.mine__filter--active {
-  border-bottom-color: var(--c-accent);
-  color: var(--c-ink);
+.mine__filter--active,
+.mine__filter--active:hover {
+  border-color: var(--c-dark);
+  background: var(--c-dark);
+  color: var(--c-on-dark);
 }
 
 .mine__state {
@@ -51,8 +58,8 @@
   place-items: center;
   aspect-ratio: 4 / 3;
   background: var(--c-surface-sunk);
-  border: var(--border);
-  border-radius: var(--r-sm);
+  border: var(--divider);
+  border-radius: var(--r-md);
   color: var(--c-ink-faint);
   font-size: var(--t-sm);
   overflow: hidden;
@@ -122,7 +129,7 @@
   margin-top: var(--s-2);
   padding: var(--s-2) var(--s-3);
   background: var(--c-danger-soft);
-  border-left: 3px solid var(--c-danger);
+  border-radius: var(--r-md);
   color: var(--c-danger);
   font-size: var(--t-sm);
   font-weight: var(--fw-semibold);
@@ -136,8 +143,8 @@
   margin-top: var(--s-2);
   padding: var(--s-2) var(--s-3);
   background: var(--c-surface-sunk);
-  border: var(--border);
-  border-radius: var(--r-sm);
+  border: var(--divider);
+  border-radius: var(--r-md);
 
   .mine__actions {
     justify-content: flex-start;

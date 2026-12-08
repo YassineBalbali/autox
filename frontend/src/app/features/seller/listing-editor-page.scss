@@ -108,27 +108,19 @@
   padding-block: var(--s-6);
 }
 
-// The stepper: one bordered strip, the current step in navy. Not a progress bar — the
+// The stepper: a row of pills, the current step on the near-black. Not a progress bar — the
 // steps can be revisited in any order once the draft exists.
 .steps {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--s-2);
   margin: 0;
   padding: 0;
-  background: var(--c-surface);
-  border: var(--border);
-  border-radius: var(--r-md);
   list-style: none;
-  overflow: hidden;
 }
 
 .steps__item {
   flex: 1 1 10rem;
-  border-right: var(--border);
-
-  &:last-child {
-    border-right: 0;
-  }
 }
 
 .steps__link {
@@ -136,13 +128,14 @@
   align-items: center;
   gap: var(--s-2);
   width: 100%;
-  min-height: var(--h-control);
-  padding: var(--s-2) var(--s-3);
-  background: none;
-  border: 0;
+  min-height: var(--h-pill);
+  padding: var(--s-1) var(--s-4) var(--s-1) var(--s-2);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
   color: var(--c-ink-faint);
   font: inherit;
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-bold);
   text-align: left;
 }
 
@@ -151,20 +144,23 @@ button.steps__link {
   cursor: pointer;
 
   &:hover {
+    border-color: var(--c-line-strong);
     background: var(--c-surface-sunk);
   }
 }
 
 .steps__item--current .steps__link {
-  background: var(--c-navy);
-  color: #fff;
+  border-color: var(--c-dark);
+  background: var(--c-dark);
+  color: var(--c-on-dark);
 }
 
 .steps__number {
   display: inline-grid;
+  flex: none;
   place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
   border: 1px solid currentColor;
   border-radius: 50%;
   font-size: var(--t-sm);
@@ -173,7 +169,8 @@ button.steps__link {
 // The damage declaration, set apart from the fields every vehicle has.
 .damage-fields {
   padding: var(--s-3);
-  border-left: 3px solid var(--c-danger);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
   background: var(--c-surface-sunk);
 }
 

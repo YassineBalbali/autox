@@ -21,6 +21,7 @@ import { Alert } from '../../shared/ui/alert';
   template: `
     <div class="form-column stack">
       <header>
+        <p class="eyebrow" i18n="@@authEyebrow">Compte AutoX</p>
         <h1 class="page-title" i18n="@@verifyTitle">Vérification de votre adresse</h1>
       </header>
 

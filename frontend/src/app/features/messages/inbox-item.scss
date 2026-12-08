@@ -2,8 +2,10 @@
   display: flex;
   align-items: flex-start;
   gap: var(--s-3);
-  padding: var(--s-3) var(--s-4);
-  border-left: 3px solid transparent;
+  margin: var(--s-1) var(--s-2);
+  padding: var(--s-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-xl);
   color: var(--c-ink);
   text-decoration: none;
 
@@ -12,10 +14,10 @@
   }
 }
 
-// The open one: the accent tint, and the bar on its leading edge as in the account sidebar.
+// The open one: the accent tint inside an accent outline, so it does not rest on colour alone.
 .item--selected,
 .item--selected:hover {
-  border-left-color: var(--c-accent);
+  border-color: var(--c-accent);
   background: var(--c-accent-soft);
 }
 
@@ -25,7 +27,7 @@
   place-items: center;
   width: 4rem;
   height: 3rem;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   background: var(--c-surface-sunk);
   color: var(--c-ink-faint);
   overflow: hidden;

@@ -29,21 +29,15 @@
 }
 
 .account__side-title {
-  margin-bottom: var(--s-1);
-  font-size: var(--t-2xs);
+  margin: 0 0 var(--s-2);
+  color: var(--c-accent);
+  font-size: var(--t-eyebrow);
   font-weight: var(--fw-bold);
-  color: var(--c-ink-faint);
+  letter-spacing: var(--ls-eyebrow);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
 
   @media (min-width: t.$bp-lg) {
-    // On desktop it heads the bordered list, as that block's own title row.
-    margin: 0;
-    padding: var(--s-2) var(--s-3);
-    background: var(--c-surface-sunk);
-    border: var(--border);
-    border-bottom: 0;
-    border-radius: var(--r-md) var(--r-md) 0 0;
+    padding: var(--s-2) var(--s-3) 0;
   }
 }
 
@@ -54,44 +48,50 @@
 
 // ---- the sidebar list -----------------------------------------------------
 //
-// One bordered block of rows with hairlines between — the same construction as every
-// other list in the application, rather than a set of floating pills.
+// Pills: a scrolling row of them on a phone and a tablet, a column in a white card on a
+// desktop. The current one is filled, which is a change of shape and not of colour alone.
+
+.account__side {
+  @media (min-width: t.$bp-lg) {
+    padding: var(--s-2);
+    border: var(--divider);
+    border-radius: var(--r-2xl);
+    background: var(--c-surface);
+  }
+}
 
 .account-nav {
   display: flex;
-  // A scrolling row when stacked; a column of rows on desktop.
+  // A scrolling row when stacked; a column on desktop.
   flex-direction: row;
+  gap: var(--s-2);
   overflow-x: auto;
   margin: 0;
   padding: 0;
   list-style: none;
-  background: var(--c-surface);
-  border: var(--border);
-  border-radius: var(--r-md);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   @media (min-width: t.$bp-lg) {
     flex-direction: column;
+    gap: var(--s-1);
     overflow: visible;
-    border-radius: 0 0 var(--r-md) var(--r-md);
-  }
-}
-
-.account-nav li + li {
-  border-left: var(--divider);
-
-  @media (min-width: t.$bp-lg) {
-    border-left: 0;
-    border-top: var(--divider);
   }
 }
 
 .account-nav__link {
   display: flex;
   align-items: center;
-  height: var(--h-control);
-  padding: 0 var(--s-3);
+  height: var(--h-pill);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
   color: var(--c-ink);
-  font-size: var(--t-sm);
+  font-size: var(--t-body);
   font-weight: var(--fw-semibold);
   text-decoration: none;
   white-space: nowrap;
@@ -100,21 +100,20 @@
     background: var(--c-surface-sunk);
     color: var(--c-ink);
   }
+
+  @media (min-width: t.$bp-lg) {
+    border-color: transparent;
+  }
 }
 
-// The same active idiom as a filter chip — accent text on the accent tint — plus a bar on
-// the leading edge, so the state does not rest on colour alone.
 .account-nav__link--active {
+  border-color: var(--c-accent-soft);
   background: var(--c-accent-soft);
-  color: var(--c-accent);
-  box-shadow: inset 0 -3px 0 var(--c-accent);
+  color: var(--c-accent-strong);
+  font-weight: var(--fw-bold);
 
   &:hover {
     background: var(--c-accent-soft);
-    color: var(--c-accent);
-  }
-
-  @media (min-width: t.$bp-lg) {
-    box-shadow: inset 3px 0 0 var(--c-accent);
+    color: var(--c-accent-strong);
   }
 }

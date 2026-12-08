@@ -30,7 +30,7 @@
   align-items: center;
   gap: var(--s-3) var(--s-5);
   padding: var(--s-3) var(--s-4);
-  border-bottom: var(--border);
+  border-bottom: var(--divider);
 }
 
 // Only where the list is not beside the conversation.
@@ -128,7 +128,7 @@
   display: grid;
   gap: var(--s-2);
   padding: var(--s-3) var(--s-4);
-  border-top: var(--border);
+  border-top: var(--divider);
 }
 
 // The full width of the pane, past the shared measure cap on fields: an answer is written
@@ -159,7 +159,7 @@
 .conversation__closed {
   margin: 0;
   padding: var(--s-3) var(--s-4);
-  border-top: var(--border);
+  border-top: var(--divider);
   background: var(--c-surface-sunk);
   color: var(--c-ink-soft);
   font-size: var(--t-sm);

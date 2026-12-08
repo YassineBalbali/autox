@@ -5,8 +5,8 @@
 // composer is always in view and the list never drags the conversation with it.
 .messages {
   display: grid;
-  border: var(--border);
-  border-radius: var(--r-lg);
+  border: var(--divider);
+  border-radius: var(--r-2xl);
   background: var(--c-surface);
   overflow: hidden;
 
@@ -23,7 +23,7 @@
   overflow-y: auto;
 
   @media (min-width: t.$bp-md) {
-    border-right: var(--border);
+    border-right: var(--divider);
   }
 }
 
@@ -69,7 +69,7 @@
 
 .messages__head {
   padding: var(--s-4) var(--s-4) var(--s-3);
-  border-bottom: var(--border);
+  border-bottom: var(--divider);
 
   p {
     margin: var(--s-1) 0 0;
@@ -119,6 +119,5 @@
 
   li {
     display: block;
-    border-bottom: var(--divider);
   }
 }

@@ -16,9 +16,9 @@
   gap: var(--s-3);
   // The whole card is the target, not just the dot. At 375px a 12px radio is a miss
   // waiting to happen, and the label is already associated with the input.
-  padding: var(--s-2) var(--s-3);
-  border: var(--border);
-  border-radius: var(--r-md);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-xl);
   cursor: pointer;
 
   // :has on the parent rather than a bound class, so the selected state is driven by the
