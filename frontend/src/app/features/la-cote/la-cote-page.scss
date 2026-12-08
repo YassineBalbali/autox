@@ -1,43 +1,142 @@
 @use '../../../styles/tokens' as t;
 
-.cote__head {
-  margin-bottom: var(--s-5);
-}
-
-.cote__h1 {
-  margin: 0;
-  font-size: var(--t-xl);
-  font-weight: var(--fw-heavy);
-}
-
-.cote__lead {
-  margin: var(--s-1) 0 0;
-  color: var(--c-ink-soft);
-}
-
-// The description on the left at a fixed width, the answer taking the rest: the figure is
-// what grows with the window, not the form.
+// The pitch and the answer on the left, the form on the right as a card that holds while the
+// answer is read. On a phone, one column in the order of the page: pitch, form, answer.
 .cote {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--s-4);
+  gap: var(--s-5);
 
   @media (min-width: t.$bp-lg) {
-    grid-template-columns: 24rem minmax(0, 1fr);
-    gap: var(--s-5);
+    grid-template-columns: minmax(0, 1fr) 26rem;
+    grid-template-areas:
+      'head form'
+      'answer form';
+    grid-template-rows: auto 1fr;
+    column-gap: var(--s-7);
+    row-gap: var(--s-6);
     align-items: start;
   }
 }
 
+// ---- the pitch ----------------------------------------------------------------
+
+.cote__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+
+  @media (min-width: t.$bp-lg) {
+    grid-area: head;
+    padding-top: var(--s-5);
+  }
+}
+
+.cote__h1 {
+  margin: 0;
+  font-size: var(--t-display);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
+  line-height: 1.05;
+
+  span {
+    display: block;
+  }
+}
+
+.cote__soft {
+  color: var(--c-ink-faint);
+}
+
+.cote__lead {
+  margin: 0;
+  color: var(--c-ink-soft);
+  font-size: var(--t-md);
+}
+
+.cote__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: var(--s-1) 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    min-height: 2.25rem;
+    padding: 0 var(--s-3);
+    border: 1px solid var(--c-line);
+    border-radius: var(--r-pill);
+    background: var(--c-surface);
+    font-size: var(--t-sm);
+    font-weight: var(--fw-semibold);
+  }
+
+  app-icon {
+    color: var(--c-accent);
+  }
+}
+
+// ---- the form -------------------------------------------------------------------
+
 .cote__form {
   display: grid;
   gap: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-2xl);
+  background: var(--c-surface);
+
+  @media (min-width: t.$bp-md) {
+    padding: var(--s-5);
+  }
+
+  @media (min-width: t.$bp-lg) {
+    grid-area: form;
+    position: sticky;
+    top: calc(var(--sticky-top) + var(--s-4));
+  }
+}
+
+.cote__form-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-1) var(--s-3);
 }
 
 .cote__title {
   margin: 0;
-  font-size: var(--t-md);
-  font-weight: var(--fw-bold);
+  font-size: var(--t-lg);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
+}
+
+.cote__progress-text {
+  margin: 0;
+  color: var(--c-ink-soft);
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.cote__progress {
+  height: 6px;
+  margin-bottom: var(--s-1);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-sunk);
+  overflow: hidden;
+}
+
+.cote__progress-bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c-accent);
+  transition: width 200ms ease-out;
 }
 
 .cote__pair {
@@ -46,6 +145,24 @@
   gap: var(--s-3);
 }
 
+.cote__submit {
+  margin-top: var(--s-1);
+}
+
+// ---- the answer -----------------------------------------------------------------
+
+.cote__answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+
+  @media (min-width: t.$bp-lg) {
+    grid-area: answer;
+  }
+}
+
+// Before an estimate: how it is made, as three numbered steps on the page itself.
 .cote__method {
   display: grid;
   gap: var(--s-3);
@@ -57,13 +174,39 @@
 
 .cote__steps {
   display: grid;
-  gap: var(--s-2);
+  gap: var(--s-3);
   margin: 0;
-  padding-left: var(--s-5);
+  padding: 0;
   max-width: var(--w-prose);
+  list-style: none;
+  counter-reset: step;
   line-height: var(--lh-body);
+
+  li {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: var(--s-3);
+    counter-increment: step;
+
+    &::before {
+      content: counter(step);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: var(--r-pill);
+      background: var(--c-accent-soft);
+      color: var(--c-accent-strong);
+      font-weight: var(--fw-heavy);
+    }
+  }
 }
 
 .cote__waiting {
+  padding: var(--s-5);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-2xl);
+  background: var(--c-surface);
   color: var(--c-ink-soft);
 }

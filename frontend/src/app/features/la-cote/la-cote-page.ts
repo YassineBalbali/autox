@@ -22,6 +22,7 @@ import { TextField } from '../../shared/forms/text-field';
 import { parseWholeNumber, requiredText, wholeNumber } from '../../shared/forms/validation';
 import { FUEL_LABELS, GEARBOX_LABELS } from '../../shared/listing/labels.fr';
 import { Alert } from '../../shared/ui/alert';
+import { Icon } from '../../shared/ui/icon';
 import { MARKET_WORDS } from '../market/market';
 import { MarketLink } from '../market/market-link';
 import { CoteResult, CoteLinks } from './cote-result';
@@ -65,7 +66,7 @@ type State =
  */
 @Component({
   selector: 'app-la-cote-page',
-  imports: [ReactiveFormsModule, SelectField, TextField, Alert, CoteResult, MarketLink],
+  imports: [ReactiveFormsModule, SelectField, TextField, Alert, CoteResult, MarketLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './la-cote-page.html',
   styleUrl: './la-cote-page.scss',
@@ -177,6 +178,21 @@ export class LaCotePage {
   ]);
 
   protected readonly otherEngine = computed(() => this.engineChoice() === OTHER_ENGINE);
+
+  private readonly formValue = toSignal(this.form.valueChanges.pipe(startWith(this.form.getRawValue())), {
+    initialValue: this.form.getRawValue(),
+  });
+
+  /** The required fields filled so far, for the indicator above the button: the gearbox is optional. */
+  protected readonly progress = computed(() => {
+    const value = { ...this.form.getRawValue(), ...this.formValue() };
+    const fields = [value.make, value.model, value.engine, value.year, value.mileage];
+    if (this.otherEngine()) {
+      fields.push(value.fuel, value.power);
+    }
+    const filled = fields.filter((field) => !!field?.trim()).length;
+    return { filled, total: fields.length, percent: Math.round((filled / fields.length) * 100) };
+  });
 
   protected readonly engineHint = computed(() => {
     const engines = this.engines();

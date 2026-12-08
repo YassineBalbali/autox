@@ -1,13 +1,34 @@
-<header class="cote__head">
-  <h1 class="cote__h1" i18n="@@coteHeading">La Cote AutoX</h1>
-  <p class="cote__lead" i18n="@@coteLead">
-    Ce que vaut votre voiture sur AutoX, d’après les annonces en ligne de voitures comparables.
-  </p>
-</header>
-
 <div class="cote">
-  <form class="panel cote__form" (submit)="submit($event)" novalidate aria-labelledby="cote-voiture">
-    <h2 id="cote-voiture" class="cote__title" i18n="@@coteYourCar">Votre voiture</h2>
+  <header class="cote__head">
+    <p class="eyebrow" i18n="@@coteEyebrow">Estimation gratuite</p>
+    <h1 class="cote__h1">
+      <span i18n="@@coteHeading">La Cote AutoX</span>
+      <span class="cote__soft" i18n="@@coteHeadingSoft">Ce que vaut votre voiture.</span>
+    </h1>
+    <p class="cote__lead" i18n="@@coteLead">
+      Ce que vaut votre voiture sur AutoX, d’après les annonces en ligne de voitures comparables.
+    </p>
+    <ul class="cote__chips" aria-label="En bref" i18n-aria-label="@@coteChipsLabel">
+      <li><app-icon name="check" [size]="16" [strokeWidth]="2.25" /><span i18n="@@coteChipFree">Gratuit</span></li>
+      <li>
+        <app-icon name="car-front" [size]="16" />
+        <span i18n="@@coteChipListings">D’après les annonces AutoX</span>
+      </li>
+      <li><app-icon name="user" [size]="16" /><span i18n="@@coteChipNoAccount">Sans compte</span></li>
+    </ul>
+  </header>
+
+  <form class="cote__form form--fill" (submit)="submit($event)" novalidate aria-labelledby="cote-voiture">
+    <div class="cote__form-head">
+      <h2 id="cote-voiture" class="cote__title" i18n="@@coteYourCar">Votre voiture</h2>
+      <p class="cote__progress-text" data-cote-progress>
+        {{ progress().filled }} / {{ progress().total }}
+        <span i18n="@@coteProgressFilled">champs renseignés</span>
+      </p>
+    </div>
+    <div class="cote__progress" aria-hidden="true">
+      <span class="cote__progress-bar" [style.width.%]="progress().percent"></span>
+    </div>
 
     <app-select-field
       [control]="form.controls.make"
@@ -72,7 +93,7 @@
       i18n-hint="@@coteGearboxHint"
     />
 
-    <button class="btn btn--primary btn--block" type="submit" i18n="@@coteSubmit">Estimer ma voiture</button>
+    <button class="btn btn--primary btn--block cote__submit" type="submit" i18n="@@coteSubmit">Estimer ma voiture</button>
   </form>
 
   <section class="cote__answer" aria-live="polite" aria-label="Estimation" i18n-aria-label="@@coteAnswer">
@@ -100,9 +121,9 @@
         }
       }
       @default {
-        <div class="panel cote__method">
+        <div class="cote__method">
           <h2 class="cote__title" i18n="@@coteHowTitle">Comment est calculée la cote</h2>
-          <ol class="cote__steps">
+          <ol class="cote__steps" role="list">
             <li i18n="@@coteHow1">
               Nous cherchons les annonces en ligne de la même voiture : même modèle, même motorisation (même
               carburant, puissance à 15 % près), deux ans d’écart au plus, même tranche de kilométrage.

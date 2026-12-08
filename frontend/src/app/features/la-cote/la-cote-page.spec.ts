@@ -282,6 +282,23 @@ describe('LaCotePage', () => {
       expect(valuations()[0].request.params.get('mileageKm')).toBe('52000');
     });
 
+    it('counts the required fields filled, and the fuel and power once an unlisted engine needs them', async () => {
+      await visit('/la-cote');
+      const progress = () => root.querySelector('[data-cote-progress]')?.textContent?.replace(/\s+/g, ' ').trim();
+
+      expect(progress()).toBe('0 / 5 champs renseignés');
+      await choose('Marque', 'renault');
+      expect(progress()).toBe('1 / 5 champs renseignés');
+
+      await visit('/la-cote?marque=renault&modele=clio&annee=2022&km=45000');
+      expect(progress()).toBe('4 / 5 champs renseignés');
+      await choose('Motorisation', '__autre__');
+      expect(progress()).toBe('5 / 7 champs renseignés');
+      // The gearbox is optional: it counts for nothing.
+      await choose('Boîte', 'MANUAL');
+      expect(progress()).toBe('5 / 7 champs renseignés');
+    });
+
     it('takes a fuel and a power for an engine that is not listed', async () => {
       await visit('/la-cote?marque=renault&modele=clio&annee=2022&km=45000');
 
