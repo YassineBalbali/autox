@@ -90,6 +90,12 @@ describe('DealerDirectoryPage', () => {
     expect(cards[1].querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/logo.jpg');
     expect(cards[1].querySelector('[data-listings]')?.textContent?.trim()).toBe('1 annonce · 4 offres de location');
     expect(root.querySelector('h2')?.textContent?.trim()).toBe('2 professionnels');
+    // The way in looks like a button, inside the one link the card is: no second link, and
+    // no extra words in the link's name for a screen reader.
+    const go = cards[0].querySelector('.dealer-card__go');
+    expect(go?.textContent?.trim()).toBe('Voir le professionnel');
+    expect(go?.getAttribute('aria-hidden')).toBe('true');
+    expect(cards[0].querySelectorAll('a, button')).toHaveLength(0);
   });
 
   it('reads its filters from the URL and asks the directory for exactly those', async () => {

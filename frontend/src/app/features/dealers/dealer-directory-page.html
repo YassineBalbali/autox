@@ -1,5 +1,6 @@
 <div class="directory stack--loose stack">
   <header class="directory__head">
+    <p class="eyebrow" i18n="@@dealersEyebrow">Garages et concessions</p>
     <h1 class="page-title" i18n="@@dealersTitle">Annuaire des professionnels</h1>
     <p class="lede" i18n="@@dealersLede">
       Les garages et concessionnaires qui vendent sur AutoX, avec toutes leurs annonces en ligne.
@@ -79,7 +80,9 @@
             @for (card of cards(); track card.slug) {
               <li>
                 <a class="dealer-card" [routerLink]="['/professionnels', card.slug]" [attr.data-dealer]="card.slug">
-                  <app-dealer-logo [name]="card.name ?? ''" [logoUrl]="card.logoUrl" />
+                  <span class="dealer-card__top">
+                    <app-dealer-logo [name]="card.name ?? ''" [logoUrl]="card.logoUrl" />
+                  </span>
                   <span class="dealer-card__text">
                     <span class="dealer-card__name">{{ card.name }}</span>
                     @if (place(card); as where) {
@@ -92,6 +95,11 @@
                     @if (memberSince(card); as since) {
                       <span class="dealer-card__line meta">{{ since }}</span>
                     }
+                  </span>
+                  <!-- The look of a button inside the one link the card is; the link already says where. -->
+                  <span class="dealer-card__go" aria-hidden="true">
+                    <ng-container i18n="@@dealersSee">Voir le professionnel</ng-container>
+                    <app-icon name="arrow-right" [size]="16" [strokeWidth]="2" />
                   </span>
                 </a>
               </li>

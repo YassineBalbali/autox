@@ -28,10 +28,12 @@
   }
 }
 
+// The header block on the left, the contact card on the right. The card is in the top row and
+// holds there; the listings run the full width below both.
 .dealer__top {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
-  gap: var(--s-4);
+  grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr);
+  gap: var(--s-5);
   align-items: start;
 }
 
@@ -39,6 +41,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-4);
+
+  @media (min-width: t.$bp-md) {
+    padding: var(--s-6);
+  }
 }
 
 .dealer__who {
@@ -66,17 +72,26 @@
 .dealer__facts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-1) var(--s-4);
-  margin: var(--s-1) 0 0;
+  gap: var(--s-2);
+  margin: var(--s-2) 0 0;
   padding: 0;
   list-style: none;
   font-size: var(--t-sm);
-  color: var(--c-ink-soft);
+  color: var(--c-ink);
 
   li {
     display: inline-flex;
     align-items: center;
     gap: var(--s-1);
+    min-height: 2rem;
+    padding: 0 var(--s-3);
+    border-radius: var(--r-pill);
+    background: var(--c-surface-sunk);
+    font-weight: var(--fw-semibold);
+  }
+
+  app-icon {
+    color: var(--c-accent);
   }
 }
 
@@ -95,17 +110,36 @@
   margin: 0;
 }
 
-.dealer__details dl {
+.dealer__card {
   display: flex;
   flex-direction: column;
-  gap: var(--s-3);
+  gap: var(--s-4);
+  padding: var(--s-5);
+  border: var(--divider);
+  border-radius: var(--r-2xl);
+  background: var(--c-surface);
+}
+
+@media (min-width: t.$bp-lg) {
+  .dealer__aside {
+    position: sticky;
+    top: calc(var(--sticky-top) + var(--s-4));
+  }
+}
+
+.dealer__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
   margin: 0;
+  padding-top: var(--s-4);
+  border-top: var(--divider);
 }
 
 .dealer__detail {
   display: flex;
   flex-direction: column;
-  gap: var(--s-0);
+  gap: var(--s-1);
 
   dt {
     display: inline-flex;
@@ -121,13 +155,45 @@
   }
 }
 
+.dealer__detail--hours {
+  padding-top: var(--s-2);
+}
+
+// A way to reach them, as a pill row: the icon, then the number or the address.
+.dealer__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--h-pill);
+  padding: var(--s-1) var(--s-4);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-pill);
+  color: var(--c-ink);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+
+  app-icon {
+    flex: none;
+    color: var(--c-accent);
+  }
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &:hover {
+    border-color: var(--c-accent);
+    color: var(--c-accent-strong);
+  }
+}
+
 .dealer__hours {
   white-space: pre-line;
   line-height: var(--lh-body);
 }
 
 .dealer__listings {
-  border-top: var(--divider);
   padding-top: var(--s-4);
 }
 

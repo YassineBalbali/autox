@@ -6,6 +6,12 @@
   padding-block: var(--s-5);
 }
 
+.directory__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
 .directory__filters {
   display: grid;
   grid-template-columns: 2fr 1.5fr 1.5fr auto;
@@ -39,7 +45,9 @@
 
 .directory__count {
   margin: 0;
-  font-size: var(--t-lg);
+  font-size: var(--t-xl);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
   line-height: var(--lh-tight);
 }
 
@@ -49,38 +57,61 @@
   gap: var(--s-2);
   font-size: var(--t-sm);
   color: var(--c-ink-soft);
+
+  label {
+    white-space: nowrap;
+  }
 }
 
 .directory__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: var(--s-3);
+  gap: var(--s-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+// A card: the logo or the initials, the name, the town, the counts, and the way in at the foot.
+// No shadow until the pointer is on it.
 .dealer-card {
   display: flex;
+  flex-direction: column;
   gap: var(--s-3);
-  align-items: flex-start;
   height: 100%;
-  padding: var(--s-3);
+  padding: var(--s-5);
   border: var(--divider);
-  border-radius: var(--r-md);
+  border-radius: var(--r-xl);
   background: var(--c-surface);
   color: inherit;
   text-decoration: none;
-  box-shadow: var(--shadow-raised);
-  transition: box-shadow 120ms ease;
+  transition: box-shadow 150ms ease;
 
   &:hover {
-    box-shadow: var(--shadow-raised-hover);
+    box-shadow: var(--shadow-card-hover);
   }
 
-  &:hover .dealer-card__name {
-    color: var(--c-accent);
+  &:hover .dealer-card__go {
+    background: var(--c-accent-strong);
   }
+}
+
+.dealer-card__top {
+  display: flex;
+}
+
+.dealer-card__go {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--s-2);
+  height: var(--h-pill);
+  margin-top: auto;
+  padding: 0 var(--s-5);
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  font-weight: var(--fw-bold);
 }
 
 .dealer-card__text {
@@ -91,8 +122,9 @@
 }
 
 .dealer-card__name {
-  font-size: var(--t-md);
-  font-weight: var(--fw-semibold);
+  font-size: var(--t-lg);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
   line-height: var(--lh-snug);
   overflow-wrap: anywhere;
 }

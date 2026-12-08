@@ -45,6 +45,7 @@
             <div class="dealer__who">
               <app-dealer-logo [name]="dealer.name ?? ''" [logoUrl]="dealer.logoUrl" [large]="true" />
               <div class="dealer__names">
+                <p class="eyebrow" i18n="@@dealerEyebrow">Professionnel</p>
                 <h1 class="page-title dealer__name">{{ dealer.name }}</h1>
                 @if (dealer.companyName) {
                   <p class="meta" data-company>{{ dealer.companyName }}</p>
@@ -74,38 +75,46 @@
             }
           </header>
 
-          <aside class="dealer__aside stack" aria-label="Contacter ce professionnel" i18n-aria-label="@@dealerContactLabel">
-            <section class="panel stack">
+          <!-- One contact card, held in view beside the listings on a desktop: the message form, then
+               the phone and the website as pill rows, then the hours. -->
+          <aside class="dealer__aside" aria-label="Contacter ce professionnel" i18n-aria-label="@@dealerContactLabel">
+            <section class="dealer__card">
               <app-contact-seller [dealer]="dealer" />
-            </section>
 
-            @if (dealer.phone || dealer.websiteUrl || dealer.openingHours) {
-              <section class="panel dealer__details">
-                <dl>
+              @if (dealer.phone || dealer.websiteUrl || dealer.openingHours) {
+                <dl class="dealer__details">
                   @if (dealer.phone) {
                     <div class="dealer__detail" data-phone>
-                      <dt i18n="@@dealerPhone">Téléphone</dt>
-                      <dd><a [href]="phoneHref()">{{ dealer.phone }}</a></dd>
+                      <dt class="visually-hidden" i18n="@@dealerPhone">Téléphone</dt>
+                      <dd>
+                        <a class="dealer__row" [href]="phoneHref()">
+                          <app-icon name="phone" [size]="18" />
+                          <span>{{ dealer.phone }}</span>
+                        </a>
+                      </dd>
                     </div>
                   }
                   @if (dealer.websiteUrl) {
                     <div class="dealer__detail" data-website>
-                      <dt i18n="@@dealerWebsite">Site web</dt>
+                      <dt class="visually-hidden" i18n="@@dealerWebsite">Site web</dt>
                       <!-- nofollow: AutoX vouches for no one's site; noopener: it opens apart from this tab. -->
                       <dd>
-                        <a [href]="dealer.websiteUrl" target="_blank" rel="nofollow noopener noreferrer">{{ websiteLabel() }}</a>
+                        <a class="dealer__row" [href]="dealer.websiteUrl" target="_blank" rel="nofollow noopener noreferrer">
+                          <app-icon name="globe" [size]="18" />
+                          <span>{{ websiteLabel() }}</span>
+                        </a>
                       </dd>
                     </div>
                   }
                   @if (dealer.openingHours) {
-                    <div class="dealer__detail" data-hours>
+                    <div class="dealer__detail dealer__detail--hours" data-hours>
                       <dt><app-icon name="clock" [size]="16" /> <span i18n="@@dealerHours">Horaires</span></dt>
                       <dd class="dealer__hours">{{ dealer.openingHours }}</dd>
                     </div>
                   }
                 </dl>
-              </section>
-            }
+              }
+            </section>
           </aside>
         </div>
 
