@@ -48,7 +48,6 @@
 // The surface a result sits on, in either arrangement.
 @mixin surface {
   background: var(--c-surface);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-raised);
+  border: var(--divider);
+  border-radius: var(--r-xl);
 }

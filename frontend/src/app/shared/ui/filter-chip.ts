@@ -42,9 +42,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       align-items: center;
       gap: var(--s-1);
       height: calc(var(--h-control) - 6px);
-      padding: 0 var(--s-2);
+      padding: 0 var(--s-3);
       border: 1px solid var(--c-line-strong);
-      border-radius: var(--r-sm);
+      border-radius: var(--r-pill);
       background: var(--c-surface);
       color: var(--c-ink);
       font-size: var(--t-sm);

@@ -42,18 +42,24 @@ import { OfferType } from '../../core/api';
       display: inline-block;
     }
 
+    // Segmented, as the home page's tabs: the options in one grey pill, the chosen one white.
     .switch {
       display: inline-flex;
-      border: var(--border);
-      border-radius: var(--r-md);
-      background: var(--c-surface);
-      overflow: hidden;
+      gap: var(--s-0);
+      padding: var(--s-1);
+      border-radius: var(--r-pill);
+      background: var(--c-surface-sunk);
     }
 
     .switch__option {
-      height: var(--h-control);
-      padding-inline: var(--s-4);
+      @include t.touch {
+        min-height: 44px;
+      }
+
+      min-height: 40px;
+      padding: 0 var(--s-4);
       border: 0;
+      border-radius: var(--r-pill);
       background: none;
       color: var(--c-ink-soft);
       font: inherit;
@@ -64,16 +70,13 @@ import { OfferType } from '../../core/api';
       &:hover {
         color: var(--c-ink);
       }
-
-      @include t.touch {
-        min-width: 44px;
-      }
     }
 
     .switch__option--on,
     .switch__option--on:hover {
-      background: var(--c-navy);
-      color: var(--c-accent-ink);
+      background: var(--c-surface);
+      box-shadow: 0 1px 3px rgb(17 17 17 / 12%);
+      color: var(--c-ink);
     }
   `,
 })

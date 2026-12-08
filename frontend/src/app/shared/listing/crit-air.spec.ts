@@ -106,6 +106,9 @@ describe('Crit’Air', () => {
       await fixture.whenStable();
       const root: HTMLElement = fixture.nativeElement;
       const chip = (value: number) => root.querySelector(`[data-crit-air-max="${value}"] button`) as HTMLButtonElement;
+      // Under « Plus de filtres », folded while none of those filters is set.
+      (root.querySelector('[data-more-filters]') as HTMLButtonElement).click();
+      await fixture.whenStable();
 
       expect(root.querySelector('[data-filter="crit-air"] legend')?.textContent?.trim()).toBe('Crit’Air maximum');
       chip(1).click();

@@ -3,7 +3,7 @@ import { Injectable, signal } from '@angular/core';
 /** How the results are laid out. The values are the words on the toggle. */
 export type ResultsView = 'liste' | 'grille';
 
-export const DEFAULT_VIEW: ResultsView = 'liste';
+export const DEFAULT_VIEW: ResultsView = 'grille';
 
 /** The `localStorage` key. Listed on the cookies page, whose spec reads it from here. */
 export const SEARCH_VIEW_STORAGE_KEY = 'autox.search.view';

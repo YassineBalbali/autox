@@ -111,38 +111,10 @@
       }
     </fieldset>
 
-    <!-- One of three, always one: the first is what a search with no choice shows. -->
-    <fieldset class="filters__group" data-filter="damage">
-      <legend i18n="@@filterDamage">État du véhicule</legend>
-      <div class="filters__chips">
-        @for (option of damageOptions; track option.value) {
-          <app-filter-chip [active]="query().damage === option.value" (toggled)="changed.emit({ damage: option.value })">
-            {{ option.label }}
-          </app-filter-chip>
-        }
-      </div>
-    </fieldset>
     }
 
-    <!-- One at most, and pressing it again clears it. The class is the API's estimate, from the
-         fuel and the first registration: a listing it cannot estimate is left out once this is set. -->
-    <fieldset class="filters__group" data-filter="crit-air">
-      <legend i18n="@@filterCritAir">Crit’Air maximum</legend>
-      <div class="filters__chips">
-        @for (option of critAirOptions; track option.value) {
-          <app-filter-chip
-            [active]="query().critAirMax === option.value"
-            [attr.data-crit-air-max]="option.value"
-            (toggled)="changed.emit({ critAirMax: $event ? option.value : null })"
-          >
-            {{ option.label }}
-          </app-filter-chip>
-        }
-      </div>
-    </fieldset>
-
-    <!-- ====================================================== multi-choice -->
-    @for (group of groups(); track group.key) {
+    <!-- ================================ multi-choice: the fuel, a lease's type -->
+    @for (group of primaryGroups(); track group.key) {
       <fieldset class="filters__group" [attr.data-filter]="group.key">
         <legend>{{ group.legend }}</legend>
         <div class="filters__chips">
@@ -173,6 +145,70 @@
         (change)="setLocation($event)"
       />
     </fieldset>
+    <!-- The rest, folded: open by default when one of them is set. -->
+    <button
+      class="filters__more"
+      type="button"
+      aria-controls="filtres-plus"
+      [attr.aria-expanded]="moreOpen()"
+      (click)="toggleMore()"
+      data-more-filters
+    >
+      {{ moreOpen() ? 'Moins de filtres' : 'Plus de filtres' }}
+      <app-icon name="chevron-down" [size]="16" />
+    </button>
+    @if (moreOpen()) {
+      <div class="filters__extra" id="filtres-plus">
+        @if (!leasing()) {
+        <!-- One of three, always one: the first is what a search with no choice shows. -->
+        <fieldset class="filters__group" data-filter="damage">
+          <legend i18n="@@filterDamage">État du véhicule</legend>
+          <div class="filters__chips">
+            @for (option of damageOptions; track option.value) {
+              <app-filter-chip [active]="query().damage === option.value" (toggled)="changed.emit({ damage: option.value })">
+                {{ option.label }}
+              </app-filter-chip>
+            }
+          </div>
+        </fieldset>
+        }
+
+        <!-- One at most, and pressing it again clears it. The class is the API's estimate, from the
+             fuel and the first registration: a listing it cannot estimate is left out once this is set. -->
+        <fieldset class="filters__group" data-filter="crit-air">
+          <legend i18n="@@filterCritAir">Crit’Air maximum</legend>
+          <div class="filters__chips">
+            @for (option of critAirOptions; track option.value) {
+              <app-filter-chip
+                [active]="query().critAirMax === option.value"
+                [attr.data-crit-air-max]="option.value"
+                (toggled)="changed.emit({ critAirMax: $event ? option.value : null })"
+              >
+                {{ option.label }}
+              </app-filter-chip>
+            }
+          </div>
+        </fieldset>
+
+        <!-- ================================ multi-choice: the rest -->
+        @for (group of secondaryGroups(); track group.key) {
+          <fieldset class="filters__group" [attr.data-filter]="group.key">
+            <legend>{{ group.legend }}</legend>
+            <div class="filters__chips">
+              @for (option of group.options; track option.value) {
+                <app-filter-chip
+                  [active]="isChosen(group.key, option.value)"
+                  (toggled)="toggleChoice(group.key, option.value, $event)"
+                >
+                  {{ option.label }}
+                </app-filter-chip>
+              }
+            </div>
+          </fieldset>
+        }
+
+      </div>
+    }
   </form>
 </ng-template>
 

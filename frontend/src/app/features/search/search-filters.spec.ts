@@ -50,7 +50,8 @@ describe('SearchFilters', () => {
   let host: Host;
   let backend: HttpTestingController;
 
-  async function render(query: SearchQuery = EMPTY_QUERY, enums: object = ENUMS): Promise<HTMLElement> {
+  /** The filters, « Plus de filtres » opened unless `folded`, so every group can be checked. */
+  async function render(query: SearchQuery = EMPTY_QUERY, enums: object = ENUMS, folded = false): Promise<HTMLElement> {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: BASE_PATH, useValue: BASE }],
@@ -63,8 +64,41 @@ describe('SearchFilters', () => {
 
     backend.expectOne(`${BASE}/api/v1/reference/enums`).flush(enums);
     await fixture.whenStable();
+    const more = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-more-filters]');
+    if (!folded && more?.getAttribute('aria-expanded') === 'false') {
+      more.click();
+      await fixture.whenStable();
+    }
     return fixture.nativeElement;
   }
+
+  describe('« Plus de filtres »', () => {
+    const legends = (root: HTMLElement) => Array.from(root.querySelectorAll('legend')).map((node) => node.textContent?.trim());
+
+    it('folds the less used filters, and says so on a button that controls them', async () => {
+      const root = await render(EMPTY_QUERY, ENUMS, true);
+      const more = root.querySelector('[data-more-filters]') as HTMLButtonElement;
+
+      expect(legends(root)).toEqual(['Année', 'Prix (€)', 'Kilométrage (km)', 'Prix du marché', 'Carburant', 'Localisation']);
+      expect(more.textContent?.trim()).toBe('Plus de filtres');
+      expect(more.getAttribute('aria-expanded')).toBe('false');
+      expect(more.getAttribute('aria-controls')).toBe('filtres-plus');
+
+      more.click();
+      await fixture.whenStable();
+      expect(more.getAttribute('aria-expanded')).toBe('true');
+      expect(more.textContent?.trim()).toBe('Moins de filtres');
+      expect(root.querySelector('#filtres-plus')).not.toBeNull();
+      expect(legends(root)).toContain('Boîte de vitesses');
+    });
+
+    it('opens by itself when one of them is set, so it can be seen and undone', async () => {
+      const root = await render({ ...EMPTY_QUERY, gearbox: [Gearbox.AUTOMATIC] }, ENUMS, true);
+
+      expect(root.querySelector('[data-more-filters]')?.getAttribute('aria-expanded')).toBe('true');
+      expect(legends(root)).toContain('Boîte de vitesses');
+    });
+  });
 
   describe('a leasing search', () => {
     const LEASING = { ...EMPTY_QUERY, offer: OfferType.LEASING };
@@ -293,13 +327,13 @@ describe('SearchFilters', () => {
         'Prix (€)',
         'Kilométrage (km)',
         'Prix du marché',
+        'Carburant',
+        'Localisation',
         'État du véhicule',
         'Crit’Air maximum',
-        'Carburant',
         'Boîte de vitesses',
         'Carrosserie',
         'Neuf ou occasion',
-        'Localisation',
       ]);
       expect(root.querySelector('#f-marque')).toBeNull();
     });
@@ -377,13 +411,13 @@ describe('SearchFilters', () => {
         'Prix (€)',
         'Kilométrage (km)',
         'Prix du marché',
+        'Carburant',
+        'Localisation',
         'État du véhicule',
         'Crit’Air maximum',
-        'Carburant',
         'Boîte de vitesses',
         'Carrosserie',
         'Neuf ou occasion',
-        'Localisation',
       ]);
       // The sheet has its own heading; the sidebar's would be a second "Filtres".
       expect(sheet().querySelector('.filters__head')).toBeNull();

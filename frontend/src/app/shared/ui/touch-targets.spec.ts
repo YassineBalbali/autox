@@ -95,10 +95,13 @@ describe('touch targets', () => {
     expect(read('src/app/features/admin/moderation-filters.scss')).toMatch(/@include t\.touch \{\s*min-height: 44px;/);
   });
 
-  it('centres the home card’s three tabs alike, the "Vendre" link with the two buttons', () => {
+  it('gives the home panel’s tabs a 44px target on a touch screen, and its body tiles more', () => {
     const finder = read('src/app/features/home/home-finder.scss');
     const tab = finder.slice(finder.indexOf('.finder__tab {'));
-    expect(tab.slice(0, tab.indexOf('\n}'))).toMatch(/display: flex;\s*align-items: center;\s*justify-content: center;/);
+    expect(tab.slice(0, tab.indexOf('\n}'))).toMatch(/@include t\.touch \{\s*min-height: 44px;/);
+    const body = finder.slice(finder.indexOf('.finder__body {'));
+    expect(body.slice(0, body.indexOf('\n}'))).toMatch(/min-height: 76px;/);
+    expect(finder).toMatch(/height: var\(--h-pill\);/);
   });
 
   it('keeps the footer’s 44px rows on a tablet: the compact links are for a mouse', () => {
@@ -107,18 +110,17 @@ describe('touch targets', () => {
     );
   });
 
-  it('fits the header in a tablet’s width, signed in, without a sideways scroll', () => {
-    // Between 768 and 1024px only: tighter gaps, single-line labels, the account name capped,
-    // the messages link an icon. From 1024px on, the desktop bar as designed.
+  it('fits the header in a tablet’s width, signed in, without a sideways scroll, every target 44px', () => {
+    // Below 1024px the navigation drops its icons; the round buttons and the entries keep a
+    // finger's target.
     const header = read('src/app/layout/site-header.scss');
-    const tablet = '@media (min-width: t.$bp-md) and (max-width: calc(t.$bp-lg - 0.02px))';
-    expect(header.split(tablet).length - 1).toBeGreaterThanOrEqual(4);
-    expect(header).toMatch(/font-size: var\(--t-sm\);\s*white-space: nowrap;/);
-    expect(header).toMatch(/max-width: 8rem;/);
-    expect(header).toMatch(/\.header__nav-link \{[\s\S]*?@include t\.touch \{\s*justify-content: center;\s*min-width: 44px;/);
-    expect(header).toMatch(/\.account-menu__button \{[\s\S]*?@include t\.touch \{\s*height: 44px;/);
+    expect(header).toMatch(/app-icon \{\s*@media \(max-width: calc\(t\.\$bp-lg - 0\.02px\)\) \{\s*display: none;/);
+    expect(header).toMatch(/\.header__nav-link \{[\s\S]*?@include t\.touch \{\s*min-height: 44px;/);
+    expect(header).toMatch(/\.header__icon-button \{[\s\S]*?width: 44px;\s*height: 44px;/);
+    expect(header).toMatch(/\.account-menu__button \{[\s\S]*?width: 44px;\s*height: 44px;/);
     expect(read('src/app/layout/messages-link.ts')).toContain(
       '(max-width: calc(t.$bp-sm - 1px)), (min-width: t.$bp-md) and (max-width: calc(t.$bp-lg - 0.02px))',
     );
   });
+
 });

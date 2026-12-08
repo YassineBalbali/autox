@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -83,8 +83,10 @@ describe('SearchPage', () => {
 
   async function visit(url: string, makes: object[] = MAKES, keepPreferences = false): Promise<void> {
     if (!keepPreferences) {
-      // The view preference is remembered in localStorage, which outlives a test.
+      // The view preference is remembered in localStorage, which outlives a test. Most of these
+      // tests read the results as rows, so they start from the list; the default is tested apart.
       localStorage.clear();
+      localStorage.setItem('autox.search.view', 'liste');
     }
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -96,7 +98,8 @@ describe('SearchPage', () => {
           { path: '', pathMatch: 'full', component: HomeStub },
           { path: 'recherche', component: SearchPage },
           { path: 'annonces/:id', component: ListingStub },
-        ]),
+          // Inputs bound from the route, as the application does: an absent parameter arrives as undefined.
+        ], withComponentInputBinding()),
         { provide: BASE_PATH, useValue: BASE },
         { provide: TOKEN_STORE, useValue: { read: () => null, write: () => undefined, clear: () => undefined } },
       ],
@@ -131,6 +134,19 @@ describe('SearchPage', () => {
     Array.from(root.querySelectorAll('app-filter-chip button')).find((button) =>
       button.textContent?.includes(label),
     ) as HTMLButtonElement;
+
+  describe('the public results page, not a dealer’s', () => {
+    it('titles itself with an h1, offers an alert, and La Cote beside the filters', async () => {
+      await visit('/recherche');
+      await answer([listing('a')], { count: 1 });
+
+      expect(root.querySelector('h1#titre-resultats')).not.toBeNull();
+      expect(root.querySelector('app-create-alert')).not.toBeNull();
+      const cote = root.querySelector('[data-cote-card]') as HTMLElement;
+      expect(cote.querySelector('a')?.getAttribute('href')).toBe('/la-cote');
+      expect(cote.textContent).toContain('Combien vaut cette voiture ?');
+    });
+  });
 
   describe('the URL drives the search', () => {
     it('searches for everything, newest first, on the bare home page', async () => {
@@ -634,14 +650,20 @@ describe('SearchPage', () => {
       ) as HTMLButtonElement;
     const cards = () => Array.from(root.querySelectorAll('app-listing-card')) as HTMLElement[];
 
-    it('shows rows by default', async () => {
-      await visit('/recherche');
+    it('shows cards by default, and rows once the visitor has chosen the list', async () => {
+      localStorage.clear();
+      await visit('/recherche', MAKES, true);
       await answer([listing('a'), listing('b')]);
 
+      expect(cards()).toHaveLength(2);
+      expect(rows()).toHaveLength(0);
+      expect(toggle('Grille').getAttribute('aria-pressed')).toBe('true');
+      expect(toggle('Liste').getAttribute('aria-pressed')).toBe('false');
+
+      await visit('/recherche');
+      await answer([listing('a'), listing('b')]);
       expect(rows()).toHaveLength(2);
-      expect(cards()).toHaveLength(0);
       expect(toggle('Liste').getAttribute('aria-pressed')).toBe('true');
-      expect(toggle('Grille').getAttribute('aria-pressed')).toBe('false');
     });
 
     it('keeps both arrangements announced as lists, without bullets', async () => {
@@ -811,6 +833,9 @@ describe('SearchPage', () => {
       await loadTwoPagesThenOpenAListing();
       TestBed.inject(Location).back();
       await waitFor(() => url() === '/recherche?carburant=diesel');
+      // The gearbox is under « Plus de filtres ».
+      (page().querySelector('[data-more-filters]') as HTMLButtonElement).click();
+      await settle();
 
       (Array.from(page().querySelectorAll('app-filter-chip button')).find((button) =>
         button.textContent?.includes('Automatique'),
@@ -892,6 +917,8 @@ describe('SearchPage', () => {
 
       filtersButton().click();
       await settle();
+      (sheet().querySelector('[data-more-filters]') as HTMLButtonElement).click();
+      await settle();
       (Array.from(sheet().querySelectorAll('app-filter-chip button')).find((button) =>
         button.textContent?.includes('Manuelle'),
       ) as HTMLButtonElement).click();
@@ -925,15 +952,15 @@ describe('SearchPage', () => {
       expect(url()).toBe('/recherche?tri=prix-croissant');
     });
 
-    it('always shows rows, whatever view was chosen on a wider screen — and keeps that choice', async () => {
-      localStorage.setItem('autox.search.view', 'grille');
+    it('always shows cards, whatever view was chosen on a wider screen — and keeps that choice', async () => {
+      localStorage.setItem('autox.search.view', 'liste');
       stubMedia(PHONE_SCREEN);
       await visit('/recherche', MAKES, true);
       await answer([listing('a'), listing('b')]);
 
-      expect(rows()).toHaveLength(2);
-      expect(root.querySelector('app-listing-card')).toBeNull();
-      expect(localStorage.getItem('autox.search.view')).toBe('grille');
+      expect(root.querySelectorAll('app-listing-card')).toHaveLength(2);
+      expect(rows()).toHaveLength(0);
+      expect(localStorage.getItem('autox.search.view')).toBe('liste');
     });
   });
 

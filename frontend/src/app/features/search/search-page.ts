@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, distinctUntilChanged, map, switchMap } from 'rxjs';
 
 import { OfferType, PublicListingSummary, ResultCount, SearchSort } from '../../core/api';
@@ -88,6 +88,7 @@ import { ViewToggle } from './view-toggle';
     ResultsSkeleton,
     Alert,
     Icon,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search-page.html',
@@ -105,7 +106,9 @@ export class SearchPage {
 
   /** One seller's listings only: a dealer's page. Null is the whole site. */
   readonly sellerId = input<string | null>(null);
-  protected readonly scoped = computed(() => this.sellerId() !== null);
+  // Not `!== null`: the router binds an absent parameter as undefined, which made every public
+  // results page look like a dealer's (no alert, an h2 title) until December 2026.
+  protected readonly scoped = computed(() => this.sellerId() != null);
 
   /**
    * True when this page was reached by going back or forward in history.
@@ -141,7 +144,7 @@ export class SearchPage {
    * the same visitor on a laptop still gets their grid.
    */
   private readonly phone = mediaQuery(PHONE, false);
-  protected readonly shownView = computed<ResultsView>(() => (this.phone() ? 'liste' : this.view()));
+  protected readonly shownView = computed<ResultsView>(() => (this.phone() ? 'grille' : this.view()));
 
   private readonly filters = viewChild.required(SearchFilters);
 

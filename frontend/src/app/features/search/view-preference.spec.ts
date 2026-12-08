@@ -22,17 +22,17 @@ describe('ViewPreference', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.restoreAllMocks());
 
-  it('is the list until the visitor says otherwise', () => {
-    expect(DEFAULT_VIEW).toBe('liste');
-    expect(create().view()).toBe('liste');
+  it('is the grid of cards until the visitor says otherwise', () => {
+    expect(DEFAULT_VIEW).toBe('grille');
+    expect(create().view()).toBe('grille');
   });
 
   it('remembers the choice across visits', () => {
-    create().set('grille');
+    create().set('liste');
 
     // A new instance, as after a reload.
-    expect(create().view()).toBe('grille');
-    expect(localStorage.getItem(KEY)).toBe('grille');
+    expect(create().view()).toBe('liste');
+    expect(localStorage.getItem(KEY)).toBe('liste');
   });
 
   it('switches back', () => {
@@ -44,13 +44,13 @@ describe('ViewPreference', () => {
     expect(create().view()).toBe('liste');
   });
 
-  it.each(['mosaïque', '', '{"view":"grille"}', 'GRILLE'])(
+  it.each(['mosaïque', '', '{"view":"liste"}', 'LISTE'])(
     'ignores a stored value it does not recognise (%j)',
     (stored) => {
       // Storage is writable by anything on the origin, and a value from another release
       // must not select a view that does not exist.
       localStorage.setItem(KEY, stored);
-      expect(create().view()).toBe('liste');
+      expect(create().view()).toBe('grille');
     },
   );
 
@@ -59,7 +59,7 @@ describe('ViewPreference', () => {
       throw new DOMException('denied', 'SecurityError');
     });
 
-    expect(create().view()).toBe('liste');
+    expect(create().view()).toBe('grille');
   });
 
   it('still switches when storage cannot be written — it is just not remembered', () => {
@@ -68,8 +68,8 @@ describe('ViewPreference', () => {
       throw new DOMException('full', 'QuotaExceededError');
     });
 
-    expect(() => preference.set('grille')).not.toThrow();
+    expect(() => preference.set('liste')).not.toThrow();
     // The view the user asked for is on screen for this visit.
-    expect(preference.view()).toBe('grille');
+    expect(preference.view()).toBe('liste');
   });
 });

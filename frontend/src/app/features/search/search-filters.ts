@@ -180,6 +180,36 @@ export class SearchFilters {
     ].filter((entry) => entry.options.length > 0);
   });
 
+  /** Shown at once: the fuel, and a lease's type. */
+  protected readonly primaryGroups = computed(() =>
+    this.groups().filter((entry) => entry.key === 'fuel' || entry.key === 'leasingType'),
+  );
+
+  /** Under « Plus de filtres »: the gearbox, the body, new or used. */
+  protected readonly secondaryGroups = computed(() =>
+    this.groups().filter((entry) => entry.key !== 'fuel' && entry.key !== 'leasingType'),
+  );
+
+  /** Whether one of the folded filters is set: then they are shown, so it can be seen and undone. */
+  private readonly secondaryActive = computed(() => {
+    const query = this.query();
+    return (
+      query.damage !== DamageFilter.UNDAMAGED ||
+      query.critAirMax !== null ||
+      query.gearbox.length > 0 ||
+      query.body.length > 0 ||
+      query.condition.length > 0
+    );
+  });
+
+  /** The visitor's choice, once made; until then, open when a folded filter is set. */
+  private readonly moreChosen = signal<boolean | null>(null);
+  protected readonly moreOpen = computed(() => this.moreChosen() ?? this.secondaryActive());
+
+  protected toggleMore(): void {
+    this.moreChosen.set(!this.moreOpen());
+  }
+
   protected isChosen(key: ChoiceGroup['key'], value: string): boolean {
     return (this.query()[key] as readonly string[]).includes(value);
   }

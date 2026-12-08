@@ -4,12 +4,11 @@
   display: block;
 }
 
-// The most prominent block on the page after the results themselves: a white band across
-// the full container, with the navy rule from the header over it. Controls are a step
-// taller than elsewhere — this is where a search starts, and it should be the easiest
-// thing on the screen to hit.
+// The most prominent block on the page after the results themselves: the refresh's rounded
+// white panel, its fields and button pills. Controls are the pill height, 44px: this is where a
+// search starts, and it should be the easiest thing on the screen to hit.
 .bar {
-  --h-control: 40px;
+  --h-control: var(--h-pill);
 
   display: grid;
   // On a phone: the text field and a square button beside it, nothing else. Make and model
@@ -19,9 +18,8 @@
   align-items: end;
   padding: var(--s-2);
   background: var(--c-surface);
-  border: var(--border);
-  border-top: 3px solid var(--c-navy);
-  border-radius: var(--r-md);
+  border: var(--divider);
+  border-radius: var(--r-2xl);
 
   @include t.touch {
     --h-control: 44px;
@@ -30,7 +28,7 @@
   @media (min-width: t.$bp-md) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-2) var(--s-3);
-    padding: var(--s-3) var(--s-4);
+    padding: var(--s-4) var(--s-5);
   }
 
   // One row at desktop width: the text takes the slack, the two selects share evenly,
@@ -60,11 +58,12 @@
 }
 
 .bar__label {
+  padding-inline: var(--s-4);
   font-size: var(--t-xs);
   font-weight: var(--fw-bold);
   color: var(--c-ink-soft);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--ls-eyebrow);
 
   // Named for a screen reader on a phone; the placeholder says it for the eye.
   @media (max-width: calc(t.$bp-md - 0.02px)) {
@@ -80,10 +79,15 @@
 // The fields fill their grid cell; the global measure cap is for forms, not for a bar.
 .input {
   max-width: none;
+  padding-inline: var(--s-4);
+  border-color: var(--c-line);
+  border-radius: var(--r-pill);
+  background-color: var(--c-surface-sunk);
 }
 
 .bar__submit {
   padding-inline: var(--s-5);
+  border-radius: var(--r-pill);
   font-size: var(--t-md);
   font-weight: var(--fw-bold);
 

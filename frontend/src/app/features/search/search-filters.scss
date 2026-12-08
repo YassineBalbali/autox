@@ -5,29 +5,33 @@
   min-width: 0;
 }
 
-// One bordered block, groups separated by hairlines — the same construction as the
-// account sidebar and every list.
+// One rounded block, groups separated by hairlines (the refresh's panel), its fields pills.
 .filters {
   display: block;
   background: var(--c-surface);
-  border: var(--border);
-  border-radius: var(--r-md);
+  border: var(--divider);
+  border-radius: var(--r-2xl);
+
+  .input {
+    height: var(--h-pill);
+    padding-inline: var(--s-4);
+    border-color: var(--c-line);
+    border-radius: var(--r-pill);
+    background-color: var(--c-surface-sunk);
+  }
 }
 
 .filters__head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: var(--s-2) var(--s-3);
-  background: var(--c-surface-sunk);
-  border-bottom: var(--divider);
-  border-radius: var(--r-md) var(--r-md) 0 0;
+  padding: var(--s-4) var(--s-4) var(--s-2);
 
   h2 {
-    font-size: var(--t-sm);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--c-ink-soft);
+    font-size: var(--t-lg);
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--ls-display);
+    color: var(--c-ink);
   }
 }
 
@@ -37,7 +41,7 @@
   gap: var(--s-1);
   min-width: 0;
   margin: 0;
-  padding: var(--s-2) var(--s-3) var(--s-3);
+  padding: var(--s-3) var(--s-4) var(--s-4);
   border: 0;
   border-bottom: var(--divider);
 
@@ -68,6 +72,35 @@
 .filters__note {
   margin: var(--s-1) 0 0;
   font-size: var(--t-xs);
+}
+
+// « Plus de filtres »: a full-width row with its chevron, turned when open.
+.filters__more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--s-4);
+  border: 0;
+  border-bottom: var(--divider);
+  background: none;
+  color: var(--c-accent-strong);
+  cursor: pointer;
+  font: inherit;
+  font-weight: var(--fw-bold);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  app-icon {
+    transition: transform 150ms ease-out;
+  }
+
+  &[aria-expanded='true'] app-icon {
+    transform: rotate(180deg);
+  }
 }
 
 .filters__chips {

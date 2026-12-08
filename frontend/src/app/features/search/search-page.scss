@@ -81,7 +81,44 @@
 
 .search__title {
   font-size: var(--t-xl);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
   font-variant-numeric: tabular-nums;
+
+  @media (min-width: t.$bp-md) {
+    font-size: var(--t-3xl);
+  }
+}
+
+// The filters, then La Cote's dark card under them on a wide screen.
+.search__aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+.search__cote {
+  display: none;
+  flex-direction: column;
+  gap: var(--s-2);
+
+  @media (min-width: t.$bp-lg) {
+    display: flex;
+  }
+}
+
+.search__cote-eyebrow {
+  color: #8fb3ff;
+}
+
+.search__cote-title {
+  font-size: var(--t-lg);
+}
+
+.search__cote-link {
+  align-self: flex-start;
+  margin-top: var(--s-2);
 }
 
 // Which results are showing, under the count. Reserves its line, so the header does not
@@ -102,7 +139,7 @@
   gap: var(--s-2) var(--s-4);
 }
 
-// A result is always a row on a phone: nothing to choose.
+// A result is always a card on a phone: nothing to choose.
 .search__view {
   @media (max-width: calc(t.$bp-sm - 0.02px)) {
     display: none;

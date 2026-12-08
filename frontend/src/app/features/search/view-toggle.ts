@@ -35,47 +35,37 @@ const OPTIONS: readonly { value: ResultsView; label: string }[] = [
     </div>
   `,
   styles: `
-    // A segmented control: two buttons sharing one border, the chosen one in the accent's
-    // active-filter treatment.
+    // Segmented, as the home page's tabs: the options in one grey pill, the chosen one white.
     .view-toggle {
       display: inline-flex;
+      gap: var(--s-0);
+      padding: var(--s-1);
+      border-radius: var(--r-pill);
+      background: var(--c-surface-sunk);
     }
 
     .view-toggle__button {
-      height: var(--h-control);
-      padding: 0 var(--s-3);
-      border: var(--border);
-      background: var(--c-surface);
+      min-height: 40px;
+      padding: 0 var(--s-4);
+      border: 0;
+      border-radius: var(--r-pill);
+      background: none;
       color: var(--c-ink-soft);
+      font: inherit;
       font-size: var(--t-sm);
-      font-weight: var(--fw-semibold);
-
-      &:first-child {
-        border-radius: var(--r-md) 0 0 var(--r-md);
-      }
-
-      &:last-child {
-        // Shares its left edge with the first button rather than doubling the line.
-        margin-left: -1px;
-        border-radius: 0 var(--r-md) var(--r-md) 0;
-      }
+      font-weight: var(--fw-bold);
+      cursor: pointer;
 
       &:hover {
         color: var(--c-ink);
       }
     }
 
-    .view-toggle__button--on {
-      // Above its neighbour, so the accent border is not half-covered by the shared edge.
-      position: relative;
-      z-index: 1;
-      border-color: var(--c-accent);
-      background: var(--c-accent-soft);
-      color: var(--c-accent);
-
-      &:hover {
-        color: var(--c-accent);
-      }
+    .view-toggle__button--on,
+    .view-toggle__button--on:hover {
+      background: var(--c-surface);
+      box-shadow: 0 1px 3px rgb(17 17 17 / 12%);
+      color: var(--c-ink);
     }
   `,
 })

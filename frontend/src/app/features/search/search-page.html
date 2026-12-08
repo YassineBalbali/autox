@@ -55,13 +55,27 @@
   />
 
   <div class="search__body">
-    <app-search-filters
-      class="search__filters"
-      [query]="query()"
-      [resultCount]="results.count()"
-      (changed)="applyFilters($event)"
-      (cleared)="clearFilters()"
-    />
+    <div class="search__aside">
+      <app-search-filters
+        class="search__filters"
+        [query]="query()"
+        [resultCount]="results.count()"
+        (changed)="applyFilters($event)"
+        (cleared)="clearFilters()"
+      />
+
+      <!-- La Cote, under the filters on a wide screen: what a car is worth before an offer. -->
+      @if (!scoped()) {
+        <section class="dark-card search__cote" aria-labelledby="cote-aside-title" data-cote-card>
+          <p class="eyebrow search__cote-eyebrow">La Cote</p>
+          <h2 id="cote-aside-title" class="dark-card__title search__cote-title">
+            Combien vaut cette voiture ?
+            <span class="dark-card__soft">Estimez-la d’après les annonces.</span>
+          </h2>
+          <a class="btn btn--primary btn--pill search__cote-link" routerLink="/la-cote">Estimer une voiture</a>
+        </section>
+      }
+    </div>
 
     <section class="search__results" aria-labelledby="titre-resultats">
       <header class="search__head">
@@ -103,7 +117,7 @@
 
           <div class="search__sort">
             <label for="tri" i18n="@@searchSortLabel">Trier par</label>
-            <select class="input" id="tri" (change)="setSort($event)">
+            <select class="input input--pill" id="tri" (change)="setSort($event)">
               @for (option of sortOptions(); track option.value) {
                 <option [value]="option.value" [selected]="option.value === query().sort">
                   {{ option.label }}
@@ -197,7 +211,7 @@
               }
               @if (results.hasMore()) {
                 <button
-                  class="btn btn--quiet"
+                  class="btn btn--quiet btn--pill"
                   type="button"
                   [disabled]="results.loadingMore()"
                   (click)="results.loadMore()"
