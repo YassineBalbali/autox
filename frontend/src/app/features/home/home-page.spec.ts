@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BASE_PATH } from '../../core/api';
 import { NBSP } from '../../shared/format/number';
 import { legacySearchRedirect } from '../search/legacy-search-redirect';
-import { BUDGETS, CATEGORIES } from './home-shortcuts';
 import { HomePage } from './home-page';
 
 const BASE = 'http://api.test';
@@ -98,9 +97,6 @@ describe('HomePage', () => {
   }
 
   const text = (selector: string) => root.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-  const tiles = (section: string) => Array.from(root.querySelectorAll(`#${section}-title`)).flatMap((title) =>
-    Array.from(title.closest('section')!.querySelectorAll<HTMLAnchorElement>('a.tile')),
-  );
   const field = (index: number) => root.querySelectorAll<HTMLSelectElement | HTMLInputElement>('.finder__control')[index];
 
   beforeEach(() => {
@@ -169,40 +165,42 @@ describe('HomePage', () => {
       expect(text('.finder__submit')).toBe('Rechercher (9)');
     });
 
-    it('keeps only digits in the postal code, five at most', async () => {
-      await visit();
-      const input = field(3) as HTMLInputElement;
-
-      input.value = '69a 0031';
-      input.dispatchEvent(new Event('input'));
-      await settle();
-
-      expect(input.value).toBe('69003');
-    });
-
     it('searches on submit, with the form in the results link — and so does "Plus de critères"', async () => {
       await visit();
       field(0).value = 'peugeot';
       field(0).dispatchEvent(new Event('change'));
-      const postal = field(3) as HTMLInputElement;
-      postal.value = '69';
-      postal.dispatchEvent(new Event('input'));
+      const set = (name: string, value: string) => {
+        const select = root.querySelector(`select[data-field="${name}"]`) as HTMLSelectElement;
+        select.value = value;
+        select.dispatchEvent(new Event('change'));
+      };
+      set('mileage', '100000');
+      set('year', String(new Date().getFullYear() - 5));
+      set('fuel', 'DIESEL');
       await settle();
 
-      expect(root.querySelector('.finder__more')?.getAttribute('href')).toBe('/recherche?marque=peugeot&lieu=69');
+      const expected = `/recherche?marque=peugeot&annee_min=${new Date().getFullYear() - 5}&km_max=100000&carburant=diesel`;
+      expect(root.querySelector('.finder__more')?.getAttribute('href')).toBe(expected);
 
       (root.querySelector('form.finder') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
       await settle();
-      expect(TestBed.inject(Router).url).toBe('/recherche?marque=peugeot&lieu=69');
+      expect(TestBed.inject(Router).url).toBe(expected);
     });
 
-    it('has "Acheter" as the current tab, "Louer" beside it and "Vendre" as a way to /vendre', async () => {
+    it('has "Acheter" as the current tab, then "Louer" and "Neuf", which searches new cars without mileage or year', async () => {
       await visit();
-      const [buy, lease, sell] = Array.from(root.querySelectorAll<HTMLElement>('.finder__tab'));
+      const [buy, lease, brandNew] = Array.from(root.querySelectorAll<HTMLButtonElement>('.finder__tab'));
 
+      expect([buy, lease, brandNew].map((tab) => tab.textContent?.trim())).toEqual(['Acheter', 'Louer', 'Neuf']);
       expect(buy.getAttribute('aria-pressed')).toBe('true');
       expect(lease.getAttribute('aria-pressed')).toBe('false');
-      expect(sell.getAttribute('href')).toBe('/vendre');
+
+      brandNew.click();
+      await settle();
+      expect(brandNew.getAttribute('aria-pressed')).toBe('true');
+      expect(root.querySelector('select[data-field="mileage"]')).toBeNull();
+      expect(root.querySelector('select[data-field="year"]')).toBeNull();
+      expect(root.querySelector('.finder__more')?.getAttribute('href')).toBe('/recherche?etat=new');
     });
 
     it('asks for a monthly budget under "Louer", and searches leasing offers', async () => {
@@ -223,28 +221,13 @@ describe('HomePage', () => {
     });
   });
 
-  describe('the shortcut tiles', () => {
-    it('links each budget to its price band, with its own count', async () => {
+  describe('the body tiles and the make chips', () => {
+    const bodies = () => Array.from(root.querySelectorAll<HTMLButtonElement>('.finder__body'));
+
+    it('offers the six body types in the panel, one chosen at a time and chosen again to clear', async () => {
       await visit();
-      await answerCounts((criteria) =>
-        criteria['priceMin'] === '1000000' && criteria['priceMax'] === '1500000' ? 16 : 3,
-      );
 
-      const links = tiles('budget');
-      expect(links).toHaveLength(BUDGETS.length);
-      expect(links[0].getAttribute('href')).toBe('/recherche?prix_max=5000');
-      expect(links[2].getAttribute('href')).toBe('/recherche?prix_min=10000&prix_max=15000');
-      expect(links[4].getAttribute('href')).toBe('/recherche?prix_min=20000');
-      expect(links[2].querySelector('.tile__count')?.textContent?.trim()).toBe('16 annonces');
-      expect(links[0].querySelector('.tile__count')?.textContent?.trim()).toBe('3 annonces');
-    });
-
-    it('offers the six body types, each linked to the sidebar filter it stands for', async () => {
-      await visit();
-      const links = tiles('category');
-
-      expect(links).toHaveLength(CATEGORIES.length);
-      expect(links.map((link) => link.querySelector('.tile__label')?.textContent?.trim())).toEqual([
+      expect(bodies().map((tile) => tile.textContent?.trim())).toEqual([
         'Citadine',
         'Berline',
         'Break',
@@ -252,54 +235,42 @@ describe('HomePage', () => {
         'Monospace',
         'Utilitaire',
       ]);
-      expect(links.map((link) => link.getAttribute('href'))).toEqual([
-        '/recherche?carrosserie=hatchback',
-        '/recherche?carrosserie=sedan',
-        '/recherche?carrosserie=estate',
-        '/recherche?carrosserie=suv',
-        '/recherche?carrosserie=mpv',
-        '/recherche?carrosserie=van',
-      ]);
+      bodies()[3].click();
+      await settle();
+      expect(bodies()[3].getAttribute('aria-pressed')).toBe('true');
+      expect(root.querySelector('.finder__more')?.getAttribute('href')).toBe('/recherche?carrosserie=suv');
+
+      bodies()[3].click();
+      await settle();
+      expect(bodies()[3].getAttribute('aria-pressed')).toBe('false');
+      expect(root.querySelector('.finder__more')?.getAttribute('href')).toBe('/recherche');
     });
 
-    it('draws each body type’s own silhouette above its name, as decoration only', async () => {
+    it('draws each body type’s own silhouette, as decoration only', async () => {
       await visit();
-      const links = tiles('category');
-      const drawings = links.map((link) => link.querySelector('app-body-silhouette svg') as SVGElement);
+      const drawings = bodies().map((tile) => tile.querySelector('app-body-silhouette svg') as SVGElement);
 
       expect(drawings.every((svg) => svg !== null)).toBe(true);
-      // Above the label, in the tile's reading order.
-      expect(links[0].firstElementChild?.tagName).toBe('APP-BODY-SILHOUETTE');
-      // The label says what it is: the drawing is not announced as well.
       expect(drawings.every((svg) => svg.getAttribute('aria-hidden') === 'true')).toBe(true);
-      // Six different drawings, not one car six times.
       expect(new Set(drawings.map((svg) => svg.innerHTML)).size).toBe(6);
     });
 
-    it('puts "1 annonce" in the singular, and a failed count costs the number, not the tile', async () => {
+    it('lists the popular makes first on the selling card, by name only, each a link — never one without a slug', async () => {
       await visit();
-      await answerCounts((criteria) => (Object.values(criteria).some((value) => value.includes('VAN')) ? 'fail' : 1));
-
-      const van = tiles('category')[5];
-      expect(van.getAttribute('href')).toBe('/recherche?carrosserie=van');
-      expect(van.querySelector('.tile__count')?.textContent?.trim()).toBe('');
-      expect(tiles('category')[0].querySelector('.tile__count')?.textContent?.trim()).toBe('1 annonce');
-    });
-
-    it('formats large counts the French way', async () => {
-      await visit();
-      await answerCounts(() => 12345);
-
-      expect(tiles('budget')[0].querySelector('.tile__count')?.textContent?.trim()).toBe(`12${NBSP}345 annonces`);
-    });
-
-    it('lists the popular makes first, then the others, by name only, each a link — never one without a slug', async () => {
-      await visit();
-      const makes = tiles('makes');
+      const makes = Array.from(root.querySelectorAll<HTMLAnchorElement>('.sell-card__makes a'));
 
       expect(makes.map((link) => link.textContent?.trim())).toEqual(['Peugeot', 'Renault', 'Tesla']);
       expect(makes[0].getAttribute('href')).toBe('/recherche?marque=peugeot');
-      expect(root.querySelector('.tile--make img, .tile--make svg[role="img"]')).toBeNull();
+    });
+
+    it('leads to La Cote and to selling from the dark cards, and to the professionals', async () => {
+      await visit();
+      const hrefs = (selector: string) =>
+        Array.from(root.querySelectorAll(`${selector} a`)).map((link) => link.getAttribute('href'));
+
+      expect(hrefs('.cote-card')).toEqual(['/la-cote', '/vendre']);
+      expect(hrefs('.sell-card .home-actions')).toEqual(['/vendre', '/la-cote']);
+      expect(root.querySelector('.home-card--wide a')?.getAttribute('href')).toBe('/professionnels');
     });
   });
 

@@ -6,84 +6,75 @@
 <!-- ===== Recent searches: only when there are some ========================= -->
 @if (!recent.isEmpty()) {
   <section class="home-section" aria-labelledby="recent-title">
-    <header class="home-section__head">
-      <h2 id="recent-title" class="home-section__title" i18n="@@homeRecentTitle">Vos recherches récentes</h2>
+    <header class="section-head">
+      <div>
+        <p class="eyebrow">Pour reprendre</p>
+        <h2 id="recent-title" class="section-head__title" i18n="@@homeRecentTitle">Vos recherches récentes</h2>
+      </div>
     </header>
     <app-recent-search-cards />
   </section>
 }
 
-<!-- ===== Popular makes: names only — a manufacturer's logo is its trademark ===== -->
-@if (popularMakes().length > 0) {
-  <section class="home-section" aria-labelledby="makes-title">
-    <header class="home-section__head">
-      <h2 id="makes-title" class="home-section__title" i18n="@@homeMakesTitle">Marques populaires</h2>
-      <a class="home-section__all" [routerLink]="searchPath" i18n="@@homeAllMakes">Toutes les annonces</a>
-    </header>
-    <ul class="tiles tiles--makes">
+<!-- ===== The newest listings, as a row of cards ============================= -->
+<app-latest-listings class="home-section" />
+
+<!-- ===== La Cote, and the trends when the server has them ================== -->
+<div class="home-section home-duo" [class.home-duo--single]="!market.available()">
+  <section class="dark-card cote-card" aria-labelledby="cote-title">
+    <p class="eyebrow eyebrow--on-dark">La Cote</p>
+    <h2 id="cote-title" class="dark-card__title">
+      Combien vaut votre voiture ?
+      <span class="dark-card__soft">Une estimation d’après les annonces en ligne.</span>
+    </h2>
+    <div class="home-actions">
+      <a class="btn btn--primary btn--pill" routerLink="/la-cote">Estimer ma voiture</a>
+      <a class="btn btn--light btn--pill" routerLink="/vendre">Vendre ma voiture</a>
+    </div>
+  </section>
+
+  @if (market.available()) {
+    <section class="home-card" aria-labelledby="market-title" data-home-market>
+      <span class="home-card__icon"><app-icon name="chart-column" [size]="22" /></span>
+      <p class="eyebrow">Tendances du marché</p>
+      <h2 id="market-title" class="home-card__title">{{ marketWords.homeTitle }}</h2>
+      <p class="home-card__body">{{ marketWords.homeBody }}</p>
+      <a class="section-head__more" [routerLink]="marketPath">Voir les tendances <app-icon name="arrow-right" [size]="16" /></a>
+    </section>
+  }
+</div>
+
+<!-- ===== Professionals ===================================================== -->
+<section class="home-section home-card home-card--wide" aria-labelledby="pro-title">
+  <span class="home-card__icon"><app-icon name="store" [size]="22" /></span>
+  <div class="home-card__text">
+    <p class="eyebrow">Professionnels</p>
+    <h2 id="pro-title" class="home-card__title">Garages et concessions près de chez vous</h2>
+    <p class="home-card__body">Leurs coordonnées, leurs horaires et toutes leurs annonces.</p>
+  </div>
+  <a class="btn btn--quiet btn--pill" routerLink="/professionnels">Voir l’annuaire</a>
+</section>
+
+<!-- ===== Selling: the dark call to action, with the makes as chips ========= -->
+<section class="home-section dark-card sell-card" aria-labelledby="sell-title">
+  <div class="sell-card__text">
+    <p class="eyebrow eyebrow--on-dark">Vendre</p>
+    <h2 id="sell-title" class="dark-card__title sell-card__title">
+      Vendez votre voiture.
+      <span class="dark-card__soft">Gratuitement, en quelques minutes.</span>
+    </h2>
+    <div class="home-actions">
+      <a class="btn btn--primary btn--pill" routerLink="/vendre">Déposer une annonce</a>
+      <a class="btn btn--light btn--pill" routerLink="/la-cote">Estimer d’abord</a>
+    </div>
+  </div>
+  @if (popularMakes().length > 0) {
+    <ul class="sell-card__makes" aria-label="Marques populaires">
       @for (make of popularMakes(); track make.id) {
         <li>
-          <app-shortcut-tile variant="make" [label]="make.name ?? ''" [params]="{ marque: make.slug }" />
+          <a class="make-chip" [routerLink]="searchPath" [queryParams]="{ marque: make.slug }">{{ make.name }}</a>
         </li>
       }
     </ul>
-  </section>
-}
-
-<!-- ===== Budgets ============================================================ -->
-<section class="home-section" aria-labelledby="budget-title">
-  <header class="home-section__head">
-    <h2 id="budget-title" class="home-section__title" i18n="@@homeBudgetTitle">Par budget</h2>
-  </header>
-  <ul class="tiles tiles--five">
-    @for (budget of budgets(); track budget.id) {
-      <li>
-        <app-shortcut-tile [label]="budget.label" [params]="budget.params" [count]="budget.count" />
-      </li>
-    }
-  </ul>
-</section>
-
-<!-- ===== Categories ========================================================= -->
-<section class="home-section" aria-labelledby="category-title">
-  <header class="home-section__head">
-    <h2 id="category-title" class="home-section__title" i18n="@@homeCategoryTitle">Trouvez votre voiture idéale</h2>
-  </header>
-  <ul class="tiles tiles--six">
-    @for (category of categories(); track category.id) {
-      <li>
-        <app-shortcut-tile variant="category" [label]="category.label" [silhouette]="category.silhouette" [params]="category.params" [count]="category.count" />
-      </li>
-    }
-  </ul>
-</section>
-
-<!-- ===== Tendances du marché: only when the server has it on ============ -->
-@if (market.available()) {
-  <section class="home-section" aria-labelledby="market-title" data-home-market>
-    <header class="home-section__head">
-      <h2 id="market-title" class="home-section__title">{{ marketWords.homeTitle }}</h2>
-    </header>
-    <a class="market-card" [routerLink]="marketPath">
-      <span class="market-card__icon"><app-icon name="chart-column" [size]="22" /></span>
-      <span class="market-card__body">{{ marketWords.homeBody }}</span>
-      <app-icon name="arrow-right" [size]="18" />
-    </a>
-  </section>
-}
-
-<!-- ===== Why AutoX ========================================================== -->
-<section class="home-section why" aria-labelledby="why-title">
-  <header class="home-section__head">
-    <h2 id="why-title" class="home-section__title" i18n="@@homeWhyTitle">Pourquoi AutoX</h2>
-  </header>
-  <ul class="why__points">
-    @for (point of trustPoints; track point.title) {
-      <li class="why__point">
-        <span class="why__icon"><app-icon [name]="point.icon" [size]="22" /></span>
-        <h3 class="why__title">{{ point.title }}</h3>
-        <p class="why__body">{{ point.body }}</p>
-      </li>
-    }
-  </ul>
+  }
 </section>

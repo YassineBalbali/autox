@@ -1,112 +1,54 @@
 @use '../../../styles/tokens' as t;
 
+// The refreshed hero: no photo, a large rounded block on the page, white with a soft blue glow
+// behind the headline, and the search panel under it.
 :host {
   display: block;
-}
-
-// ---- hero -------------------------------------------------------------------
-
-.hero {
-  position: relative;
-  isolation: isolate;
-  // Pulled up over main's top padding (app.scss), so the photo meets the header.
-  margin-top: calc(-1 * var(--s-5));
-  padding-block: var(--s-6);
+  padding: var(--s-5) var(--s-4);
+  border-radius: var(--r-2xl);
+  background:
+    radial-gradient(48rem 20rem at 10% 0%, var(--c-accent-soft), transparent 70%),
+    var(--c-surface);
+  border: var(--divider);
 
   @media (min-width: t.$bp-md) {
-    margin-top: calc(-1 * var(--s-6));
-  }
-
-  // A band, not a screen: at desktop width the top of the next section shows below it,
-  // so the page reads as more than a search box.
-  @media (min-width: t.$bp-lg) {
-    height: 420px;
-    display: flex;
-    align-items: center;
-    padding-block: var(--s-5);
+    padding: var(--s-7) var(--s-6);
   }
 }
 
-// The photo breaks out of the page container to the full width of the window. body
-// clips horizontal overflow (see _base.scss), so 100vw's scrollbar allowance never
-// becomes a horizontal scroll.
-.hero__backdrop {
-  position: absolute;
-  inset-block: 0;
-  left: 50%;
-  width: 100vw;
-  transform: translateX(-50%);
-  z-index: -1;
-  overflow: hidden;
-  background: var(--c-navy);
-
-  // Only as much navy as the white headline needs, and only where it is: the photo is a
-  // bright one and should stay bright. On a narrow screen the headline sits at the top,
-  // above the card; on a wide one it sits on the right, and the card — opaque — needs
-  // nothing behind it.
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgb(11 31 58 / 70%) 0%, rgb(11 31 58 / 25%) 45%, rgb(11 31 58 / 10%) 100%);
-
-    @media (min-width: t.$bp-lg) {
-      background:
-        linear-gradient(270deg, rgb(11 31 58 / 72%) 0%, rgb(11 31 58 / 45%) 30%, rgb(11 31 58 / 0%) 62%),
-        linear-gradient(0deg, rgb(11 31 58 / 20%) 0%, transparent 30%);
-    }
-  }
-}
-
-.hero__photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  // The band of the photo with the road, the forest and the peaks in it.
-  object-position: 50% 55%;
-}
-
-.hero__inner {
-  display: grid;
-  gap: var(--s-6);
-  width: 100%;
-
-  @media (min-width: t.$bp-lg) {
-    grid-template-columns: 24rem 1fr;
-    align-items: center;
-    gap: var(--s-7);
-  }
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  max-width: var(--w-page);
+  margin: 0 auto;
 }
 
 .hero__headline {
-  color: #fff;
-  // Under the card on a narrow screen, where the card is what matters.
-  order: -1;
-
-  @media (min-width: t.$bp-lg) {
-    order: 0;
-    justify-self: end;
-    max-width: 32rem;
-    text-align: right;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  max-width: 46rem;
 }
 
+// Large, very bold, tight: the refresh's display heading, white then grey as on a dark card.
 .hero__title {
   margin: 0;
-  font-size: 2rem;
+  color: var(--c-ink);
+  font-size: var(--t-display);
   font-weight: var(--fw-heavy);
-  line-height: var(--lh-tight);
-  letter-spacing: -0.01em;
-  text-shadow: 0 1px 12px rgb(0 0 0 / 30%);
+  letter-spacing: var(--ls-display);
+  line-height: 1.02;
+}
 
-  @media (min-width: t.$bp-lg) {
-    font-size: 2.75rem;
-  }
+.hero__soft {
+  color: var(--c-ink-faint);
 }
 
 .hero__lede {
-  margin: var(--s-3) 0 0;
+  max-width: 38rem;
+  margin: 0;
+  color: var(--c-ink-soft);
   font-size: var(--t-md);
   line-height: var(--lh-body);
-  color: rgb(255 255 255 / 90%);
 }

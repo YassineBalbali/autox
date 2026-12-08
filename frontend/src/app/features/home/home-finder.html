@@ -1,13 +1,30 @@
 <form class="finder" (submit)="submit($event)" aria-label="Rechercher une voiture" i18n-aria-label="@@homeFinderLabel">
   @if (offerTabs()) {
-  <nav class="finder__tabs" aria-label="Acheter, louer ou vendre" i18n-aria-label="@@homeFinderTabs">
-    <button class="finder__tab" type="button" data-offer="SALE" [class.finder__tab--active]="!leasing()"
-      [attr.aria-pressed]="!leasing()" (click)="setOffer(saleOffer)" i18n="@@homeTabBuy">Acheter</button>
-    <button class="finder__tab" type="button" data-offer="LEASING" [class.finder__tab--active]="leasing()"
-      [attr.aria-pressed]="leasing()" (click)="setOffer(leasingOffer)" i18n="@@homeTabLease">Louer</button>
-    <a class="finder__tab" routerLink="/vendre" i18n="@@homeTabSell">Vendre</a>
-  </nav>
+    <!-- Segmented: buying, leasing, or new cars, the three ways into the search. -->
+    <div class="finder__tabs" role="group" aria-label="Acheter, louer ou neuf">
+      <button class="finder__tab" type="button" data-offer="SALE"
+        [class.finder__tab--active]="!leasing() && !brandNew()" [attr.aria-pressed]="!leasing() && !brandNew()"
+        (click)="setOffer(saleOffer)" i18n="@@homeTabBuy">Acheter</button>
+      <button class="finder__tab" type="button" data-offer="LEASING"
+        [class.finder__tab--active]="leasing()" [attr.aria-pressed]="leasing()"
+        (click)="setOffer(leasingOffer)" i18n="@@homeTabLease">Louer</button>
+      <button class="finder__tab" type="button" data-offer="NEW"
+        [class.finder__tab--active]="brandNew()" [attr.aria-pressed]="brandNew()"
+        (click)="setNew()">Neuf</button>
+    </div>
   }
+
+  <!-- The kinds of car, by shape: one chosen at a time, chosen again to clear. -->
+  <div class="finder__bodies" role="group" aria-label="Carrosserie">
+    @for (category of categories; track category.id) {
+      <button class="finder__body" type="button" [attr.data-body]="category.body"
+        [class.finder__body--active]="draft().body === category.body"
+        [attr.aria-pressed]="draft().body === category.body" (click)="toggleBody(category.body)">
+        <app-body-silhouette [name]="category.silhouette" [width]="48" />
+        <span>{{ category.label }}</span>
+      </button>
+    }
+  </div>
 
   <div class="finder__fields">
     <label class="finder__field">
@@ -23,12 +40,7 @@
 
     <label class="finder__field">
       <span class="visually-hidden" i18n="@@homeModel">Modèle</span>
-      <select
-        class="finder__control"
-        [value]="draft().model"
-        [disabled]="!draft().make"
-        (change)="setField('model', $event)"
-      >
+      <select class="finder__control" [value]="draft().model" [disabled]="!draft().make" (change)="setField('model', $event)">
         <option value="" i18n="@@homeAnyModel">Modèle</option>
         @for (model of models(); track model.id) {
           <option [value]="model.slug" [selected]="model.slug === draft().model">{{ model.name }}</option>
@@ -43,9 +55,7 @@
         <select class="finder__control" data-field="monthly" [value]="draft().monthlyMax" (change)="setField('monthlyMax', $event)">
           <option value="" i18n="@@homeAnyMonthly">Mensualité max</option>
           @for (monthly of monthlyOptions; track monthly) {
-            <option [value]="monthly" [selected]="'' + monthly === draft().monthlyMax">
-              {{ formatPrice(monthly) }}/mois
-            </option>
+            <option [value]="monthly" [selected]="'' + monthly === draft().monthlyMax">{{ formatPrice(monthly) }}/mois</option>
           }
         </select>
         <app-icon class="finder__adornment" name="chevron-down" [size]="16" />
@@ -53,12 +63,34 @@
     } @else {
       <label class="finder__field">
         <span class="visually-hidden" i18n="@@homePriceMax">Prix maximum</span>
-        <select class="finder__control" [value]="draft().priceMax" (change)="setField('priceMax', $event)">
-          <option value="" i18n="@@homeAnyPrice">Prix max</option>
+        <select class="finder__control" data-field="price" [value]="draft().priceMax" (change)="setField('priceMax', $event)">
+          <option value="" i18n="@@homeAnyPrice">Budget max</option>
           @for (price of priceOptions; track price) {
-            <option [value]="price" [selected]="'' + price === draft().priceMax">
-              {{ formatPrice(price) }}
-            </option>
+            <option [value]="price" [selected]="'' + price === draft().priceMax">{{ formatPrice(price) }}</option>
+          }
+        </select>
+        <app-icon class="finder__adornment" name="chevron-down" [size]="16" />
+      </label>
+    }
+
+    @if (!brandNew()) {
+      <label class="finder__field">
+        <span class="visually-hidden">Kilométrage maximum</span>
+        <select class="finder__control" data-field="mileage" [value]="draft().mileageMax" (change)="setField('mileageMax', $event)">
+          <option value="">Km max</option>
+          @for (km of mileageOptions; track km) {
+            <option [value]="km" [selected]="'' + km === draft().mileageMax">{{ formatKm(km) }}</option>
+          }
+        </select>
+        <app-icon class="finder__adornment" name="chevron-down" [size]="16" />
+      </label>
+
+      <label class="finder__field">
+        <span class="visually-hidden">Année minimum</span>
+        <select class="finder__control" data-field="year" [value]="draft().yearMin" (change)="setField('yearMin', $event)">
+          <option value="">Année min</option>
+          @for (year of yearOptions; track year) {
+            <option [value]="year" [selected]="'' + year === draft().yearMin">{{ year }}</option>
           }
         </select>
         <app-icon class="finder__adornment" name="chevron-down" [size]="16" />
@@ -66,26 +98,21 @@
     }
 
     <label class="finder__field">
-      <span class="visually-hidden" i18n="@@homePostalCode">Code postal ou département</span>
-      <input
-        class="finder__control"
-        type="text"
-        inputmode="numeric"
-        autocomplete="postal-code"
-        maxlength="5"
-        placeholder="Code postal"
-        i18n-placeholder="@@homePostalCodePlaceholder"
-        [value]="draft().postalCode"
-        (input)="setField('postalCode', $event)"
-      />
-      <app-icon class="finder__adornment" name="map-pin" [size]="16" />
+      <span class="visually-hidden">Énergie</span>
+      <select class="finder__control" data-field="fuel" [value]="draft().fuel" (change)="setField('fuel', $event)">
+        <option value="">Énergie</option>
+        @for (fuel of fuelOptions; track fuel.value) {
+          <option [value]="fuel.value" [selected]="fuel.value === draft().fuel">{{ fuel.label }}</option>
+        }
+      </select>
+      <app-icon class="finder__adornment" name="chevron-down" [size]="16" />
     </label>
-  </div>
 
-  <button class="btn btn--primary btn--block finder__submit" type="submit">
-    <app-icon name="search" [size]="18" />
-    <span aria-live="polite">{{ searchLabel() }}</span>
-  </button>
+    <button class="btn btn--primary btn--pill finder__submit" type="submit">
+      <app-icon name="search" [size]="18" />
+      <span aria-live="polite">{{ searchLabel() }}</span>
+    </button>
+  </div>
 
   <a class="finder__more" [routerLink]="searchPath" [queryParams]="queryParams()" i18n="@@homeMoreCriteria">
     Plus de critères

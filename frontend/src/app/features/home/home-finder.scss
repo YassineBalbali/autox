@@ -4,148 +4,189 @@
   display: block;
 }
 
-// ---- the search card --------------------------------------------------------
+// ---- the search panel ---------------------------------------------------------
 
-// Compact: everything the card holds, and nothing under the last line but its padding.
+// The refreshed panel: white, rounded 24px, a soft border, generous padding.
 .finder {
   display: flex;
   flex-direction: column;
-  gap: var(--s-2);
-  padding: var(--s-2) var(--s-4) var(--s-3);
+  gap: var(--s-4);
+  padding: var(--s-4);
   background: var(--c-surface);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-overlay);
+  border: var(--divider);
+  border-radius: var(--r-2xl);
+  box-shadow: var(--shadow-card-hover);
+
+  @media (min-width: t.$bp-md) {
+    padding: var(--s-5);
+  }
 }
 
+// Segmented: three tabs in one grey pill, the chosen one white.
 .finder__tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-bottom: var(--divider);
+  display: inline-grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-self: flex-start;
+  width: min(100%, 24rem);
+  padding: var(--s-1);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-sunk);
 }
 
 .finder__tab {
-  // Two of these are buttons, the third a link: a button centres its text in its height and
-  // a link does not, so on a phone, at 48px, "Vendre" sat higher than the other two. As flex
-  // boxes, all three centre theirs the same way.
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--s-2) 0;
-  text-align: center;
-  // They read as one row.
-  background: none;
+  min-height: 40px;
+  padding: 0 var(--s-3);
   border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--c-ink-soft);
   cursor: pointer;
   font-family: inherit;
-  font-size: var(--t-md);
-  font-weight: var(--fw-semibold);
-  color: var(--c-ink-soft);
-  text-decoration: none;
-  // The underline is a border, so the active tab's bar sits on the tab row's own rule.
-  border-bottom: 3px solid transparent;
-  margin-bottom: -1px;
+  font-size: var(--t-body);
+  font-weight: var(--fw-bold);
 
   &:hover {
     color: var(--c-ink);
-    border-bottom-color: var(--c-line-strong);
   }
 
-  // The padding and the line come to a fraction under the floor; the floor wins.
   @include t.touch {
-    min-height: 48px;
+    min-height: 44px;
   }
 }
 
 .finder__tab--active,
 .finder__tab--active:hover {
-  color: var(--c-accent);
-  border-bottom-color: var(--c-accent);
+  background: var(--c-surface);
+  box-shadow: 0 1px 3px rgb(17 17 17 / 12%);
+  color: var(--c-ink);
 }
 
+// ---- the kinds of car -------------------------------------------------------
+
+// Six tiles, scrolling sideways on a phone rather than wrapping into two rows.
+.finder__bodies {
+  display: grid;
+  grid-auto-columns: minmax(6.25rem, 1fr);
+  grid-auto-flow: column;
+  gap: var(--s-2);
+  overflow-x: auto;
+  // The tiles' focus ring and hover lift are not clipped by the scroller.
+  padding: var(--s-1);
+  margin: calc(-1 * var(--s-1));
+  scrollbar-width: thin;
+}
+
+.finder__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 76px;
+  padding: var(--s-2);
+  border: var(--divider);
+  border-radius: var(--r-xl);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--t-sm);
+  font-weight: var(--fw-bold);
+
+  app-body-silhouette {
+    color: var(--c-ink-soft);
+  }
+
+  &:hover {
+    border-color: var(--c-line-strong);
+  }
+}
+
+.finder__body--active,
+.finder__body--active:hover {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-strong);
+
+  app-body-silhouette {
+    color: var(--c-accent);
+  }
+}
+
+// ---- the fields -------------------------------------------------------------
+
+// Pill selects: two a row on a phone, three on a tablet, all with the button on a desktop.
 .finder__fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s-2);
-  margin-top: var(--s-2);
+
+  @media (min-width: t.$bp-md) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: t.$bp-lg) {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) auto;
+  }
 }
 
 .finder__field {
   position: relative;
-  display: block;
+  min-width: 0;
 }
 
-// One look for the selects and the postal code: a tall, quiet box with its adornment on
-// the right. Taller than --h-control: this is the page's one form, and it is the target.
 .finder__control {
   width: 100%;
-  height: 44px;
-  padding: 0 2.25rem 0 var(--s-3);
-  background: var(--c-surface);
-  border: var(--border);
-  border-radius: var(--r-md);
-  font: inherit;
-  font-size: 1rem;
+  height: var(--h-pill);
+  padding: 0 var(--s-6) 0 var(--s-4);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-sunk);
   color: var(--c-ink);
+  font-family: inherit;
+  font-size: var(--t-body);
+  font-weight: var(--fw-semibold);
   appearance: none;
-  cursor: pointer;
-
-  &::placeholder {
-    color: var(--c-ink-soft);
-  }
+  text-overflow: ellipsis;
 
   &:hover:not(:disabled) {
-    border-color: var(--c-ink-faint);
+    border-color: var(--c-line-strong);
   }
 
   &:focus-visible {
-    border-color: var(--c-accent);
-    outline-offset: 0;
+    outline: 2px solid var(--c-focus);
+    outline-offset: 1px;
   }
 
   &:disabled {
-    background: var(--c-surface-sunk);
     color: var(--c-ink-faint);
     cursor: not-allowed;
   }
 }
 
-input.finder__control {
-  cursor: text;
-}
-
 .finder__adornment {
   position: absolute;
-  right: var(--s-3);
   top: 50%;
-  transform: translateY(-50%);
-  color: var(--c-ink-soft);
+  right: var(--s-3);
+  color: var(--c-ink-faint);
   pointer-events: none;
+  transform: translateY(-50%);
 }
 
+// The search spans the row on a phone and a tablet; beside the selects on a desktop.
 .finder__submit {
-  height: 48px;
-  margin-top: var(--s-1);
-  font-size: var(--t-md);
-  font-weight: var(--fw-bold);
-  border-radius: var(--r-md);
-  // The count changes while the label is on screen; tabular figures keep the button
-  // from jittering as the number does.
-  font-variant-numeric: tabular-nums;
+  grid-column: 1 / -1;
+
+  @media (min-width: t.$bp-lg) {
+    grid-column: auto;
+  }
 }
 
 .finder__more {
   align-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--c-accent-strong);
   font-size: var(--t-sm);
-  font-weight: var(--fw-semibold);
-  color: var(--c-accent);
-
-  @include t.touch {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-
-  &:hover {
-    color: var(--c-accent-strong);
-  }
+  font-weight: var(--fw-bold);
 }

@@ -1,177 +1,169 @@
 @use '../../../styles/tokens' as t;
 
-// The home page. Desktop-first in what it was designed at (1440px), mobile-first in how
-// it is written: the base rules are one column, wider screens add columns.
+// The home page, refreshed: the hero, then sections with generous space between them.
 
 :host {
   display: block;
-  // The hero sits flush under the header; sections below keep the page rhythm.
-  padding-bottom: var(--s-7);
+  padding-bottom: var(--s-6);
 }
 
-// ---- sections ---------------------------------------------------------------
-
 .home-section {
+  display: block;
   margin-top: var(--s-7);
 }
 
-.home-section__head {
+// On a dark card, the eyebrow keeps its blue, lighter, for contrast on near-black.
+.eyebrow--on-dark {
+  color: #8fb3ff;
+}
+
+.home-actions {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s-4);
-  margin-bottom: var(--s-4);
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-5);
 }
 
-// Every section heading starts with a short accent rule: the eye finds where each
-// section begins without the headings having to be any louder.
-.home-section__title {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-tight);
+// ---- La Cote and the trends -------------------------------------------------
 
-  &::before {
-    content: '';
-    flex: none;
-    width: 4px;
-    height: 1.1em;
-    border-radius: var(--r-sm);
-    background: var(--c-accent);
-  }
-}
-
-.home-section__all {
-  font-size: var(--t-sm);
-  font-weight: var(--fw-semibold);
-  color: var(--c-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-
-  @include t.touch {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-
-  &:hover {
-    color: var(--c-accent);
-  }
-}
-
-// ---- tiles ------------------------------------------------------------------
-
-.tiles {
+// Side by side from a wide screen: the dark card wider, the trends beside it.
+.home-duo {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+
+  @media (min-width: t.$bp-lg) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.home-duo--single {
+  @media (min-width: t.$bp-lg) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cote-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: 16rem;
 
   @media (min-width: t.$bp-md) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.tiles--makes {
-  @media (min-width: t.$bp-lg) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-.tiles--five {
-  @media (min-width: t.$bp-lg) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-.tiles--six {
-  @media (min-width: t.$bp-lg) {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-
-// ---- why AutoX --------------------------------------------------------------
-
-.why__points {
-  display: grid;
-  gap: var(--s-4);
-  margin: 0;
-  padding: var(--s-5);
-  list-style: none;
-  background: var(--c-surface);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-lg);
-
-  @media (min-width: t.$bp-md) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s-6);
     padding: var(--s-6);
   }
-}
 
-.why__point {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  // The icon spans both rows; without this it would stretch the title's row.
-  grid-template-rows: auto 1fr;
-  column-gap: var(--s-3);
-  row-gap: var(--s-1);
-  align-items: start;
-}
-
-.why__icon {
-  grid-row: span 2;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--c-navy);
-  color: #fff;
-}
-
-.why__title {
-  margin: 0;
-  font-size: var(--t-md);
-  font-weight: var(--fw-bold);
-}
-
-.why__body {
-  margin: 0;
-  font-size: var(--t-body);
-  line-height: var(--lh-body);
-  color: var(--c-ink-soft);
-}
-
-// Tendances du marché, when the server has it on: one card leading to the page.
-.market-card {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  min-height: 56px;
-  padding: var(--s-3);
-  background: var(--c-surface);
-  border: var(--border);
-  border-radius: var(--r-lg);
-  color: var(--c-ink);
-  text-decoration: none;
-
-  &:hover {
-    box-shadow: var(--shadow-raised-hover);
+  .dark-card__title {
+    @media (min-width: t.$bp-md) {
+      font-size: var(--t-3xl);
+    }
   }
 }
 
-.market-card__icon {
+// ---- a light card: the trends, the professionals ------------------------------
+
+.home-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  padding: var(--s-5);
+  background: var(--c-surface);
+  border: var(--divider);
+  border-radius: var(--r-2xl);
+}
+
+.home-card__icon {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--s-1);
+  border-radius: var(--r-pill);
+  background: var(--c-accent-soft);
   color: var(--c-accent);
 }
 
-.market-card__body {
+.home-card__title {
+  margin: 0;
+  font-size: var(--t-xl);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
+  line-height: var(--lh-tight);
+}
+
+.home-card__body {
+  margin: 0;
+  color: var(--c-ink-soft);
+}
+
+// The professionals: icon, words, button in a row from the medium width.
+.home-card--wide {
+  @media (min-width: t.$bp-md) {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s-5);
+  }
+}
+
+.home-card__text {
+  display: flex;
   flex: 1;
-  font-size: var(--t-sm);
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+// ---- selling ------------------------------------------------------------------
+
+.sell-card {
+  display: grid;
+  gap: var(--s-5);
+
+  @media (min-width: t.$bp-md) {
+    padding: var(--s-7) var(--s-6);
+  }
+
+  @media (min-width: t.$bp-lg) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+  }
+}
+
+.sell-card__title {
+  @media (min-width: t.$bp-md) {
+    font-size: var(--t-3xl);
+  }
+}
+
+.sell-card__makes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.make-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--s-4);
+  border: 1px solid #3a3f47;
+  border-radius: var(--r-pill);
+  background: var(--c-dark-raised);
+  color: var(--c-on-dark);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--c-on-dark-soft);
+    color: var(--c-on-dark);
+  }
+
+  @include t.touch {
+    min-height: 44px;
+  }
 }

@@ -3,14 +3,16 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, map, merge, of, skip, startWith, switchMap, take } from 'rxjs';
 
-import { Make, Model, OfferType, ResultCount } from '../../core/api';
+import { BodyType, FuelType, Make, Model, OfferType, ResultCount, VehicleCondition } from '../../core/api';
 import { ReferenceStore } from '../../core/reference/reference.store';
 import { formatIntegerFr } from '../../shared/format/number';
+import { FUEL_LABELS } from '../../shared/listing/labels.fr';
+import { BodySilhouette } from '../../shared/ui/body-silhouette';
 import { Icon } from '../../shared/ui/icon';
 import { SEARCH_PATH } from '../search/legacy-search-redirect';
 import { EMPTY_QUERY, SearchQuery, toQueryParams } from '../search/search-query';
 import { SearchResolver } from '../search/search-resolver';
-import { PRICE_MAX_OPTIONS } from './home-shortcuts';
+import { CATEGORIES, PRICE_MAX_OPTIONS } from './home-shortcuts';
 
 /** The form as typed — strings, because that is what form controls hold. */
 interface Draft {
@@ -20,9 +22,39 @@ interface Draft {
   readonly postalCode: string;
   readonly monthlyMax: string;
   readonly offer: OfferType;
+  /** The « Neuf » tab: a sale of new cars. */
+  readonly brandNew: boolean;
+  readonly body: string;
+  readonly mileageMax: string;
+  readonly yearMin: string;
+  readonly fuel: string;
 }
 
-const EMPTY_DRAFT: Draft = { make: '', model: '', priceMax: '', postalCode: '', monthlyMax: '', offer: OfferType.SALE };
+const EMPTY_DRAFT: Draft = {
+  make: '',
+  model: '',
+  priceMax: '',
+  postalCode: '',
+  monthlyMax: '',
+  offer: OfferType.SALE,
+  brandNew: false,
+  body: '',
+  mileageMax: '',
+  yearMin: '',
+  fuel: '',
+};
+
+const MILEAGE_MAX_OPTIONS = [20_000, 50_000, 100_000, 150_000] as const;
+
+/** The fuels most cars on sale use, in the order a buyer looks for them; the rest are in the filters. */
+const FUELS: readonly FuelType[] = [
+  FuelType.PETROL,
+  FuelType.DIESEL,
+  FuelType.HYBRID_PETROL,
+  FuelType.PLUGIN_HYBRID,
+  FuelType.ELECTRIC,
+  FuelType.LPG,
+];
 
 /** The monthly budgets to choose from when the visitor is looking to lease. */
 const MONTHLY_MAX_OPTIONS = [200, 300, 400, 500, 700] as const;
@@ -41,7 +73,7 @@ const MONTHLY_MAX_OPTIONS = [200, 300, 400, 500, 700] as const;
  */
 @Component({
   selector: 'app-home-finder',
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, BodySilhouette],
   templateUrl: './home-finder.html',
   styleUrl: './home-finder.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,6 +89,17 @@ export class HomeFinder {
   protected readonly saleOffer = OfferType.SALE;
   protected readonly leasingOffer = OfferType.LEASING;
   protected readonly leasing = computed(() => this.draft().offer === OfferType.LEASING);
+  protected readonly brandNew = computed(() => this.draft().brandNew);
+  protected readonly mileageOptions = MILEAGE_MAX_OPTIONS;
+  protected readonly fuelOptions = FUELS.map((fuel) => ({ value: fuel, label: FUEL_LABELS[fuel] }));
+  protected readonly categories = CATEGORIES.map((category) => ({
+    id: category.id,
+    label: category.label,
+    silhouette: category.silhouette,
+    body: category.query.body[0] as BodyType,
+  }));
+  /** The last fifteen years of first registration, newest first. */
+  protected readonly yearOptions = Array.from({ length: 15 }, (_, i) => new Date().getFullYear() - 1 - i);
 
   /** Filters the form does not show and every search it makes carries, such as "neuf". */
   readonly preset = input<Partial<SearchQuery>>({});
@@ -106,6 +149,11 @@ export class HomeFinder {
       priceMax: draft.offer === OfferType.SALE && draft.priceMax ? Number(draft.priceMax) : null,
       monthlyMax: draft.offer === OfferType.LEASING && draft.monthlyMax ? Number(draft.monthlyMax) : null,
       location: draft.postalCode || null,
+      ...(draft.brandNew ? { condition: [VehicleCondition.NEW] } : {}),
+      ...(draft.body ? { body: [draft.body as BodyType] } : {}),
+      ...(draft.fuel ? { fuel: [draft.fuel as FuelType] } : {}),
+      ...(draft.mileageMax && !draft.brandNew ? { mileageMax: Number(draft.mileageMax) } : {}),
+      ...(draft.yearMin && !draft.brandNew ? { yearMin: Number(draft.yearMin) } : {}),
     };
   });
 
@@ -135,11 +183,32 @@ export class HomeFinder {
   });
 
   protected setOffer(offer: OfferType): void {
-    this.draft.update((draft) => ({ ...draft, offer, priceMax: '', monthlyMax: '' }));
+    this.draft.update((draft) => ({ ...draft, offer, brandNew: false, priceMax: '', monthlyMax: '' }));
+  }
+
+  /** The « Neuf » tab: new cars for sale, so no mileage or year to choose. */
+  protected setNew(): void {
+    this.draft.update((draft) => ({
+      ...draft,
+      offer: OfferType.SALE,
+      brandNew: true,
+      monthlyMax: '',
+      mileageMax: '',
+      yearMin: '',
+    }));
+  }
+
+  /** A body tile: chosen, or chosen again to clear it. */
+  protected toggleBody(body: BodyType): void {
+    this.draft.update((draft) => ({ ...draft, body: draft.body === body ? '' : body }));
   }
 
   protected formatPrice(euros: number): string {
     return `${formatIntegerFr(euros)} €`;
+  }
+
+  protected formatKm(km: number): string {
+    return `${formatIntegerFr(km)} km`;
   }
 
   protected setField(field: keyof Draft, event: Event): void {
