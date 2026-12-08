@@ -6,6 +6,10 @@ for the assets copied into the repository.
 
 ## Home page photo
 
+**Not used since the v1.2 refresh, phase 1 (December 2026):** the home page's hero has no photo now.
+The files are kept until the refresh is reviewed, in case a photo comes back; remove them and this
+entry if not.
+
 | | |
 |---|---|
 | Files | `frontend/public/images/hero-road-1920.jpg` (1920 × 800), `hero-road-1280.jpg` (1280 × 855) |
