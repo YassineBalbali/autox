@@ -78,8 +78,8 @@
 
 // ---- description, specification, equipment --------------------------------
 //
-// Each on the same raised surface as the facts above them, headed like the sections of
-// the home page: a short accent rule, then the title, in sentence case.
+// Each on the same surface as the facts above them: white, a soft line, the panel's corner, a
+// heavy title in sentence case.
 
 .section {
   display: flex;
@@ -88,8 +88,7 @@
   padding: var(--s-4);
   background: var(--c-surface);
   border: 1px solid var(--c-line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-raised);
+  border-radius: var(--r-2xl);
 
   @media (min-width: t.$bp-md) {
     padding: var(--s-5);
@@ -101,18 +100,10 @@
   align-items: center;
   gap: var(--s-3);
   margin: 0;
-  font-size: var(--t-lg);
-  font-weight: var(--fw-bold);
+  font-size: var(--t-xl);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
   line-height: var(--lh-tight);
-
-  &::before {
-    content: '';
-    flex: none;
-    width: 4px;
-    height: 1.1em;
-    border-radius: var(--r-sm);
-    background: var(--c-accent);
-  }
 }
 
 // ---- folding, on a phone --------------------------------------------------
@@ -271,7 +262,7 @@
 
 .placeholder {
   background: var(--c-line);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-2xl);
 }
 
 .placeholder--gallery {

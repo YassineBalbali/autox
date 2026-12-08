@@ -64,7 +64,7 @@ export const CRIT_AIR_MAX_OPTIONS: readonly { value: number; label: string }[] =
       align-items: center;
       padding: var(--s-3);
       border: 1px solid var(--c-line);
-      border-radius: var(--r-lg);
+      border-radius: var(--r-2xl);
       background: var(--c-surface);
 
       p {

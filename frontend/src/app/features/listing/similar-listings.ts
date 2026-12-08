@@ -29,7 +29,12 @@ import { ListingRow } from '../../shared/listing/listing-row';
   template: `
     @if (listings().length) {
       <section class="similar" aria-labelledby="titre-similaires">
-        <h2 id="titre-similaires" class="similar__title" i18n="@@similarTitle">Annonces similaires</h2>
+        <div class="section-head similar__head">
+          <div>
+            <p class="eyebrow" i18n="@@similarEyebrow">À comparer</p>
+            <h2 id="titre-similaires" class="section-head__title" i18n="@@similarTitle">Annonces similaires</h2>
+          </div>
+        </div>
         @if (phone()) {
           <!-- A phone: the search's compact row, four or five to a screen, where a card
                is one per screen and nobody scrolls that far. -->

@@ -67,8 +67,7 @@ const MONTH_AND_YEAR = new Intl.DateTimeFormat('fr-FR', { month: '2-digit', year
       padding: var(--s-3);
       background: var(--c-surface);
       border: 1px solid var(--c-line);
-      border-radius: var(--r-lg);
-      box-shadow: var(--shadow-raised);
+      border-radius: var(--r-xl);
       min-width: 0;
     }
 
@@ -111,8 +110,7 @@ const MONTH_AND_YEAR = new Intl.DateTimeFormat('fr-FR', { month: '2-digit', year
         padding: var(--s-3) var(--s-4);
         background: var(--c-surface);
         border: 1px solid var(--c-line);
-        border-radius: var(--r-lg);
-        box-shadow: var(--shadow-raised);
+        border-radius: var(--r-2xl);
       }
 
       .facts__tile {

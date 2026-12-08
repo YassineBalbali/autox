@@ -13,8 +13,8 @@
 .gallery__stage {
   position: relative;
   background: var(--c-surface-sunk);
-  border: var(--border);
-  border-radius: var(--r-md);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-2xl);
   overflow: hidden;
 }
 
@@ -46,8 +46,8 @@
 
 .gallery__empty {
   background: var(--c-surface-sunk);
-  border: var(--border);
-  border-radius: var(--r-md);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-2xl);
   color: var(--c-ink-faint);
   font-size: var(--t-sm);
 }
@@ -61,9 +61,10 @@
   align-items: center;
   justify-content: center;
   width: 2.5rem;
-  height: 3.5rem;
+  height: 2.5rem;
   padding: 0 0 0.2rem;
-  border: var(--border);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
   background: var(--c-surface);
   color: var(--c-ink);
   font-size: 1.75rem;
@@ -72,6 +73,7 @@
   // After the width above, which it overrides on a touch screen.
   @include t.touch {
     width: 44px;
+    height: 44px;
   }
 
   &:hover {
@@ -80,26 +82,23 @@
   }
 }
 
+// Round discs inside the photo, clear of its edge.
 .gallery__arrow--prev {
-  left: 0;
-  border-left: 0;
-  border-radius: 0 var(--r-md) var(--r-md) 0;
+  left: var(--s-3);
 }
 
 .gallery__arrow--next {
-  right: 0;
-  border-right: 0;
-  border-radius: var(--r-md) 0 0 var(--r-md);
+  right: var(--s-3);
 }
 
 .gallery__count,
 .lightbox__count {
   position: absolute;
-  right: var(--s-2);
-  bottom: var(--s-2);
-  padding: 0 var(--s-2);
+  right: var(--s-3);
+  bottom: var(--s-3);
+  padding: var(--s-0) var(--s-2);
   background: var(--c-navy);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-pill);
   color: var(--c-accent-ink);
   font-size: var(--t-xs);
   font-weight: var(--fw-semibold);
@@ -123,8 +122,8 @@
   width: 6rem;
   aspect-ratio: 4 / 3;
   padding: 0;
-  border: var(--border);
-  border-radius: var(--r-sm);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
   background: var(--c-surface-sunk);
   overflow: hidden;
 
@@ -175,10 +174,10 @@
   position: absolute;
   top: calc(var(--s-3) + env(safe-area-inset-top, 0px));
   right: calc(var(--s-3) + env(safe-area-inset-right, 0px));
-  height: var(--h-control);
-  padding: 0 var(--s-3);
+  height: 44px;
+  padding: 0 var(--s-4);
   border: var(--border);
-  border-radius: var(--r-md);
+  border-radius: var(--r-pill);
   background: var(--c-surface);
   color: var(--c-ink);
   font-size: var(--t-sm);
@@ -187,12 +186,10 @@
 
 .lightbox__arrow--prev {
   left: calc(var(--s-3) + env(safe-area-inset-left, 0px));
-  border-radius: var(--r-md);
 }
 
 .lightbox__arrow--next {
   right: calc(var(--s-3) + env(safe-area-inset-right, 0px));
-  border-radius: var(--r-md);
 }
 
 .lightbox__count {

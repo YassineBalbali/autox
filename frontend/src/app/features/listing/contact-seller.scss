@@ -46,7 +46,7 @@
 .contact__safety {
   margin: 0;
   padding: var(--s-2) var(--s-3);
-  border-left: 3px solid var(--c-warn);
+  border-radius: var(--r-md);
   background: var(--c-warn-soft);
   color: var(--c-ink-soft);
 }
@@ -65,6 +65,6 @@
 .contact__demo {
   margin: 0;
   padding: var(--s-2) var(--s-3);
-  border-left: 3px solid var(--c-line-strong);
+  border-radius: var(--r-md);
   background: var(--c-surface-sunk);
 }
