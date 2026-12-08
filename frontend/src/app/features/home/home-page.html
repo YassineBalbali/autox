@@ -34,13 +34,7 @@
   </section>
 
   @if (market.available()) {
-    <section class="home-card" aria-labelledby="market-title" data-home-market>
-      <span class="home-card__icon"><app-icon name="chart-column" [size]="22" /></span>
-      <p class="eyebrow">Tendances du marché</p>
-      <h2 id="market-title" class="home-card__title">{{ marketWords.homeTitle }}</h2>
-      <p class="home-card__body">{{ marketWords.homeBody }}</p>
-      <a class="section-head__more" [routerLink]="marketPath">Voir les tendances <app-icon name="arrow-right" [size]="16" /></a>
-    </section>
+    <app-home-market-card class="home-card" role="region" aria-labelledby="market-title" data-home-market />
   }
 </div>
 

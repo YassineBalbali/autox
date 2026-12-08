@@ -9,8 +9,9 @@ import { Icon } from '../../shared/ui/icon';
 import { SEARCH_PATH } from '../search/legacy-search-redirect';
 import { RecentSearches } from '../search/recent-searches';
 import { HomeHero } from './home-hero';
-import { MARKET_PATH, MARKET_WORDS, MarketAvailability } from '../market/market';
+import { MarketAvailability } from '../market/market';
 import { HomeSmartSearch } from './home-smart-search';
+import { HomeMarketCard } from './home-market-card';
 import { LatestListings } from './latest-listings';
 import { RecentSearchCards } from './recent-search-cards';
 
@@ -27,7 +28,7 @@ const POPULAR_LIMIT = 10;
  */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, Icon, HomeHero, HomeSmartSearch, RecentSearchCards, LatestListings],
+  imports: [RouterLink, Icon, HomeHero, HomeSmartSearch, RecentSearchCards, LatestListings, HomeMarketCard],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,8 +37,6 @@ export class HomePage {
   private readonly reference = inject(ReferenceStore);
   protected readonly recent = inject(RecentSearches);
   protected readonly market = inject(MarketAvailability);
-  protected readonly marketWords = MARKET_WORDS;
-  protected readonly marketPath = MARKET_PATH;
 
   protected readonly searchPath = SEARCH_PATH;
 

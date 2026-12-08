@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { RouterLink } from '@angular/router';
 
 import { PublicListingSummary } from '../../core/api';
-import { formatDateFr } from '../format/date';
+import { relativeDateFr } from '../format/date';
 import { DamageNotice } from './damage-notice';
 import { LeasingPrice } from './leasing-price';
 import { Icon } from '../ui/icon';
@@ -70,7 +70,8 @@ export class ListingRow {
 
   protected readonly place = computed(() => placeOf(this.listing()));
 
-  protected readonly published = computed(() => formatDateFr(this.listing().publishedAt));
+  /** As the card says it: « hier », « il y a 3 jours », then the date (« le 11 octobre 2026 »). */
+  protected readonly published = computed(() => relativeDateFr(this.listing().publishedAt));
 
   protected readonly link = computed(() => listingLink(this.listing().id));
 }

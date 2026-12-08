@@ -96,11 +96,17 @@ const LATEST = 8;
       grid-auto-flow: column;
       gap: var(--s-4);
       margin: 0;
-      padding: var(--s-1) 0 var(--s-3);
+      padding: var(--s-1) 0 var(--s-2);
       overflow-x: auto;
       list-style: none;
       scroll-snap-type: x mandatory;
-      scrollbar-width: thin;
+      // No scrollbar: the arrows, a swipe, and the keyboard (a card's link scrolls into view when
+      // it takes the focus) move the row.
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
 
       @media (min-width: t.$bp-md) {
         grid-auto-columns: calc((100% - var(--s-4)) / 2);
