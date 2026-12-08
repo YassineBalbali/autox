@@ -1,35 +1,35 @@
-<section class="panel" role="region" aria-labelledby="assistant-title">
-  <header class="panel__head">
-    <div class="panel__name">
-      <h2 id="assistant-title" class="panel__title">
+<section class="chat" role="region" aria-labelledby="assistant-title">
+  <header class="chat__head">
+    <div class="chat__name">
+      <h2 id="assistant-title" class="chat__title">
         <app-icon name="message-circle" [size]="18" />
         {{ words.name }}
       </h2>
-      <p class="panel__subtitle">{{ words.subtitle }}</p>
+      <p class="chat__subtitle">{{ words.subtitle }}</p>
     </div>
     <button
-      class="btn btn--quiet btn--sm panel__new"
+      class="btn btn--quiet btn--sm chat__new"
       type="button"
       [disabled]="!assistant.entries().length"
       (click)="newConversation()"
     >
       {{ words.newConversation }}
     </button>
-    <button class="panel__close" type="button" [attr.aria-label]="words.close" (click)="closed.emit()">
+    <button class="chat__close" type="button" [attr.aria-label]="words.close" (click)="closed.emit()">
       <app-icon name="x" [size]="20" />
     </button>
   </header>
 
-  <div #thread class="panel__thread">
+  <div #thread class="chat__thread">
     @if (assistant.busy()) {
-      <p class="panel__busy" role="status">
+      <p class="chat__busy" role="status">
         {{ words.busyToday }}
         <a [routerLink]="searchPath">{{ words.classicSearch }}</a>
       </p>
     }
 
     @if (!assistant.entries().length) {
-      <p class="panel__notice" data-notice>
+      <p class="chat__notice" data-notice>
         @for (segment of notice; track $index) {
           @if (segment.route; as route) {
             <a [routerLink]="route.path" [fragment]="route.fragment">{{ segment.text }}</a>
@@ -40,7 +40,7 @@
       </p>
     }
 
-    <ol class="panel__entries">
+    <ol class="chat__entries">
       @for (entry of assistant.entries(); track entry.id) {
         @switch (entry.kind) {
           @case ('user') {
@@ -70,21 +70,21 @@
     </ol>
 
     @if (assistant.pending()) {
-      <p class="panel__thinking" data-thinking>
-        <span class="panel__dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      <p class="chat__thinking" data-thinking>
+        <span class="chat__dots" aria-hidden="true"><span></span><span></span><span></span></span>
         {{ words.thinking }}
       </p>
     }
 
     @if (assistant.retrying()) {
-      <p class="panel__retry" data-retrying>
+      <p class="chat__retry" data-retrying>
         <span>{{ retryLine() }}</span>
         <button class="btn btn--quiet btn--sm" type="button" (click)="cancelRetry()">{{ words.cancelRetry }}</button>
       </p>
     }
 
     @if (assistant.over()) {
-      <button class="btn btn--primary btn--sm panel__again" type="button" (click)="newConversation()">
+      <button class="btn btn--primary btn--sm chat__again" type="button" (click)="newConversation()">
         {{ words.newConversation }}
       </button>
     }
@@ -93,13 +93,13 @@
   <div class="visually-hidden" aria-live="polite" aria-atomic="true" data-live>{{ announcement() }}</div>
 
   @if (about(); as about) {
-    <div class="panel__context" data-context>
-      <p class="panel__about">
+    <div class="chat__context" data-context>
+      <p class="chat__about">
         <app-icon name="car-front" [size]="16" />
         <span>{{ about }}</span>
       </p>
       @if (suggesting()) {
-        <div class="panel__suggestions" role="group" [attr.aria-label]="words.suggestions">
+        <div class="chat__suggestions" role="group" [attr.aria-label]="words.suggestions">
           @for (suggestion of suggestions; track suggestion) {
             <button class="btn btn--quiet btn--sm" type="button" (click)="send(suggestion)">{{ suggestion }}</button>
           }
@@ -108,7 +108,7 @@
     </div>
   }
 
-  <form class="panel__composer" (submit)="submit($event)">
+  <form class="chat__composer" (submit)="submit($event)">
     <label class="visually-hidden" for="assistant-message">{{ words.composerLabel }}</label>
     <div class="composer">
       <input

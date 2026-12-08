@@ -16,36 +16,54 @@ import { Router } from '@angular/router';
   selector: 'app-not-found',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="panel missing">
+    <div class="dark-card missing">
       <p class="missing__code" aria-hidden="true">404</p>
       <h1 class="missing__title">{{ heading() }}</h1>
-      <p class="lede">{{ message() }}</p>
-      <div class="form-actions">
-        <a class="btn btn--primary" [href]="linkUrl()" (click)="follow($event)">{{ linkLabel() }}</a>
+      <p class="missing__message">{{ message() }}</p>
+      <div class="form-actions missing__actions">
+        <a class="btn btn--light" [href]="linkUrl()" (click)="follow($event)">{{ linkLabel() }}</a>
       </div>
     </div>
   `,
   styles: `
+    // A dark card, centred: the site's call-to-action surface, since the one thing to do here
+    // is to go on to what is there.
     .missing {
       display: flex;
       flex-direction: column;
-      gap: var(--s-2);
-      max-width: var(--w-prose);
-      margin-inline: auto;
-      padding-block: var(--s-6);
+      align-items: center;
+      gap: var(--s-3);
+      max-width: 44rem;
+      margin: var(--s-5) auto;
+      padding: var(--s-7) var(--s-5);
+      text-align: center;
     }
 
-    // The number, quietly: it tells someone who knows what a 404 is that this is one,
-    // without being the first thing everyone else reads.
+    // The number, large and in the grey second tone: it tells someone who knows what a 404 is
+    // that this is one, without being the headline.
     .missing__code {
-      color: var(--c-ink-faint);
-      font-size: var(--t-sm);
-      font-weight: var(--fw-bold);
-      letter-spacing: 0.08em;
+      margin: 0;
+      color: var(--c-on-dark-soft);
+      font-size: var(--t-display);
+      font-weight: var(--fw-heavy);
+      letter-spacing: var(--ls-display);
+      line-height: 1;
     }
 
     .missing__title {
-      font-size: var(--t-xl);
+      font-size: var(--t-2xl);
+      font-weight: var(--fw-heavy);
+      letter-spacing: var(--ls-display);
+    }
+
+    .missing__message {
+      color: var(--c-on-dark-soft);
+      font-size: var(--t-md);
+    }
+
+    .missing__actions {
+      justify-content: center;
+      padding-top: var(--s-2);
     }
   `,
 })

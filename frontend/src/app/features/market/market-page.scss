@@ -1,18 +1,28 @@
 @use '../../../styles/tokens' as t;
 
 .market__head {
-  margin-bottom: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-bottom: var(--s-6);
 }
 
 .market__h1 {
   margin: 0;
-  font-size: var(--t-xl);
+  font-size: var(--t-2xl);
   font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
+  line-height: var(--lh-tight);
+
+  @media (min-width: t.$bp-md) {
+    font-size: var(--t-3xl);
+  }
 }
 
 .market__lead {
-  margin: var(--s-1) 0 0;
+  margin: 0;
   color: var(--c-ink-soft);
+  font-size: var(--t-md);
 }
 
 .market__notice,
@@ -38,8 +48,9 @@
 
 .market__title {
   margin: 0;
-  font-size: var(--t-lg);
-  font-weight: var(--fw-bold);
+  font-size: var(--t-xl);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
 }
 
 .market__pickers {
@@ -76,17 +87,22 @@
   gap: var(--s-2);
   align-content: start;
   margin: 0;
-  padding: var(--s-3);
+  padding: var(--s-4);
   background: var(--c-surface);
-  border: var(--border);
-  border-radius: var(--r-lg);
+  border: var(--divider);
+  border-radius: var(--r-2xl);
   min-width: 0;
+
+  @media (min-width: t.$bp-md) {
+    padding: var(--s-5);
+  }
 }
 
 .market__figure-title {
   margin: 0;
-  font-size: var(--t-md);
-  font-weight: var(--fw-bold);
+  font-size: var(--t-lg);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-display);
 }
 
 .market__hint,

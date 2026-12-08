@@ -42,6 +42,7 @@ export class ContactAddress {
   template: `
     <article class="info">
       <header class="info__header">
+        <p class="eyebrow">{{ legal() ? 'Informations légales' : 'AutoX' }}</p>
         <h1 class="page-title">{{ heading() }}</h1>
         @if (lede()) {
           <p class="info__lede">{{ lede() }}</p>
@@ -75,7 +76,7 @@ export class ContactAddress {
       display: flex;
       flex-direction: column;
       gap: var(--s-4);
-      max-width: 46rem;
+      max-width: 50rem;
       padding-block: var(--s-4) var(--s-5);
     }
 
@@ -91,14 +92,30 @@ export class ContactAddress {
       line-height: var(--lh-snug);
     }
 
+    // The text on a white card, the page's title and introduction above it on the grey.
     .info__body {
       display: flex;
       flex-direction: column;
       gap: var(--s-3);
+      padding: var(--s-4);
+      border: var(--divider);
+      border-radius: var(--r-2xl);
+      background: var(--c-surface);
       line-height: var(--lh-body, 1.55);
+
+      @media (min-width: t.$bp-md) {
+        padding: var(--s-6);
+      }
 
       h2 {
         margin-top: var(--s-3);
+        font-size: var(--t-lg);
+        font-weight: var(--fw-heavy);
+        letter-spacing: var(--ls-display);
+
+        &:first-child {
+          margin-top: 0;
+        }
       }
 
       h3 {
@@ -143,7 +160,7 @@ export class ContactAddress {
     .info__table {
       overflow-x: auto;
       border: var(--divider);
-      border-radius: var(--r-sm);
+      border-radius: var(--r-md);
 
       table {
         width: 100%;
@@ -173,10 +190,9 @@ export class ContactAddress {
     // What is not yet true, said where it applies: a gap, not small print.
     .info__gap {
       max-width: var(--w-prose);
-      padding: var(--s-2) var(--s-3);
+      padding: var(--s-3) var(--s-4);
       background: var(--c-warn-soft);
-      border-left: 3px solid var(--c-warn);
-      border-radius: var(--r-sm);
+      border-radius: var(--r-md);
     }
 
     .info__placeholder {

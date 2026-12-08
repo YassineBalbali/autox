@@ -157,7 +157,7 @@ describe('Assistant AutoX on the site', () => {
     const region = root.querySelector('[role="region"]')!;
     expect(region.getAttribute('aria-labelledby')).toBe('assistant-title');
     expect(text('#assistant-title')).toBe('Assistant AutoX');
-    expect(text('.panel__subtitle')).toBe('Assistant automatique (IA)');
+    expect(text('.chat__subtitle')).toBe('Assistant automatique (IA)');
     expect(text('[data-notice]')).toContain('assistant automatique fondé sur l’intelligence artificielle');
     expect(text('[data-notice]')).toContain('N’écrivez pas de données personnelles');
     expect(root.querySelector('[data-notice] a')?.getAttribute('href')).toBe('/confidentialite#assistant');
@@ -168,10 +168,10 @@ describe('Assistant AutoX on the site', () => {
   it('sends the listing page as context, shows the answer, and sends back the state the server returned', async () => {
     await visit('/annonces/01a1');
     await openPanel();
-    const suggestions = [...root.querySelectorAll('.panel__suggestions button')].map((b) => b.textContent?.trim());
+    const suggestions = [...root.querySelectorAll('.chat__suggestions button')].map((b) => b.textContent?.trim());
     expect(suggestions).toEqual(['Expliquer ce prix', 'Simuler un financement', 'Annonces similaires']);
 
-    (root.querySelector('.panel__suggestions button') as HTMLButtonElement).click();
+    (root.querySelector('.chat__suggestions button') as HTMLButtonElement).click();
     await settle();
     const first = pending(TURNS)[0];
     expect(first.request.method).toBe('POST');
@@ -195,24 +195,24 @@ describe('Assistant AutoX on the site', () => {
     await visit('/annonces/01a1');
     await openPanel();
 
-    expect(text('.panel__about')).toBe('À propos de : Peugeot 208');
+    expect(text('.chat__about')).toBe('À propos de : Peugeot 208');
     // Above the composer, outside the thread.
-    expect(root.querySelector('.panel__thread [data-context]')).toBeNull();
-    expect(root.querySelector('[data-context] + .panel__composer')).not.toBeNull();
-    expect([...root.querySelectorAll('[data-context] .panel__suggestions button')].map((b) => b.textContent?.trim()))
+    expect(root.querySelector('.chat__thread [data-context]')).toBeNull();
+    expect(root.querySelector('[data-context] + .chat__composer')).not.toBeNull();
+    expect([...root.querySelectorAll('[data-context] .chat__suggestions button')].map((b) => b.textContent?.trim()))
       .toEqual(['Expliquer ce prix', 'Simuler un financement', 'Annonces similaires']);
 
     // Used once sent; the listing stays the context.
     await answer(await write('Combien par mois ?'), [BLOCKS.FINANCING]);
-    expect(root.querySelector('.panel__suggestions')).toBeNull();
-    expect(text('.panel__about')).toBe('À propos de : Peugeot 208');
+    expect(root.querySelector('.chat__suggestions')).toBeNull();
+    expect(text('.chat__about')).toBe('À propos de : Peugeot 208');
   });
 
   it('opened on another listing with a conversation under way: the history kept, the new listing in context, its suggestions offered', async () => {
     await visit('/annonces/01a1');
     await openPanel();
     await answer(await write('Expliquer ce prix'), [BLOCKS.LISTING_FACTS]);
-    (root.querySelector('.panel__close') as HTMLButtonElement).click();
+    (root.querySelector('.chat__close') as HTMLButtonElement).click();
     await settle();
 
     await TestBed.inject(Router).navigateByUrl('/annonces/01a2');
@@ -221,8 +221,8 @@ describe('Assistant AutoX on the site', () => {
 
     expect(text('.entry--user')).toContain('Expliquer ce prix');
     expect(text('.entry--answer')).toContain('Peugeot 208');
-    expect(text('.panel__about')).toBe('À propos de : Renault Clio');
-    const suggestion = root.querySelector<HTMLButtonElement>('[data-context] .panel__suggestions button')!;
+    expect(text('.chat__about')).toBe('À propos de : Renault Clio');
+    const suggestion = root.querySelector<HTMLButtonElement>('[data-context] .chat__suggestions button')!;
     expect(suggestion.textContent?.trim()).toBe('Expliquer ce prix');
 
     suggestion.click();
@@ -239,19 +239,19 @@ describe('Assistant AutoX on the site', () => {
     names = {};
     await visit('/annonces/01a1');
     await openPanel();
-    expect(text('.panel__about')).toBe('À propos de cette annonce');
+    expect(text('.chat__about')).toBe('À propos de cette annonce');
 
     await visit('/recherche');
     await openPanel();
     expect(root.querySelector('[data-context]')).toBeNull();
-    expect(root.querySelector('.panel__suggestions')).toBeNull();
+    expect(root.querySelector('.chat__suggestions')).toBeNull();
   });
 
   it('forgets the conversation on « Nouvelle conversation »: the next turn has no state', async () => {
     await visit('/recherche');
     await openPanel();
     await answer(await write('Une 208'), [BLOCKS.LISTINGS]);
-    (root.querySelector('.panel__new') as HTMLButtonElement).click();
+    (root.querySelector('.chat__new') as HTMLButtonElement).click();
     await settle();
 
     expect(root.querySelectorAll('.entry').length).toBe(0);
@@ -279,8 +279,8 @@ describe('Assistant AutoX on the site', () => {
     await settle();
 
     expect(text('.entry__error')).toContain('L’assistant a atteint sa limite pour aujourd’hui');
-    expect(text('.panel__busy')).toContain('L’assistant est très demandé aujourd’hui.');
-    expect([...root.querySelectorAll('.panel__thread a')].map((a) => a.getAttribute('href'))).toEqual(['/recherche']);
+    expect(text('.chat__busy')).toContain('L’assistant est très demandé aujourd’hui.');
+    expect([...root.querySelectorAll('.chat__thread a')].map((a) => a.getAttribute('href'))).toEqual(['/recherche']);
     expect(composer()!.disabled).toBe(true);
   });
 
@@ -356,7 +356,7 @@ describe('Assistant AutoX on the site', () => {
     expect(text('#assistant-busy')).toBe('L’assistant est très demandé aujourd’hui.');
     await openPanel();
     expect(composer()!.disabled).toBe(true);
-    expect(root.querySelector('.panel__busy a')?.getAttribute('href')).toBe('/recherche');
+    expect(root.querySelector('.chat__busy a')?.getAttribute('href')).toBe('/recherche');
   });
 
   it('closes on Escape and gives the focus back to the button', async () => {
@@ -376,7 +376,7 @@ describe('Assistant AutoX on the site', () => {
 
     expect(text('.entry--answer')).toContain('Cette conversation est terminée');
     expect(composer()!.disabled).toBe(true);
-    expect(root.querySelector('.panel__again')).not.toBeNull();
+    expect(root.querySelector('.chat__again')).not.toBeNull();
   });
 
   it('puts a quick reply through as the next message', async () => {
