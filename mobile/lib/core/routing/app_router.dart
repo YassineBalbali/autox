@@ -12,6 +12,9 @@ import '../../features/account/forgot_password_screen.dart';
 import '../../features/account/login_screen.dart';
 import '../../features/account/register_screen.dart';
 import '../../features/assistant/assistant_screen.dart';
+import '../../features/compare/compare_bar.dart';
+import '../../features/compare/compare_screen.dart';
+import '../../features/compare/comparison.dart';
 import '../../features/dealers/dealer_directory_screen.dart';
 import '../../features/dealers/dealer_screen.dart';
 import '../../features/favourites/favourites_screen.dart';
@@ -101,6 +104,8 @@ GoRouter buildRouter({String initialLocation = AppRoutes.search, AuthState Funct
             priceEuros: int.tryParse(state.uri.queryParameters['prix'] ?? ''),
           ),
         ),
+        // The comparison, over the bar like a listing: from the bar above the tabs, or a listing.
+        GoRoute(path: comparisonLocation, builder: (_, _) => const CompareScreen()),
         GoRoute(
           path: '/professionnels',
           builder: (_, _) => const DealerDirectoryScreen(),
@@ -238,29 +243,36 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   Widget _bar(BuildContext context, int unread) => Scaffold(
     body: shell,
-    bottomNavigationBar: FloatingTabBar(
-      child: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: _select,
-        destinations: [
-          for (final tab in _tabs)
-            NavigationDestination(
-              icon: tab.path == AppRoutes.messages && unread > 0
-                  ? Semantics(
-                      // "Messages, 2 conversations non lues": the badge's number alone says nothing.
-                      label: unread == 1 ? '1 conversation non lue' : '$unread conversations non lues',
-                      child: Badge(
-                        label: Text('$unread'),
-                        backgroundColor: AppColors.accent,
-                        textColor: AppColors.accentInk,
-                        child: Icon(tab.icon),
-                      ),
-                    )
-                  : Icon(tab.icon),
-              label: tab.label,
-            ),
-        ],
-      ),
+    bottomNavigationBar: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // « Comparer (n) », once a listing is in the comparison.
+        const CompareBar(),
+        FloatingTabBar(
+          child: NavigationBar(
+            selectedIndex: shell.currentIndex,
+            onDestinationSelected: _select,
+            destinations: [
+              for (final tab in _tabs)
+                NavigationDestination(
+                  icon: tab.path == AppRoutes.messages && unread > 0
+                      ? Semantics(
+                          // "Messages, 2 conversations non lues": the badge's number alone says nothing.
+                          label: unread == 1 ? '1 conversation non lue' : '$unread conversations non lues',
+                          child: Badge(
+                            label: Text('$unread'),
+                            backgroundColor: AppColors.accent,
+                            textColor: AppColors.accentInk,
+                            child: Icon(tab.icon),
+                          ),
+                        )
+                      : Icon(tab.icon),
+                  label: tab.label,
+                ),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }

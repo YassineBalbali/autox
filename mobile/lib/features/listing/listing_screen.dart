@@ -13,6 +13,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/states.dart';
 import '../../core/widgets/surfaces.dart';
 import '../assistant/assistant_entries.dart';
+import '../compare/compare_button.dart';
 import '../favourites/favourite_button.dart';
 import '../favourites/favourites.dart';
 import '../market/market_screen.dart';
@@ -158,6 +159,7 @@ class _PageState extends ConsumerState<_Page> {
                     onPressed: () => _share(listing),
                     icon: const Icon(LucideIcons.share2, size: AppSizes.icon),
                   ),
+                  CompareAction(listing: summaryOfDetail(listing)),
                   FavouriteButton(listing: summaryOfDetail(listing)),
                 ],
                 const SizedBox(width: AppSpace.s2),

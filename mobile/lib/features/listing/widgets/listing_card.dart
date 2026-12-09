@@ -9,6 +9,7 @@ import '../../../core/format/numbers.dart';
 import '../../../core/labels/labels.g.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/surfaces.dart';
+import '../../compare/compare_button.dart';
 import '../../favourites/favourite_button.dart';
 import '../listing_locations.dart';
 import 'listing_tags.dart';
@@ -38,6 +39,14 @@ class ListingCard extends StatelessWidget {
           top: _heartInset,
           right: _heartInset,
           child: FavouriteButton(listing: listing),
+        ),
+      // « Comparer », on the photo's top left: the bottom has the photo count, and a demo photo's
+      // caption.
+      if (listing.id != null)
+        Positioned(
+          top: _heartInset,
+          left: AppSpace.s3 + AppSpace.s2,
+          child: CompareChip(listing: listing),
         ),
     ],
   );

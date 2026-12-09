@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:autox/core/auth/token_store.dart';
+import 'package:autox/features/compare/comparison.dart';
 import 'package:autox/features/favourites/favourites.dart';
 import 'package:autox_api/autox_api.dart' show PublicListingSummary;
 import 'package:flutter_test/flutter_test.dart';
@@ -102,6 +103,33 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Annonce retirée'), findsOneWidget);
 
+      await _scrollThrough(tester, find.byType(Scrollable).first);
+    });
+
+    testWidgets('the comparison: three columns, one gone offline, swiped across', (tester) async {
+      _smallPhoneLargeText(tester);
+      String entry(String id) => jsonEncode(
+        Compared(
+          id: id,
+          listing: PublicListingSummary.fromJson(listingJson(id: id)),
+        ).toJson(),
+      );
+      await pumpApp(
+        tester,
+        FakeHttp({
+          '/api/v1/listings/l1': FakeResponse.json(200, detailJson()),
+          '/api/v1/listings/l2': FakeResponse.json(200, detailJson(id: 'l2', priceAmount: 1990000)),
+          '/api/v1/listings/sold': const FakeResponse.json(404, {'status': 404, 'code': 'NOT_FOUND'}),
+        }),
+        location: comparisonLocation,
+        stored: {comparisonKey: '[${entry('l1')},${entry('l2')},${entry('sold')}]'},
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.drag(find.byType(SingleChildScrollView).last, const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       await _scrollThrough(tester, find.byType(Scrollable).first);
     });
 
