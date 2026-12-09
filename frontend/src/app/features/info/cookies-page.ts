@@ -39,8 +39,13 @@ import { InfoPage } from './info-page';
             </tr>
             <tr data-key="autox.favourites">
               <td><code>autox.favourites</code></td>
-              <td>Les annonces que vous avez mises en favori.</td>
-              <td>Les retrouver. Les favoris ne sont gardés que dans ce navigateur.</td>
+              <td>Les annonces que vous avez mises en favori, telles qu’elles étaient ce jour-là (dont leur prix).</td>
+              <td>Les retrouver dans « Mes favoris », et signaler un prix en baisse. Gardés dans ce navigateur seulement.</td>
+            </tr>
+            <tr data-key="autox.compare">
+              <td><code>autox.compare</code></td>
+              <td>Les annonces que vous comparez, quatre au plus.</td>
+              <td>Les retrouver dans « Comparer ». Gardées dans ce navigateur seulement.</td>
             </tr>
             <tr data-key="autox.search.recent">
               <td><code>autox.search.recent</code></td>
@@ -66,7 +71,7 @@ import { InfoPage } from './info-page';
       </p>
       <p>
         Pour tout effacer, videz les données du site dans les réglages de votre navigateur. Vous serez déconnecté et
-        perdrez vos favoris et vos dernières recherches ; rien d’autre ne change.
+        perdrez vos favoris, votre comparaison et vos dernières recherches ; rien d’autre ne change.
       </p>
 
       <h2>Les photos</h2>

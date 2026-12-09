@@ -150,5 +150,11 @@ describe('ListingThumb', () => {
     it('is not offered for a listing with no id to remember', async () => {
       expect(heart(await render({ ...LISTING, id: undefined }))).toBeNull();
     });
+
+    it('keeps the listing as shown, for « Mes favoris »', async () => {
+      heart(await render()).click();
+
+      expect(TestBed.inject(Favourites).entries()[0].listing).toEqual(LISTING);
+    });
   });
 });

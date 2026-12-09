@@ -89,6 +89,19 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dealers/dealer-page').then((m) => m.DealerPage),
   },
 
+  {
+    // « Mes favoris » and the comparison: listings kept in this browser, so public — a visitor
+    // marks a heart or compares before having an account, and finds them here.
+    path: 'favoris',
+    title: 'Mes favoris · AutoX',
+    loadComponent: () => import('./features/favourites/favourites-page').then((m) => m.FavouritesPage),
+  },
+  {
+    path: 'comparer',
+    title: 'Comparer des annonces · AutoX',
+    loadComponent: () => import('./features/compare/compare-page').then((m) => m.ComparePage),
+  },
+
   // ---- public -------------------------------------------------------------
 
   {

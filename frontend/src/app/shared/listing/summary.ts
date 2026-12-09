@@ -1,4 +1,4 @@
-import { ImageVariantView, PublicListingSummary } from '../../core/api';
+import { ImageVariantView, PublicListingDetail, PublicListingSummary } from '../../core/api';
 import { vehicleName } from './vehicle-name';
 
 /**
@@ -73,4 +73,53 @@ export function departmentOf(
   }
   // 97x and 98x are the overseas departments and collectivities, which use three digits.
   return /^9[78]/.test(postalCode) ? postalCode.slice(0, 3) : postalCode.slice(0, 2);
+}
+
+/**
+ * A listing's page as a search result: how the favourites and the comparison show a listing as
+ * it is now, with the same card the results use. The app's `summaryOfDetail`, line for line.
+ */
+export function summaryOfDetail(listing: PublicListingDetail): PublicListingSummary {
+  const vehicle = listing.vehicle;
+  const location = listing.location;
+  const seller = listing.seller;
+  const images = [...(listing.images ?? [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  const cover = images.map((image) => image.variants ?? {}).find((variants) => variants[RESULT_VARIANT]?.url || variants[FALLBACK_VARIANT]?.url) ?? {};
+  const coverImage: Record<string, ImageVariantView> = {};
+  for (const size of [RESULT_VARIANT, FALLBACK_VARIANT]) {
+    const variant = cover[size];
+    if (variant?.url) {
+      coverImage[size] = { url: variant.url, width: variant.width, height: variant.height };
+    }
+  }
+  return {
+    id: listing.id,
+    title: listing.title,
+    priceAmount: listing.priceAmount,
+    currencyCode: listing.currencyCode,
+    priceNegotiable: listing.priceNegotiable,
+    make: vehicle?.make,
+    model: vehicle?.model,
+    version: vehicle?.version,
+    firstRegistrationYear: vehicle?.firstRegistrationYear,
+    firstRegistrationMonth: vehicle?.firstRegistrationMonth,
+    mileageKm: listing.mileageKm,
+    fuelType: vehicle?.fuelType,
+    gearbox: vehicle?.gearbox,
+    bodyType: vehicle?.bodyType,
+    drivetrain: vehicle?.drivetrain,
+    powerHp: vehicle?.powerHp,
+    condition: listing.condition,
+    countryCode: location?.countryCode,
+    city: location?.city,
+    postalCode: location?.postalCode,
+    seller: seller ? { id: seller.id, displayName: seller.displayName, role: seller.role } : undefined,
+    coverImage,
+    photoCount: images.length,
+    priceIndicator: listing.priceIndicator,
+    publishedAt: listing.publishedAt,
+    damage: listing.damage,
+    leasing: listing.leasing,
+    soldNew: listing.soldNew,
+  };
 }

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { PublicListingSummary } from '../../core/api';
 import { relativeDateFr } from '../format/date';
+import { CompareToggle } from './compare-toggle';
 import { DamageNotice } from './damage-notice';
 import { LeasingPrice } from './leasing-price';
 import { Icon } from '../ui/icon';
@@ -42,7 +43,7 @@ import { headlineOf, listingLink, placeOf } from './summary';
  */
 @Component({
   selector: 'app-listing-row',
-  imports: [DamageNotice, LeasingPrice, Price, PriceBadge, SpecFacts, SpecLine, SellerBadge, ListingThumb, Icon, RouterLink],
+  imports: [DamageNotice, LeasingPrice, Price, PriceBadge, SpecFacts, SpecLine, SellerBadge, ListingThumb, Icon, RouterLink, CompareToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './listing-row.html',
   styleUrl: './listing-row.scss',

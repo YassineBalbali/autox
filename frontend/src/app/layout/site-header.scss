@@ -123,8 +123,14 @@
   }
 }
 
+.header__icon-button--active {
+  border-color: var(--c-accent);
+  color: var(--c-accent-strong);
+}
+
 // The search icon: in the drawer and on the home page below the medium width.
-.header__search {
+.header__search,
+.header__favourites {
   display: none;
 
   @media (min-width: t.$bp-md) {

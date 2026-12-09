@@ -17,6 +17,7 @@ import { filter } from 'rxjs';
 import { UserRole } from '../core/api';
 import { AuthService } from '../core/auth/auth.service';
 import { UnreadMessages } from '../core/messaging/unread-messages';
+import { Comparison } from '../shared/listing/comparison';
 import { OverlayEntry, OverlayHistory } from '../core/ui/overlay-history';
 import { Logo } from '../shared/brand/logo';
 import { Icon } from '../shared/ui/icon';
@@ -102,6 +103,20 @@ import { NavItem } from './primary-nav';
             </a>
           }
         </nav>
+
+        <!-- Kept in this browser, so for everyone, signed in or not. -->
+        <div class="drawer__section">
+          <a class="drawer__link" routerLink="/favoris" routerLinkActive="drawer__link--active" [replaceUrl]="true" (click)="leave()" data-nav="favourites">
+            <app-icon name="heart" [size]="18" />
+            <span>Mes favoris</span>
+          </a>
+          @if (compared() > 0) {
+            <a class="drawer__link" routerLink="/comparer" routerLinkActive="drawer__link--active" [replaceUrl]="true" (click)="leave()" data-nav="compare">
+              <app-icon name="git-compare-arrows" [size]="18" />
+              <span>Comparer ({{ compared() }})</span>
+            </a>
+          }
+        </div>
 
         @if (signedIn()) {
           <section class="drawer__section" aria-labelledby="drawer-account">
@@ -341,6 +356,7 @@ export class NavDrawer {
   );
 
   protected readonly unread = inject(UnreadMessages).count;
+  protected readonly compared = inject(Comparison).count;
   protected readonly unreadLabel = computed(() => {
     const count = this.unread();
     return count === 1 ? ', 1 conversation non lue' : `, ${count} conversations non lues`;

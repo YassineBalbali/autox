@@ -77,6 +77,9 @@
           <span class="listing__name">{{ name }}</span>
         }
       </span>
+      @if (listing().id; as id) {
+        <app-compare-toggle class="listing__compare" [listingId]="id" [name]="listing().title ?? headline().title" [listing]="listing()" />
+      }
     </div>
   </div>
 

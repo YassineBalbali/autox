@@ -1,0 +1,241 @@
+@use '../../../styles/tokens' as t;
+
+.cmp__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+
+  .lede {
+    margin: var(--s-1) 0 0;
+  }
+}
+
+.cmp__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+// The row names' column, and each listing's: two listings fill a phone's width, up to four a
+// desktop's; past that the table scrolls sideways, the row names staying at the left.
+.cmp__scroller {
+  --label: 6.5rem;
+  --colw: calc((100cqw - var(--label)) / 2);
+
+  // The containing block of the visually hidden words in the table, which would otherwise
+  // widen the page from where they sit.
+  position: relative;
+  container-type: inline-size;
+  // A child of the page's stack: without these it grows to the table's width.
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: var(--label);
+  border: var(--divider);
+  border-radius: var(--r-2xl);
+  background: var(--c-surface);
+
+  &:focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 2px;
+  }
+
+  @media (min-width: t.$bp-md) {
+    --label: 11rem;
+    --colw: calc((100cqw - var(--label)) / max(var(--cols), 2));
+  }
+}
+
+.cmp__table {
+  table-layout: fixed;
+  width: calc(var(--label) + var(--colw) * var(--cols));
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.cmp__corner,
+.cmp__label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: var(--label);
+  background: var(--c-surface);
+}
+
+.cmp__col {
+  width: var(--colw);
+  padding: var(--s-3);
+  border-left: var(--divider);
+  scroll-snap-align: start;
+  text-align: left;
+  vertical-align: top;
+  font-weight: var(--fw-regular);
+
+  @media (min-width: t.$bp-md) {
+    padding: var(--s-4);
+  }
+}
+
+.cmp__photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  margin-bottom: var(--s-2);
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--c-surface-sunk);
+  color: var(--c-ink-faint);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.cmp__col--gone .cmp__photo img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.cmp__gone {
+  display: inline-block;
+  margin-bottom: var(--s-1);
+  padding: var(--s-0) var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-sunk);
+  font-size: var(--t-xs);
+  font-weight: var(--fw-bold);
+}
+
+.cmp__title {
+  display: block;
+  font-size: var(--t-md);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-tight);
+
+  @media (min-width: t.$bp-md) {
+    font-size: var(--t-lg);
+  }
+}
+
+.cmp__subtitle {
+  display: block;
+  overflow: hidden;
+  color: var(--c-ink-soft);
+  font-size: var(--t-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmp__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+
+  .btn {
+    gap: var(--s-1);
+  }
+}
+
+.cmp__label,
+.cmp__cell,
+.cmp__same {
+  padding: var(--s-3);
+  border-top: var(--divider);
+  vertical-align: top;
+  font-size: var(--t-sm);
+
+  @media (min-width: t.$bp-md) {
+    padding: var(--s-3) var(--s-4);
+    font-size: var(--t-md);
+  }
+}
+
+.cmp__label {
+  color: var(--c-ink-soft);
+  font-weight: var(--fw-semibold);
+  text-align: left;
+}
+
+// Where the listings disagree, the row name says so with a bar: a glance down the left edge
+// finds the differences.
+.cmp__row--differs .cmp__label {
+  box-shadow: inset 3px 0 0 var(--c-accent);
+  color: var(--c-ink);
+}
+
+.cmp__cell {
+  border-left: var(--divider);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp__cell--gone {
+  color: var(--c-ink-faint);
+}
+
+.cmp__cell--best {
+  background: var(--c-success-soft);
+  font-weight: var(--fw-bold);
+}
+
+.cmp__best {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin-top: var(--s-1);
+  color: var(--c-success);
+  font-size: var(--t-xs);
+  font-weight: var(--fw-bold);
+}
+
+.cmp__same {
+  color: var(--c-ink-soft);
+}
+
+.cmp__note {
+  max-width: 60rem;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-7) var(--s-5);
+  border: var(--divider);
+  border-radius: var(--r-2xl);
+  background: var(--c-surface);
+  text-align: center;
+
+  .btn {
+    gap: var(--s-2);
+  }
+}
+
+.empty__icon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-strong);
+}
+
+.empty__title {
+  margin: 0;
+  font-size: var(--t-xl);
+  font-weight: var(--fw-heavy);
+}
+
+.empty__text {
+  max-width: 32rem;
+  margin: 0;
+  color: var(--c-ink-soft);
+}

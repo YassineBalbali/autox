@@ -151,6 +151,7 @@ describe('NavDrawer', () => {
 
     expect(query('.drawer__account-name')?.textContent).toBe('Garage Bellevue');
     expect(links().slice(3)).toEqual([
+      ['Mes favoris', '/favoris'],
       ['Messages', '/messages'],
       ['Mes annonces', '/mes-annonces'],
       ['Mon compte', '/mon-compte'],
@@ -158,6 +159,16 @@ describe('NavDrawer', () => {
     ]);
     expect(dialog().textContent).toContain('Se déconnecter');
     expect(dialog().textContent).not.toContain('Créer un compte');
+  });
+
+  it('offers the favourites to everyone, and the comparison once a listing is in it', async () => {
+    localStorage.setItem('autox.compare', JSON.stringify([{ id: 'a' }, { id: 'b' }]));
+    await render(false);
+    await open();
+
+    expect(links()).toContainEqual(['Mes favoris', '/favoris']);
+    expect(links()).toContainEqual(['Comparer (2)', '/comparer']);
+    localStorage.clear();
   });
 
   it('offers administration only once the role is known to be ADMIN', async () => {

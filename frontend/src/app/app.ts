@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
 import { AssistantLauncher } from './features/assistant/assistant-dock';
+import { CompareBar } from './layout/compare-bar';
 import { SiteFooter } from './layout/site-footer';
 import { SiteHeader } from './layout/site-header';
 
@@ -22,7 +23,7 @@ export function isBackOffice(url: string): boolean {
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SiteHeader, SiteFooter, AssistantLauncher],
+  imports: [RouterOutlet, SiteHeader, SiteFooter, AssistantLauncher, CompareBar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',

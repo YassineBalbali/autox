@@ -16,6 +16,12 @@
   gap: var(--s-1);
 }
 
+.summary__keep {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
 .summary__new {
   align-self: flex-start;
 }

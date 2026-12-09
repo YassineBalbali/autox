@@ -137,6 +137,11 @@
   }
 }
 
+// At the end of the foot, right-aligned when there is room.
+.listing__compare {
+  margin-left: auto;
+}
+
 .listing__place {
   display: inline-flex;
   align-items: center;

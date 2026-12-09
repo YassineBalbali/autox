@@ -13,6 +13,14 @@
     }
   </div>
 
+  <!-- Kept in this browser: the heart, and the comparison. -->
+  @if (listing().id; as id) {
+    <div class="summary__keep">
+      <app-favourite-button variant="button" [listingId]="id" [name]="name()" [listing]="card()" />
+      <app-compare-toggle variant="button" [listingId]="id" [name]="name()" [listing]="card()" />
+    </div>
+  }
+
   <!-- Ahead of the price: what it is the price of. Never collapsed. -->
   @if (listing().damage) {
     <app-damage-notice [damage]="listing().damage" />

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
+import { PublicListingSummary } from '../../core/api';
 import { Icon } from '../ui/icon';
 import { Favourites } from './favourites';
 
@@ -18,16 +19,31 @@ import { Favourites } from './favourites';
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button
-      class="fav"
-      type="button"
-      [attr.aria-pressed]="saved()"
-      [attr.aria-label]="label()"
-      [attr.title]="hint()"
-      (click)="toggle($event)"
-    >
-      <app-icon name="heart" [size]="20" [strokeWidth]="2" />
-    </button>
+    @if (variant() === 'button') {
+      <!-- On a listing's page: a pill button with its word, beside « Comparer ». -->
+      <button
+        class="btn btn--quiet fav-pill"
+        type="button"
+        data-favourite
+        [attr.aria-pressed]="saved()"
+        [attr.aria-label]="label()"
+        (click)="toggle($event)"
+      >
+        <app-icon name="heart" [size]="18" [strokeWidth]="2" />
+        <span aria-hidden="true">{{ saved() ? 'En favori' : 'Favori' }}</span>
+      </button>
+    } @else {
+      <button
+        class="fav"
+        type="button"
+        [attr.aria-pressed]="saved()"
+        [attr.aria-label]="label()"
+        [attr.title]="hint()"
+        (click)="toggle($event)"
+      >
+        <app-icon name="heart" [size]="20" [strokeWidth]="2" />
+      </button>
+    }
   `,
   styles: `
     @use '../../../styles/tokens' as t;
@@ -102,6 +118,18 @@ import { Favourites } from './favourites';
       }
     }
 
+    .fav-pill {
+      gap: var(--s-1);
+
+      &[aria-pressed='true'] {
+        color: var(--c-accent-strong);
+
+        ::ng-deep svg {
+          fill: currentColor;
+        }
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .fav {
         transition: none;
@@ -119,6 +147,10 @@ export class FavouriteButton {
   readonly listingId = input.required<string>();
   /** What the listing is called, for the button's accessible name. */
   readonly name = input.required<string>();
+  /** The listing as shown, kept with the favourite: « Mes favoris » shows it, and measures a price drop from it. */
+  readonly listing = input<PublicListingSummary | null>(null);
+  /** `photo`: the disc on a result's picture. `button`: the pill button on a listing's page. */
+  readonly variant = input<'photo' | 'button'>('photo');
 
   protected readonly saved = computed(() => this.favourites.has(this.listingId()));
 
@@ -136,6 +168,6 @@ export class FavouriteButton {
     // The result around the button is a link; this click is not for it.
     event.preventDefault();
     event.stopPropagation();
-    this.favourites.toggle(this.listingId());
+    this.favourites.toggle(this.listingId(), this.listing());
   }
 }

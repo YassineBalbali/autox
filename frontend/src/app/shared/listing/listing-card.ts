@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { PriceLevel, PublicListingSummary } from '../../core/api';
 import { relativeDateFr } from '../format/date';
 import { Icon } from '../ui/icon';
+import { CompareToggle } from './compare-toggle';
 import { DamageNotice } from './damage-notice';
 import { LeasingPrice } from './leasing-price';
 import { ListingThumb } from './listing-thumb';
@@ -27,7 +28,7 @@ import { headlineOf, listingLink, placeOf } from './summary';
  */
 @Component({
   selector: 'app-listing-card',
-  imports: [DamageNotice, LeasingPrice, Price, PriceBadge, SpecFacts, ListingThumb, Icon, RouterLink],
+  imports: [DamageNotice, LeasingPrice, Price, PriceBadge, SpecFacts, ListingThumb, Icon, RouterLink, CompareToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="card">
@@ -52,6 +53,8 @@ import { headlineOf, listingLink, placeOf } from './summary';
         @if (goodDeal()) {
           <span class="card__badge card__badge--deal" data-badge="deal">Bonne affaire</span>
         }
+        <!-- A page's own badge, such as « Prix en baisse » in the favourites. -->
+        <ng-content select="[cardBadge]" />
       </app-listing-thumb>
 
       <div class="card__body">
@@ -95,8 +98,8 @@ import { headlineOf, listingLink, placeOf } from './summary';
           <app-price-badge [indicator]="listing().priceIndicator" />
         </div>
 
-        @if (place() || published()) {
-          <div class="card__foot">
+        <div class="card__foot">
+          <span class="card__where">
             @if (place()) {
               <span class="card__place">
                 <app-icon name="map-pin" [size]="15" />
@@ -106,8 +109,11 @@ import { headlineOf, listingLink, placeOf } from './summary';
             @if (published(); as when) {
               <span class="card__date">{{ when }}</span>
             }
-          </div>
-        }
+          </span>
+          @if (listing().id; as id) {
+            <app-compare-toggle [listingId]="id" [name]="listing().title ?? headline().title" [listing]="listing()" />
+          }
+        </div>
       </div>
     </article>
   `,
@@ -247,6 +253,13 @@ import { headlineOf, listingLink, placeOf } from './summary';
       border-top: var(--divider);
       color: var(--c-ink-soft);
       font-size: var(--t-sm);
+    }
+
+    .card__where {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-0);
+      min-width: 0;
     }
 
     .card__place {

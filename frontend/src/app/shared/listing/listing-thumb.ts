@@ -52,7 +52,7 @@ import { coverOf } from './summary';
       }
 
       @if (listing().id; as id) {
-        <app-favourite-button class="thumb__fav" [listingId]="id" [name]="alt()" />
+        <app-favourite-button class="thumb__fav" [listingId]="id" [name]="alt()" [listing]="listing()" />
       }
     </div>
   `,

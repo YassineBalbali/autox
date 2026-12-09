@@ -47,6 +47,19 @@
     <app-icon name="search" [size]="20" />
   </a>
 
+  <!-- The favourites, kept in this browser: for a visitor too, who has no account menu. On a
+       phone they are in the menu. -->
+  <a
+    class="header__icon-button header__favourites"
+    routerLink="/favoris"
+    routerLinkActive="header__icon-button--active"
+    aria-label="Mes favoris"
+    title="Mes favoris"
+    data-nav="favourites"
+  >
+    <app-icon name="heart" [size]="20" />
+  </a>
+
   <!-- Selling, the marketplace's other half, as the one filled button of the bar. -->
   @if (sellPath) {
     <a class="btn btn--primary btn--pill header__sell" [routerLink]="sellPath" data-nav="sell">
@@ -104,6 +117,15 @@
             i18n="@@headerMyListings"
           >
             Mes annonces
+          </a>
+          <a
+            class="account-menu__item"
+            role="menuitem"
+            routerLink="/favoris"
+            (click)="closeMenu()"
+            data-nav="favourites"
+          >
+            Mes favoris
           </a>
           <a
             class="account-menu__item"

@@ -41,20 +41,47 @@ describe('Favourites', () => {
     expect(favourites.ids()).toEqual(['b', 'a']);
   });
 
-  it('remembers them for the next visit', () => {
-    create().toggle('a');
+  it('remembers them for the next visit, with the listing as it was and when', () => {
+    const listing = { id: 'a', title: 'Peugeot 208', priceAmount: 1_250_000, currencyCode: 'EUR' };
+    create().toggle('a', listing, new Date('2026-12-09T10:00:00Z'));
 
-    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(['a']);
-    expect(create().has('a')).toBe(true);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual([
+      { id: 'a', savedAt: '2026-12-09T10:00:00.000Z', listing },
+    ]);
+    const again = create();
+    expect(again.has('a')).toBe(true);
+    expect(again.entries()[0].listing?.priceAmount).toBe(1_250_000);
   });
 
-  it('ignores a stored entry that is not a list of ids', () => {
+  it('still reads the ids an earlier version stored, with nothing kept of the listing', () => {
+    localStorage.setItem(KEY, '["a", "b"]');
+
+    expect(create().entries()).toEqual([
+      { id: 'a', savedAt: null, listing: null },
+      { id: 'b', savedAt: null, listing: null },
+    ]);
+  });
+
+  it('forgets one with remove', () => {
+    const favourites = create();
+    favourites.toggle('a');
+    favourites.toggle('b');
+
+    favourites.remove('a');
+
+    expect(favourites.ids()).toEqual(['b']);
+    expect(create().ids()).toEqual(['b']);
+  });
+
+  it('ignores a stored entry that is not a list of ids or entries', () => {
     // Written by hand, or by a future version: read defensively, never trusted.
     localStorage.setItem(KEY, '{"a":1}');
     expect(create().ids()).toEqual([]);
 
-    localStorage.setItem(KEY, '["a", 3, null, "b"]');
-    expect(create().ids()).toEqual(['a', 'b']);
+    localStorage.setItem(KEY, '["a", 3, null, "b", {"id": 4}, {"id": "c", "listing": "x"}, "a"]');
+    const favourites = create();
+    expect(favourites.ids()).toEqual(['a', 'b', 'c']);
+    expect(favourites.entries()[2].listing).toBeNull();
 
     localStorage.setItem(KEY, 'not json');
     expect(create().ids()).toEqual([]);

@@ -10,7 +10,9 @@ import { LeasingOffer } from '../../shared/listing/leasing-offer';
 import { Price, formatPrice } from '../../shared/listing/price';
 import { PriceBadge } from '../../shared/listing/price-badge';
 import { SellerBadge } from '../../shared/listing/seller-badge';
-import { departmentOf } from '../../shared/listing/summary';
+import { CompareToggle } from '../../shared/listing/compare-toggle';
+import { FavouriteButton } from '../../shared/listing/favourite-button';
+import { departmentOf, headlineOf, summaryOfDetail } from '../../shared/listing/summary';
 import { Icon } from '../../shared/ui/icon';
 import { MarketLink } from '../market/market-link';
 import { ContactSeller } from './contact-seller';
@@ -28,7 +30,7 @@ const MONTH_AND_YEAR = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: '
  */
 @Component({
   selector: 'app-listing-summary',
-  imports: [RouterLink, DamageNotice, LeasingOffer, Price, PriceBadge, SellerBadge, Icon, ContactSeller, MarketLink],
+  imports: [RouterLink, DamageNotice, LeasingOffer, Price, PriceBadge, SellerBadge, Icon, ContactSeller, MarketLink, FavouriteButton, CompareToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './listing-summary.html',
   styleUrl: './listing-summary.scss',
@@ -43,6 +45,11 @@ export class ListingSummary {
   readonly contact = viewChild(ContactSeller);
   /** Decimal places of the listing's currency. */
   readonly minorUnit = input(2);
+
+  /** The listing as a result card: what the favourites and the comparison keep of it. */
+  protected readonly card = computed(() => summaryOfDetail(this.listing()));
+  /** What the listing is called, in the two buttons' names. */
+  protected readonly name = computed(() => headlineOf(this.card()).title || (this.listing().title ?? 'cette annonce'));
 
   /** "Lyon (69)" */
   protected readonly place = computed(() => {

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { routes } from '../../app.routes';
 import { SESSION_STORAGE_KEY } from '../../core/auth/token-store';
 import { FOOTER_COLUMNS } from '../../layout/site-footer';
+import { COMPARISON_STORAGE_KEY } from '../../shared/listing/comparison';
 import { FAVOURITES_STORAGE_KEY } from '../../shared/listing/favourites';
 import { MODERATION_LAYOUT_STORAGE_KEY } from '../admin/moderation-layout';
 import { RECENT_SEARCHES_STORAGE_KEY } from '../search/recent-searches';
@@ -182,6 +183,7 @@ describe('Cookies', () => {
       [
         SESSION_STORAGE_KEY,
         FAVOURITES_STORAGE_KEY,
+        COMPARISON_STORAGE_KEY,
         RECENT_SEARCHES_STORAGE_KEY,
         SEARCH_VIEW_STORAGE_KEY,
         MODERATION_LAYOUT_STORAGE_KEY,
