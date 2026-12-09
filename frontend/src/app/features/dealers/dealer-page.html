@@ -81,7 +81,7 @@
             <section class="dealer__card">
               <app-contact-seller [dealer]="dealer" />
 
-              @if (dealer.phone || dealer.websiteUrl || dealer.openingHours) {
+              @if (dealer.phone || dealer.websiteUrl || dealer.openingHours || directions()) {
                 <dl class="dealer__details">
                   @if (dealer.phone) {
                     <div class="dealer__detail" data-phone>
@@ -102,6 +102,19 @@
                         <a class="dealer__row" [href]="dealer.websiteUrl" target="_blank" rel="nofollow noopener noreferrer">
                           <app-icon name="globe" [size]="18" />
                           <span>{{ websiteLabel() }}</span>
+                        </a>
+                      </dd>
+                    </div>
+                  }
+                  @if (directions(); as url) {
+                    <div class="dealer__detail" data-directions>
+                      <dt class="visually-hidden">Itinéraire</dt>
+                      <!-- Opens the visitor's maps (Google Maps' app or site); AutoX sends nothing itself. -->
+                      <dd>
+                        <a class="dealer__row" [href]="url" target="_blank" rel="noopener noreferrer">
+                          <app-icon name="navigation" [size]="18" />
+                          <span>Itinéraire vers {{ dealer.city }}</span>
+                          <span class="visually-hidden"> ({{ dealer.name }}, s’ouvre dans votre application de cartes)</span>
                         </a>
                       </dd>
                     </div>

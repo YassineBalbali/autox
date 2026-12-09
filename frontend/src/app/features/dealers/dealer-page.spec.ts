@@ -106,6 +106,22 @@ describe('DealerPage', () => {
     expect((root.querySelector('[data-phone] a') as HTMLAnchorElement).getAttribute('href')).toBe('tel:+33472000000');
   });
 
+  it('opens directions to the dealer in the visitor’s maps, by name and town, and none without a town', async () => {
+    await visit('/professionnels/garage-bellevue');
+
+    const link = root.querySelector('[data-directions] a') as HTMLAnchorElement;
+    const url = new URL(link.getAttribute('href')!);
+    expect(url.origin + url.pathname).toBe('https://www.google.com/maps/dir/');
+    expect(url.searchParams.get('api')).toBe('1');
+    expect(url.searchParams.get('destination')).toContain('Garage Bellevue');
+    expect(url.searchParams.get('destination')).toContain('Lyon');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+
+    await visit('/professionnels/garage-bellevue', { ...DEALER, city: undefined });
+    expect(root.querySelector('[data-directions]')).toBeNull();
+  });
+
   it('lists the dealer’s listings through the search itself, sale or leasing, with its filters in the URL', async () => {
     await visit('/professionnels/garage-bellevue?prix_max=20000');
 

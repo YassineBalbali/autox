@@ -17,6 +17,7 @@ import { NotFound } from '../../shared/ui/not-found';
 import { ContactSeller } from '../listing/contact-seller';
 import { SearchPage } from '../search/search-page';
 import { memberSinceFr } from './dealer-directory-page';
+import { directionsUrl } from './dealer-directions';
 
 /**
  * A professional's page, at `/professionnels/<slug>`: who they are, how to reach them, and their
@@ -68,6 +69,11 @@ export class DealerPage {
   protected readonly phoneHref = computed(() => {
     const phone = this.dealer()?.phone;
     return phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : null;
+  });
+  /** Google Maps directions to the dealer, when its city is known. */
+  protected readonly directions = computed(() => {
+    const dealer = this.dealer();
+    return dealer ? directionsUrl(dealer) : null;
   });
   /** The address without its scheme, as people say it: "garage-bellevue.fr/occasions". */
   protected readonly websiteLabel = computed(() =>
