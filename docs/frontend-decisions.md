@@ -414,3 +414,68 @@ title the panel heading's capitals. They are `chat*` now.
 | All JS and CSS | 1394.8 kB | 1407.3 kB |
 | Home page chunk | 21.8 kB | 25.8 kB |
 | La Cote chunk | 20.8 kB | 25.3 kB |
+
+## The v1.2 refresh, phase 2b: new features (December 2026)
+
+New features in the refreshed style, web first. No backend change, no switch: nothing calls the
+API in a new way. Screenshots on a desktop (1440 px) and a phone (360 px):
+`docs/screenshots/refresh-phase2b/`.
+
+**« Mes favoris »** (`/favoris`, header heart and account menu, phone menu). The favourites the
+browser keeps (`autox.favourites`, 200 at most, as before) with the shared card. Each entry now
+also keeps the listing as it was when saved, so the page can say « Prix en baisse » when the
+current price is lower (a sale, same currency) and show a listing that has gone (the API answers
+404) as « Annonce indisponible » with « Retirer ». The old list of ids is still read. There is no
+batch endpoint, so the page asks for each listing's detail, 24 at a time (« Afficher plus »).
+
+**Comparer** (web and app). A « Comparer » toggle on the cards, the rows and the listing page; up
+to 4 listings, kept on the device (`autox.compare`, the app's `shared_preferences`). A dark
+« Comparer (n) » bar while there are some. The comparison page is a table: photo, price, price
+indicator, year, mileage, energy, gearbox, power, Crit'Air (estimated), body, town, seller and a
+monthly estimate (48 months, 5.9 %, no deposit, with the credit warning). The best value of a row
+is tinted and marked « Le meilleur »; rows that differ have a blue edge, and « Seulement les
+différences » hides the others. Two columns on a phone, swiped a column at a time, the row names
+fixed. A listing that has gone is shown greyed, « Indisponible ».
+
+- The toggle sits in the card's foot, not on the photo, where it covered the demo photos' caption.
+- In the app, « Tout retirer » is an icon with a tooltip: as a text button it did not fit the app
+  bar at 200 % text.
+
+**Vendre in six steps** (web; the app later): Véhicule, Détails, Prix, Photos, Description,
+Récapitulatif. The same rules and the same API calls as the four steps before; only where each
+field is asked changed.
+
+- The server's draft is still created at the end of « Prix »: a listing needs a price and a place,
+  and photos are uploaded to a listing. The title is suggested from the vehicle there and asked
+  for at « Description », which saves the title and the description with a PATCH.
+- Before the draft exists, what is typed is kept in the browser (`autox.sell-draft`, on the
+  cookies page), for the account that typed it only, and removed once the server has the draft or
+  with « Recommencer ». A car sent from La Cote takes precedence over it. No server storage.
+- Beside the step, the listing as it will look in the results: the shared card built from the
+  form (`sell-preview.ts`), with no link, heart, « Comparer » or price indicator. At
+  « Récapitulatif », the full preview as before.
+- One « Conseil » per step (`STEP_TIPS`).
+- The old step names in links, `?etape=offre` and `?etape=apercu`, open « Prix » and
+  « Récapitulatif ».
+
+**« Itinéraire »** on the dealer page (web and app). A Google Maps directions link on the web; the
+platform's maps app in the app (a `geo:` intent, the web link if nothing answers it). No map, no
+key. The destination is the dealer's name, postcode and town: the street address is not public
+(a sole trader may have given a home address), so the maps app finds the business by name.
+
+**« Pro vérifié » was not built.** Nothing about a professional is checked today: the SIRET is
+free text, not checked for format nor against the INSEE register, and no one approves a
+professional account. Only the e-mail address is verified. A badge would say something untrue.
+
+**Bundle:**
+
+| | Before (2a) | After |
+|---|---|---|
+| Initial, raw | 652.8 kB | 659.2 kB |
+| Initial, transferred | 150.8 kB | 152.0 kB |
+| All JS and CSS | 1407.3 kB | 1457.4 kB |
+| Favourites page chunk | — | 8.9 kB |
+| Comparison page chunk | — | 14.1 kB |
+| Selling chunk | — | 78.9 kB |
+
+The initial bundle carries the comparison bar and the card's toggle, which every list shows.
