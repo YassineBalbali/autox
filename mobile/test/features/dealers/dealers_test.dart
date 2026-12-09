@@ -2,7 +2,7 @@ import 'package:autox/core/links.dart';
 import 'package:autox/features/dealers/dealer_screen.dart';
 import 'package:autox/features/dealers/dealer_text.dart';
 import 'package:autox/features/listing/widgets/listing_card.dart';
-import 'package:autox_api/autox_api.dart' show DealerCard;
+import 'package:autox_api/autox_api.dart' show DealerCard, DealerPage;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -111,6 +111,7 @@ void main() {
     });
 
     testWidgets('a dealer opens their page', (tester) async {
+      useTallScreen(tester);
       await pumpApp(tester, http, location: '/professionnels');
       await tester.pumpAndSettle();
 
@@ -118,6 +119,25 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Concession familiale depuis 1982.'), findsOneWidget);
+    });
+  });
+
+  group('directionsOf', () {
+    DealerPage page({String? name = 'Garage Bellevue', String? city = 'Lyon'}) =>
+        DealerPage(name: name, postalCode: '69003', city: city);
+
+    test('the maps intent and the Google Maps link, to the name in its town', () {
+      final directions = directionsOf(page())!;
+      expect(directions.maps.toString(), 'geo:0,0?q=Garage%20Bellevue%2C%2069003%20Lyon');
+      expect(
+        directions.web.toString(),
+        'https://www.google.com/maps/dir/?api=1&destination=Garage%20Bellevue%2C%2069003%20Lyon',
+      );
+    });
+
+    test('nothing without a town', () {
+      expect(directionsOf(page(city: ' ')), isNull);
+      expect(directionsOf(page(city: null)), isNull);
     });
   });
 
@@ -161,6 +181,13 @@ void main() {
       await tester.tap(find.text('+33 4 78 00 00 00'));
       await tester.tap(find.text('garage-bellevue.fr'));
       expect(opened, [Uri.parse('tel:+33478000000'), Uri.parse('https://garage-bellevue.fr/')]);
+
+      // « Itinéraire »: the maps app, through the platform's intent.
+      await tester.scrollUntilVisible(find.text('Itinéraire'), 100, scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Ouvrir dans mon application de cartes'));
+      await tester.pumpAndSettle();
+      expect(opened.last.scheme, 'geo');
+      expect(opened.last.queryParameters['q'], 'Garage Bellevue, Lyon');
 
       await tester.tap(find.text('Louer'));
       await tester.pumpAndSettle();

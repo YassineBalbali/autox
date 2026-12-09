@@ -79,11 +79,25 @@ class _DealerScreenState extends ConsumerState<DealerScreen> {
     );
   }
 
+  /// The maps app through the platform's intent; the Google Maps site when no app takes it.
+  Future<void> _openDirections(Future<bool> Function(Uri) open, ({Uri maps, Uri web}) directions) async {
+    var opened = false;
+    try {
+      opened = await open(directions.maps);
+    } on Object {
+      opened = false;
+    }
+    if (!opened) {
+      await open(directions.web);
+    }
+  }
+
   Widget _page(DealerPage dealer) {
     final theme = Theme.of(context);
     final open = ref.read(linkOpenerProvider);
     final phone = phoneUri(dealer.phone);
     final website = websiteUri(dealer.websiteUrl);
+    final directions = directionsOf(dealer);
     final place = dealerPlace(dealer.city, dealer.departement);
     final since = memberSince(dealer.memberSince);
     final query = dealer.sellerId == null ? null : SearchQuery(sellerId: dealer.sellerId, offer: _offer);
@@ -138,7 +152,7 @@ class _DealerScreenState extends ConsumerState<DealerScreen> {
             ),
           ),
         ),
-        if (phone != null || website != null || (dealer.openingHours ?? '').trim().isNotEmpty)
+        if (phone != null || website != null || directions != null || (dealer.openingHours ?? '').trim().isNotEmpty)
           SliverToBoxAdapter(
             child: PageSection(
               child: Semantics(
@@ -160,6 +174,13 @@ class _DealerScreenState extends ConsumerState<DealerScreen> {
                         label: 'Site web',
                         value: websiteLabel(dealer.websiteUrl!),
                         onTap: () => open(website),
+                      ),
+                    if (directions != null)
+                      _Contact(
+                        icon: LucideIcons.navigation,
+                        label: 'Itinéraire',
+                        value: 'Ouvrir dans mon application de cartes',
+                        onTap: () => _openDirections(open, directions),
                       ),
                     if ((dealer.openingHours ?? '').trim().isNotEmpty)
                       _Contact(icon: LucideIcons.clock, label: 'Horaires', value: dealer.openingHours!.trim()),

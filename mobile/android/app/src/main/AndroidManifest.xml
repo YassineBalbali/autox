@@ -47,7 +47,7 @@
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
         <!-- url_launcher, since Android 11's package visibility: a dealer's phone number opens
-             the dialler, their website the browser. -->
+             the dialler, their website the browser, the directions the maps app. -->
         <intent>
             <action android:name="android.intent.action.DIAL"/>
             <data android:scheme="tel"/>
@@ -55,6 +55,11 @@
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
+        </intent>
+        <!-- « Itinéraire » on a dealer's page: the person's maps app. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="geo"/>
         </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
