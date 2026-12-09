@@ -10,6 +10,7 @@ import { COMPARISON_STORAGE_KEY } from '../../shared/listing/comparison';
 import { FAVOURITES_STORAGE_KEY } from '../../shared/listing/favourites';
 import { MODERATION_LAYOUT_STORAGE_KEY } from '../admin/moderation-layout';
 import { RECENT_SEARCHES_STORAGE_KEY } from '../search/recent-searches';
+import { SELL_DRAFT_STORAGE_KEY } from '../seller/sell-draft';
 import { SEARCH_VIEW_STORAGE_KEY } from '../search/view-preference';
 import { AboutPage } from './about-page';
 import { BuyingTipsPage } from './buying-tips-page';
@@ -185,6 +186,7 @@ describe('Cookies', () => {
         FAVOURITES_STORAGE_KEY,
         COMPARISON_STORAGE_KEY,
         RECENT_SEARCHES_STORAGE_KEY,
+        SELL_DRAFT_STORAGE_KEY,
         SEARCH_VIEW_STORAGE_KEY,
         MODERATION_LAYOUT_STORAGE_KEY,
       ].sort(),

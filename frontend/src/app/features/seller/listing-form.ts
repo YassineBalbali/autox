@@ -250,10 +250,21 @@ export function vehicleIdentity(
 
 /** "Peugeot 308 BlueHDi 130" — the title a seller would most likely have typed anyway. */
 export function suggestedTitle(value: VehicleValue, makes: readonly Make[], models: readonly Model[]): string {
-  const identity = vehicleIdentity(value, makes, models);
-  const make = 'makeId' in identity ? makes.find((m) => m.id === identity.makeId)?.name : identity.makeText;
-  const model = 'modelId' in identity ? models.find((m) => m.id === identity.modelId)?.name : identity.modelText;
+  const { make, model } = vehicleNames(value, makes, models);
   return [vehicleName(make, model), value.version.trim()].filter(Boolean).join(' ').slice(0, LIMITS.title);
+}
+
+/** The make and model by name, as a buyer will read them, whether chosen or typed. */
+export function vehicleNames(
+  value: VehicleValue,
+  makes: readonly Make[],
+  models: readonly Model[],
+): { make: string | undefined; model: string | undefined } {
+  const identity = vehicleIdentity(value, makes, models);
+  return {
+    make: 'makeId' in identity ? makes.find((m) => m.id === identity.makeId)?.name : identity.makeText || undefined,
+    model: 'modelId' in identity ? models.find((m) => m.id === identity.modelId)?.name : identity.modelText || undefined,
+  };
 }
 
 /** What the listing is sold in and from: the seller's market. */

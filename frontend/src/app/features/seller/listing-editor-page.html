@@ -73,6 +73,8 @@
         <app-alert kind="error">{{ failure() }}</app-alert>
       }
 
+      <div class="editor__layout" [class.editor__layout--full]="step() === 'recapitulatif'">
+      <div class="editor__main">
       @switch (step()) {
         @case ('vehicule') {
           <section class="panel">
@@ -200,6 +202,24 @@
                 [control]="vehicle.controls.gearbox"
                 [options]="gearboxOptions()"
               />
+              <div class="form-actions">
+                <button class="btn btn--primary" type="submit" [disabled]="saving()">
+                  @if (editing()) {
+                    <ng-container i18n="@@editorSaveContinue">Enregistrer et continuer</ng-container>
+                  } @else {
+                    <ng-container i18n="@@editorContinue">Continuer</ng-container>
+                  }
+                </button>
+              </div>
+            </form>
+          </section>
+        }
+
+        @case ('details') {
+          <section class="panel">
+            <form class="stack form--rows" [formGroup]="vehicle" (ngSubmit)="continueFromDetails()" novalidate>
+              <div class="panel__head"><h2 i18n="@@editorDetails">Carrosserie, état et dommages</h2></div>
+
               <app-select-field
                 label="Carrosserie"
                 i18n-label="@@fieldBody"
@@ -279,6 +299,9 @@
               }
 
               <div class="form-actions">
+                <button class="btn btn--quiet" type="button" (click)="goTo('vehicule')" i18n="@@editorPrevious">
+                  ← Précédent
+                </button>
                 <button class="btn btn--primary" type="submit" [disabled]="saving()">
                   @if (editing()) {
                     <ng-container i18n="@@editorSaveContinue">Enregistrer et continuer</ng-container>
@@ -291,19 +314,10 @@
           </section>
         }
 
-        @case ('offre') {
+        @case ('prix') {
           <section class="panel">
-            <form class="stack form--rows" [formGroup]="offer" (ngSubmit)="continueFromOffer()" novalidate>
-              <div class="panel__head"><h2 i18n="@@editorOffer">Prix, description et localisation</h2></div>
-
-              <app-text-field
-                label="Titre de l’annonce"
-                i18n-label="@@fieldTitle"
-                hint="Proposé à partir du véhicule ; vous pouvez le modifier."
-                i18n-hint="@@fieldTitleHint"
-                [maxLength]="limits.title"
-                [control]="offer.controls.title"
-              />
+            <form class="stack form--rows" [formGroup]="offer" (ngSubmit)="continueFromPrice()" novalidate>
+              <div class="panel__head"><h2 i18n="@@editorPrice">Prix et localisation</h2></div>
 
               <!-- For a dealer, and not for a damaged car: nobody leases one. -->
               @if (isDealer() && !damaged()) {
@@ -390,18 +404,6 @@
               }
 
               <app-text-field
-                label="Description"
-                i18n-label="@@fieldDescription"
-                type="textarea"
-                hint="Historique, entretien, options, défauts éventuels."
-                i18n-hint="@@fieldDescriptionHint"
-                [optional]="true"
-                [rows]="8"
-                [maxLength]="limits.description"
-                [control]="offer.controls.description"
-              />
-
-              <app-text-field
                 label="Code postal"
                 i18n-label="@@fieldPostalCode"
                 autocomplete="postal-code"
@@ -420,7 +422,7 @@
               />
 
               <div class="form-actions">
-                <button class="btn btn--quiet" type="button" (click)="goTo('vehicule')" i18n="@@editorPrevious">
+                <button class="btn btn--quiet" type="button" (click)="goTo('details')" i18n="@@editorPrevious">
                   ← Précédent
                 </button>
                 <button class="btn btn--primary" type="submit" [disabled]="saving()">
@@ -447,21 +449,64 @@
               <div class="panel__head"><h2 i18n="@@editorPhotos">Photos</h2></div>
               <app-photo-uploader [listingId]="item.id!" [initial]="photos()" (changed)="onPhotos($event)" />
               <div class="form-actions">
-                <button class="btn btn--quiet" type="button" (click)="goTo('offre')" i18n="@@editorPrevious">
+                <button class="btn btn--quiet" type="button" (click)="goTo('prix')" i18n="@@editorPrevious">
                   ← Précédent
                 </button>
-                <button class="btn btn--primary" type="button" (click)="goTo('apercu')" i18n="@@editorToPreview">
-                  Voir l’aperçu
+                <button class="btn btn--primary" type="button" (click)="goTo('description')" i18n="@@editorContinue">
+                  Continuer
                 </button>
               </div>
             </section>
           }
         }
 
-        @case ('apercu') {
+        @case ('description') {
+          <section class="panel">
+            <form class="stack form--rows" [formGroup]="offer" (ngSubmit)="continueFromDescription()" novalidate>
+              <div class="panel__head"><h2 i18n="@@editorDescription">Titre et description</h2></div>
+
+              <app-text-field
+                label="Titre de l’annonce"
+                i18n-label="@@fieldTitle"
+                hint="Proposé à partir du véhicule ; vous pouvez le modifier."
+                i18n-hint="@@fieldTitleHint"
+                [maxLength]="limits.title"
+                [control]="offer.controls.title"
+              />
+
+              <app-text-field
+                label="Description"
+                i18n-label="@@fieldDescription"
+                type="textarea"
+                hint="Historique, entretien, options, défauts éventuels."
+                i18n-hint="@@fieldDescriptionHint"
+                [optional]="true"
+                [rows]="8"
+                [maxLength]="limits.description"
+                [control]="offer.controls.description"
+              />
+
+              <div class="form-actions">
+                <button class="btn btn--quiet" type="button" (click)="goTo('description')" i18n="@@editorPrevious">
+                  ← Précédent
+                </button>
+                <button class="btn btn--primary" type="submit" [disabled]="saving()">
+                  @if (editing()) {
+                    <ng-container i18n="@@editorSaveContinue">Enregistrer et continuer</ng-container>
+                  } @else {
+                    <ng-container i18n="@@editorContinue">Continuer</ng-container>
+                  }
+                </button>
+              </div>
+            </form>
+          </section>
+        }
+
+        @case ('recapitulatif') {
           @if (listing(); as item) {
             <section class="panel stack">
               <div class="panel__head"><h2 i18n="@@editorPreview">Aperçu de l’annonce</h2></div>
+              <ng-container *ngTemplateOutlet="tip" />
 
               <div class="preview">
                 <div class="preview__main">
@@ -565,7 +610,7 @@
               }
 
               <div class="form-actions">
-                <button class="btn btn--quiet" type="button" (click)="goTo('photos')" i18n="@@editorPrevious">
+                <button class="btn btn--quiet" type="button" (click)="goTo('description')" i18n="@@editorPrevious">
                   ← Précédent
                 </button>
                 @if (publishable()) {
@@ -592,6 +637,37 @@
           }
         }
       }
+      </div>
+
+      @if (step() !== 'recapitulatif') {
+        <!-- The listing as it will look in the results, as the form stands, and the step's tip. -->
+        <aside class="editor__aside stack" aria-labelledby="apercu-carte">
+          <h2 class="editor__aside-title" id="apercu-carte" i18n="@@editorCardPreview">Aperçu dans les résultats</h2>
+          <div class="editor__card" data-preview inert>
+            <app-listing-card [listing]="previewCard()"
+              [minorUnit]="minorUnit()"
+              [fuelLabel]="cardFuel()"
+              [gearboxLabel]="cardGearbox()"
+              [headingLevel]="3"
+            />
+          </div>
+          @if (keptLocally() && !editing()) {
+            <p class="meta" data-local-draft>
+              <ng-container i18n="@@editorKeptLocally">Gardé dans ce navigateur jusqu’à l’enregistrement du brouillon.</ng-container>
+              <button class="editor__forget" type="button" (click)="forgetDraft()" i18n="@@editorForget">Recommencer</button>
+            </p>
+          }
+          <ng-container *ngTemplateOutlet="tip" />
+        </aside>
+      }
+      </div>
     </div>
   }
 }
+
+<ng-template #tip>
+  <div class="tip" data-tip role="note">
+    <app-icon name="lightbulb" [size]="18" />
+    <p><strong i18n="@@editorTip">Conseil</strong> {{ stepTips[step()] }}</p>
+  </div>
+</ng-template>

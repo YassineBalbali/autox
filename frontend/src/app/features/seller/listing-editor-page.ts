@@ -1,6 +1,7 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -75,17 +76,63 @@ import { transitionsOf } from './listing-status';
 import { PhotoUploader } from './photo-uploader';
 import { EstimatedCar, PriceEstimate } from './price-estimate';
 import { countFr } from '../../shared/format/plural';
+import { ListingCard } from '../../shared/listing/listing-card';
+import { Icon } from '../../shared/ui/icon';
+import { clearSellDraft, hasContent, readSellDraft, writeSellDraft } from './sell-draft';
+import { previewSummary } from './sell-preview';
 
-/** The four steps, by the name each has in the URL. */
-export const STEPS = ['vehicule', 'offre', 'photos', 'apercu'] as const;
+/** The six steps, by the name each has in the URL. */
+export const STEPS = ['vehicule', 'details', 'prix', 'photos', 'description', 'recapitulatif'] as const;
 export type Step = (typeof STEPS)[number];
 
 const STEP_TITLES: Record<Step, string> = {
   vehicule: 'Véhicule',
-  offre: 'Prix et description',
+  details: 'Détails',
+  prix: 'Prix',
   photos: 'Photos',
-  apercu: 'Aperçu et publication',
+  description: 'Description',
+  recapitulatif: 'Récapitulatif',
 };
+
+/** The steps' names before there were six, still in bookmarks and in links already sent. */
+const FORMER_STEPS: Record<string, Step> = { offre: 'prix', apercu: 'recapitulatif' };
+
+/** One short « Conseil » per step: what makes that step's answers work for the seller. */
+export const STEP_TIPS: Record<Step, string> = {
+  vehicule:
+    'Choisissez une motorisation courante quand elle est proposée : le carburant et la puissance se remplissent, et l’annonce peut être estimée et comparée aux autres.',
+  details:
+    'Déclarez un dommage tel qu’il est : il s’affiche avant le prix, et un acheteur qui se déplace sait déjà ce qu’il vient voir.',
+  prix:
+    'Comparez votre prix à l’estimation affichée sous le champ : un écart important gagne à être expliqué dans la description.',
+  photos:
+    'La première photo est celle des résultats : une vue de trois quarts avant, en plein jour. Ensuite l’intérieur, le compteur et les défauts éventuels.',
+  description:
+    'Entretien, nombre de propriétaires, options, ce qui reste à prévoir : ce qui est écrit ici évite les mêmes questions dans la messagerie.',
+  recapitulatif:
+    'Relisez l’annonce comme un acheteur. Elle reste modifiable après sa mise en ligne.',
+};
+
+/** The steps a saved listing is needed for: photos are uploaded to a listing. */
+const NEEDS_LISTING: readonly Step[] = ['photos', 'description', 'recapitulatif'];
+
+/** Which fields each step asks for, to check that step alone before moving on. */
+const VEHICLE_STEP_FIELDS = ['make', 'makeText', 'model', 'modelText', 'version', 'year', 'mileage', 'fuel', 'power', 'gearbox'] as const;
+const DETAILS_STEP_FIELDS = ['body', 'condition', 'damaged', 'damageTypes', 'damageRunning', 'damageDescription'] as const;
+const PRICE_STEP_FIELDS = [
+  'offerType',
+  'price',
+  'negotiable',
+  'leasingType',
+  'monthly',
+  'firstPayment',
+  'duration',
+  'mileagePerYear',
+  'optionPrice',
+  'postalCode',
+  'city',
+] as const;
+const DESCRIPTION_STEP_FIELDS = ['title', 'description'] as const;
 
 type LoadState = 'loading' | 'ready' | 'missing' | 'error';
 
@@ -96,15 +143,18 @@ export const MY_LISTINGS = '/mes-annonces';
  *
  * <h2>The order of the steps</h2>
  *
- * <p>Vehicle, then price and location, then photos, then preview. Photos come third
- * rather than second because of what the API requires: a photo is uploaded <em>to a
- * listing</em>, and a listing cannot be created without a price and a location. So the
- * draft is saved at the end of step two, and from then on everything the seller does is
- * kept — the photos go to a real listing as they are dropped, and closing the tab loses
- * nothing.
+ * <p>Véhicule, Détails, Prix, Photos, Description, Récapitulatif. Photos come after the price
+ * because of what the API requires: a photo is uploaded <em>to a listing</em>, and a listing
+ * cannot be created without a price and a location. So the server's draft is created at the end
+ * of « Prix », and from then on everything the seller does is kept on the server — the photos go
+ * to a real listing as they are dropped, and closing the tab loses nothing. Before that, what is
+ * typed is kept in this browser ({@link readSellDraft}), and removed once the server has it.
  *
  * <p>That save is also the moment "create" becomes "edit": the URL changes to the
  * listing's own, so a reload continues with the draft instead of starting again.
+ *
+ * <p>Beside the steps, the listing as it will look in the results, built from the form as it
+ * stands ({@link previewSummary}), and a « Conseil » for the step.
  *
  * <h2>Rules are explained here, enforced there</h2>
  *
@@ -130,6 +180,9 @@ export const MY_LISTINGS = '/mes-annonces';
     Price,
     SpecLine,
     PriceEstimate,
+    ListingCard,
+    Icon,
+    NgTemplateOutlet,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './listing-editor-page.html',
@@ -168,6 +221,7 @@ export class ListingEditorPage {
 
   protected readonly steps = STEPS;
   protected readonly stepTitles = STEP_TITLES;
+  protected readonly stepTips = STEP_TIPS;
   /** Zero-based, for "Étape 2 sur 4" and the bar under it. */
   protected readonly stepIndex = computed(() => STEPS.indexOf(this.step()));
   protected readonly limits = LIMITS;
@@ -193,9 +247,9 @@ export class ListingEditorPage {
    * is none yet — someone opening `/vendre?etape=photos` has nothing to add photos to.
    */
   protected readonly step = computed<Step>(() => {
-    const asked = STEPS.find((candidate) => candidate === this.etape()) ?? 'vehicule';
-    const needsListing = asked === 'photos' || asked === 'apercu';
-    return needsListing && !this.editing() ? 'vehicule' : asked;
+    const etape = this.etape() ?? '';
+    const asked = STEPS.find((candidate) => candidate === etape) ?? FORMER_STEPS[etape] ?? 'vehicule';
+    return NEEDS_LISTING.includes(asked) && !this.editing() ? 'vehicule' : asked;
   });
 
   // --- reference data ------------------------------------------------------
@@ -376,6 +430,28 @@ export class ListingEditorPage {
   protected readonly photos = signal<ImageResponse[]>([]);
   protected readonly hasPhoto = computed(() => this.photos().length > 0);
 
+  private readonly offerValue = toSignal(this.offer.valueChanges.pipe(map(() => this.offer.getRawValue())), {
+    initialValue: this.offer.getRawValue(),
+  });
+
+  /** The card the results will show, from the form as it stands; see `previewSummary`. */
+  protected readonly previewCard = computed(() => {
+    const user = this.auth.user();
+    return previewSummary(this.vehicleValue(), this.offerValue(), {
+      makes: this.makes() ?? [],
+      models: this.models(),
+      market: this.market(),
+      photos: this.photos(),
+      seller: user ? { id: user.id, displayName: user.displayName, role: this.auth.role() ?? undefined } : null,
+    });
+  });
+
+  protected readonly cardFuel = computed(() => labelOf(FUEL_LABELS, this.vehicleValue().fuel || undefined) || null);
+  protected readonly cardGearbox = computed(() => labelOf(GEARBOX_LABELS, this.vehicleValue().gearbox || undefined) || null);
+
+  /** On the create route, before the server has the draft: what is typed is kept in this browser. */
+  protected readonly keptLocally = signal(false);
+
   /** The saved listing with its current photos, in the shape the public page displays. */
   private readonly preview = computed<PublicListingDetail | null>(() => {
     const listing = this.listing();
@@ -450,6 +526,7 @@ export class ListingEditorPage {
         boite: this.boite(),
       });
       if (!prefill) {
+        this.restoreDraft(makes);
         return;
       }
       if (prefill.make && makes.some((make) => make.id === prefill.make)) {
@@ -481,10 +558,15 @@ export class ListingEditorPage {
       this.fetch(id);
     });
 
-    // Entering the preview: ask how many listings are online, to explain the cap before
+    // On the create route, everything typed is kept in this browser until the server has the
+    // draft; not before the prefill or the saved draft has been taken, which it would overwrite.
+    this.vehicle.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.keepDraft());
+    this.offer.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.keepDraft());
+
+    // Entering the summary: ask how many listings are online, to explain the cap before
     // the publish button is pressed rather than after.
     effect(() => {
-      if (this.step() === 'apercu' && this.publishable()) {
+      if (this.step() === 'recapitulatif' && this.publishable()) {
         this.api.quota().subscribe({
           next: (quota) => this.quota.set(quota),
           // Unknown is not "no": the button stays enabled and the API decides.
@@ -493,14 +575,63 @@ export class ListingEditorPage {
       }
     });
 
-    // Entering the offer step with no title yet: suggest one from the vehicle.
+    // Entering the price step with no title yet: suggest one from the vehicle. The draft is
+    // created at the end of that step, and a listing has a title.
     effect(() => {
-      if (this.step() === 'offre' && !this.offer.controls.title.value.trim()) {
+      if (this.step() === 'prix' && !this.offer.controls.title.value.trim()) {
         this.offer.controls.title.setValue(
           suggestedTitle(this.vehicle.getRawValue(), this.makes() ?? [], this.models()),
         );
       }
     });
+  }
+
+  /** The draft kept in this browser, if any, into the forms: the make first, as for a prefill. */
+  private restoreDraft(makes: readonly Make[]): void {
+    const draft = readSellDraft(this.auth.user()?.id ?? null);
+    if (!draft || !hasContent(draft.vehicle, draft.offer)) {
+      return;
+    }
+    const { make, model, ...vehicle } = draft.vehicle;
+    if (make && (make === OTHER || makes.some((candidate) => candidate.id === make))) {
+      this.vehicle.controls.make.setValue(make);
+      if (model === OTHER) {
+        this.vehicle.controls.model.setValue(OTHER);
+      } else if (model) {
+        this.pendingModel.set(model);
+      }
+    }
+    this.vehicle.patchValue(vehicle);
+    this.offer.patchValue(draft.offer);
+    this.syncVehicleRules();
+    this.syncOfferRules();
+    this.keptLocally.set(true);
+  }
+
+  private keepDraft(): void {
+    if (this.id() || !this.prefillTaken) {
+      return;
+    }
+    const vehicle = this.vehicle.getRawValue();
+    const offer = this.offer.getRawValue();
+    if (!hasContent(vehicle, offer)) {
+      // Emptied: nothing left worth keeping.
+      clearSellDraft();
+      this.keptLocally.set(false);
+      return;
+    }
+    writeSellDraft({ owner: this.auth.user()?.id ?? null, savedAt: new Date().toISOString(), vehicle, offer });
+    this.keptLocally.set(true);
+  }
+
+  /** Starts again: the draft kept in this browser is removed, and the form emptied. */
+  protected forgetDraft(): void {
+    clearSellDraft();
+    this.vehicle.reset();
+    this.offer.reset();
+    this.keptLocally.set(false);
+    this.syncVehicleRules();
+    this.syncOfferRules();
   }
 
   protected retryLoad(): void {
@@ -561,13 +692,13 @@ export class ListingEditorPage {
 
   /** Whether a step can be opened directly from the stepper. */
   protected reachable(step: Step): boolean {
-    if (step === 'vehicule') {
+    if (this.editing() || step === 'vehicule') {
       return true;
     }
-    if (step === 'offre') {
-      return this.editing() || this.vehicle.valid;
+    if (step === 'details') {
+      return this.fieldsValid(this.vehicle, VEHICLE_STEP_FIELDS);
     }
-    return this.editing();
+    return step === 'prix' && this.vehicle.valid;
   }
 
   protected goTo(step: Step): void {
@@ -575,15 +706,49 @@ export class ListingEditorPage {
     void this.router.navigate([], { queryParams: { etape: step }, queryParamsHandling: 'merge' });
   }
 
+  /** Whether these fields of a form are all valid. */
+  private fieldsValid<T extends Record<string, AbstractControl>>(form: FormGroup<T>, names: readonly (keyof T & string)[]): boolean {
+    const controls = names.map((name) => form.controls[name]);
+    return controls.every((control) => control.valid);
+  }
+
+  /** The same, marking them touched when not, so that each field says what is wrong. */
+  private checkFields<T extends Record<string, AbstractControl>>(form: FormGroup<T>, names: readonly (keyof T & string)[]): boolean {
+    if (this.fieldsValid(form, names)) {
+      return true;
+    }
+    names.forEach((name) => form.controls[name].markAsTouched());
+    return false;
+  }
+
   protected continueFromVehicle(): void {
-    if (this.vehicle.invalid) {
-      this.vehicle.markAllAsTouched();
+    if (!this.checkFields(this.vehicle, VEHICLE_STEP_FIELDS)) {
       return;
     }
+    this.saveVehicleThen('details');
+  }
+
+  protected continueFromDetails(): void {
+    if (!this.checkFields(this.vehicle, DETAILS_STEP_FIELDS)) {
+      return;
+    }
+    if (this.vehicle.invalid) {
+      // The vehicle step is the one that is wrong: send the seller back to it.
+      this.vehicle.markAllAsTouched();
+      this.goTo('vehicule');
+      return;
+    }
+    this.saveVehicleThen('prix');
+  }
+
+  /**
+   * On a saved listing, the vehicle is saved as each of its two steps is left; before there is
+   * one, there is nothing the API would accept yet, and the seller simply moves on.
+   */
+  private saveVehicleThen(next: Step): void {
     const listing = this.listing();
-    if (!listing?.id) {
-      // Nothing to save yet: the draft cannot exist until it has a price and a location.
-      this.goTo('offre');
+    if (!listing?.id || this.vehicle.invalid) {
+      this.goTo(next);
       return;
     }
     this.save(
@@ -591,18 +756,27 @@ export class ListingEditorPage {
         id: listing.id,
         updateListingRequest: toVehicleUpdate(this.vehicle.getRawValue(), this.makes() ?? [], this.models()),
       }),
-      () => this.goTo('offre'),
+      () => this.goTo(next),
     );
   }
 
-  protected continueFromOffer(): void {
-    if (this.offer.invalid || this.vehicle.invalid) {
-      this.offer.markAllAsTouched();
+  protected continueFromPrice(): void {
+    const { title } = this.offer.controls;
+    if (title.invalid) {
+      // Asked for at « Description », after the photos; suggested here, since a draft has one.
+      title.setValue(suggestedTitle(this.vehicle.getRawValue(), this.makes() ?? [], this.models()));
+    }
+    if (!this.checkFields(this.offer, PRICE_STEP_FIELDS)) {
+      return;
+    }
+    if (this.vehicle.invalid) {
+      // The draft needs both halves. Send the seller back to the one that is wrong.
       this.vehicle.markAllAsTouched();
-      if (this.vehicle.invalid) {
-        // The draft needs both halves. Send the seller back to the one that is wrong.
-        this.goTo('vehicule');
-      }
+      this.goTo(this.fieldsValid(this.vehicle, VEHICLE_STEP_FIELDS) ? 'details' : 'vehicule');
+      return;
+    }
+    if (this.offer.invalid) {
+      this.offer.markAllAsTouched();
       return;
     }
     const listing = this.listing();
@@ -615,7 +789,7 @@ export class ListingEditorPage {
     }
 
     // The draft is created here. From now on the URL is the listing's own, so a reload
-    // carries on with it rather than starting an empty form.
+    // carries on with it rather than starting an empty form; the copy in this browser goes.
     this.save(
       this.api.create({
         createListingRequest: toCreateRequest(
@@ -626,11 +800,30 @@ export class ListingEditorPage {
           this.models(),
         ),
       }),
-      (created) =>
+      (created) => {
+        clearSellDraft();
+        this.keptLocally.set(false);
         void this.router.navigate([MY_LISTINGS, created.id, 'modifier'], {
           queryParams: { etape: 'photos' },
           replaceUrl: true,
-        }),
+        });
+      },
+    );
+  }
+
+  protected continueFromDescription(): void {
+    const id = this.listing()?.id;
+    if (!this.checkFields(this.offer, DESCRIPTION_STEP_FIELDS) || !id) {
+      return;
+    }
+    if (this.offer.invalid) {
+      this.offer.markAllAsTouched();
+      this.goTo('prix');
+      return;
+    }
+    this.save(
+      this.api.update({ id, updateListingRequest: toOfferUpdate(this.offer.getRawValue(), this.market()) }),
+      () => this.goTo('recapitulatif'),
     );
   }
 

@@ -47,6 +47,11 @@ import { InfoPage } from './info-page';
               <td>Les annonces que vous comparez, quatre au plus.</td>
               <td>Les retrouver dans « Comparer ». Gardées dans ce navigateur seulement.</td>
             </tr>
+            <tr data-key="autox.sell-draft">
+              <td><code>autox.sell-draft</code></td>
+              <td>Ce que vous avez saisi sur « Vendre » avant l’enregistrement du brouillon.</td>
+              <td>Ne pas le perdre en fermant l’onglet. Effacé dès que le brouillon est enregistré, ou avec « Recommencer ».</td>
+            </tr>
             <tr data-key="autox.search.recent">
               <td><code>autox.search.recent</code></td>
               <td>Vos dernières recherches.</td>

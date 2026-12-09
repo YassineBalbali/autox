@@ -24,6 +24,7 @@ import { FlashService } from '../../core/ui/flash.service';
 import { NBSP, formatIntegerFr } from '../../shared/format/number';
 import { ListingEditorPage } from './listing-editor-page';
 import { OTHER } from './listing-form';
+import { SELL_DRAFT_STORAGE_KEY } from './sell-draft';
 
 const BASE = 'http://api.test';
 const API = `${BASE}/api/v1`;
@@ -124,7 +125,11 @@ describe('ListingEditorPage', () => {
     await settle();
   }
 
-  async function visit(url: string, makes: unknown = MAKES): Promise<void> {
+  async function visit(url: string, makes: unknown = MAKES, { keepStorage = false } = {}): Promise<void> {
+    if (!keepStorage) {
+      // What one test typed on « Vendre » is kept in the browser; the next starts afresh.
+      localStorage.clear();
+    }
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -211,7 +216,15 @@ describe('ListingEditorPage', () => {
     await fill('Carburant', 'DIESEL');
     await fill('Puissance', '130');
     await fill('Boîte', 'MANUAL');
+  }
+
+  /** From an empty « Vendre » to the price step, through the vehicle and its details. */
+  async function toPrice(): Promise<void> {
+    await visit('/vendre');
+    await fillVehicle();
+    await submit();
     await fill('État', 'USED');
+    await submit();
   }
 
   async function fillOffer(): Promise<void> {
@@ -225,7 +238,7 @@ describe('ListingEditorPage', () => {
       const conditions = () =>
         Array.from((control('État') as HTMLSelectElement).options).map((option) => option.textContent?.trim());
 
-      await visit('/vendre');
+      await visit('/vendre?etape=details');
       expect(conditions()).not.toContain('Neuf');
       expect(conditions()).toContain('Occasion');
 
@@ -234,15 +247,17 @@ describe('ListingEditorPage', () => {
       expect(conditions()).toContain('Neuf');
     });
 
-    it('opens on the first of four steps, having sent nothing but reference lookups', async () => {
+    it('opens on the first of six steps, having sent nothing but reference lookups', async () => {
       await visit('/vendre');
 
       expect(root.querySelector('h1')?.textContent).toBe('Déposer une annonce');
       expect(Array.from(root.querySelectorAll('.steps__item')).map((item) => item.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
         '1 Véhicule',
-        '2 Prix et description',
-        '3 Photos',
-        '4 Aperçu et publication',
+        '2 Détails',
+        '3 Prix',
+        '4 Photos',
+        '5 Description',
+        '6 Récapitulatif',
       ]);
       expect(currentStep()).toBe('1 Véhicule');
       backend.expectNone(`${API}/listings`);
@@ -251,6 +266,8 @@ describe('ListingEditorPage', () => {
     it('shows the damage fields only once the vehicle is declared damaged, then requires them', async () => {
       await visit('/vendre');
       await fillVehicle();
+      await submit();
+      await fill('État', 'USED');
       const damaged = () => root.querySelector('[data-field="damaged"]') as HTMLInputElement;
       expect(damaged().checked).toBe(false);
       expect(root.querySelector('[data-section="damage"]')).toBeNull();
@@ -272,6 +289,7 @@ describe('ListingEditorPage', () => {
       (root.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
       await settle();
       expect(root.querySelector('.field__error')).toBeNull();
+      expect(router.url).toBe('/vendre?etape=prix');
     });
 
     it('offers the catalogue’s makes, then a way out of the catalogue', async () => {
@@ -327,8 +345,8 @@ describe('ListingEditorPage', () => {
       await visit('/vendre');
       await submit();
 
-      // Make, year, mileage, fuel, power, gearbox and condition.
-      expect(errors()).toEqual(Array.from({ length: 7 }, () => 'Ce champ est obligatoire.'));
+      // Make, year, mileage, fuel, power and gearbox: the condition is the next step's.
+      expect(errors()).toEqual(Array.from({ length: 6 }, () => 'Ce champ est obligatoire.'));
       expect(router.url).toBe('/vendre');
     });
 
@@ -357,9 +375,30 @@ describe('ListingEditorPage', () => {
       await fillVehicle();
       await submit();
 
-      expect(router.url).toBe('/vendre?etape=offre');
-      expect(currentStep()).toBe('2 Prix et description');
+      expect(router.url).toBe('/vendre?etape=details');
+      expect(currentStep()).toBe('2 Détails');
       backend.expectNone(`${API}/listings`);
+    });
+  });
+
+  describe('creating: the details', () => {
+    it('asks for the condition, and says so in French', async () => {
+      await visit('/vendre');
+      await fillVehicle();
+      await submit();
+      await submit();
+
+      expect(errors()).toEqual(['Ce champ est obligatoire.']);
+      expect(router.url).toBe('/vendre?etape=details');
+    });
+
+    it('sends the seller back to the vehicle when the details are opened on their own', async () => {
+      await visit('/vendre?etape=details');
+      await fill('État', 'USED');
+      await submit();
+
+      expect(router.url).toBe('/vendre?etape=vehicule');
+      expect(errors().length).toBeGreaterThan(0);
     });
   });
 
@@ -367,11 +406,11 @@ describe('ListingEditorPage', () => {
     const progress = () => root.querySelector('.progress__label')?.textContent?.replace(/\s+/g, ' ').trim();
     const done = () => root.querySelectorAll('.progress__segment--done').length;
 
-    it('says which step of how many, by name, with a bar of four', async () => {
+    it('says which step of how many, by name, with a bar of six', async () => {
       await visit('/vendre');
 
-      expect(progress()).toBe('Étape 1 sur 4 Véhicule');
-      expect(root.querySelectorAll('.progress__segment')).toHaveLength(4);
+      expect(progress()).toBe('Étape 1 sur 6 Véhicule');
+      expect(root.querySelectorAll('.progress__segment')).toHaveLength(6);
       expect(done()).toBe(1);
       // The bar repeats the words; a screen reader is given the words only.
       expect(root.querySelector('.progress__bar')?.getAttribute('aria-hidden')).toBe('true');
@@ -382,7 +421,7 @@ describe('ListingEditorPage', () => {
       await fillVehicle();
       await submit();
 
-      expect(progress()).toBe('Étape 2 sur 4 Prix et description');
+      expect(progress()).toBe('Étape 2 sur 6 Détails');
       expect(done()).toBe(2);
     });
   });
@@ -472,6 +511,7 @@ describe('ListingEditorPage', () => {
       });
 
       it('saves its price, and is given a power once one is typed', async () => {
+        // « offre », the price step's name before there were six, still opens it.
         await edit('offre', withoutPower());
         await fill('Prix', '14 500');
         await submit();
@@ -504,10 +544,11 @@ describe('ListingEditorPage', () => {
       expect(control('Carburant')?.value).toBe('DIESEL');
       expect(control('Puissance')?.value).toBe('130');
       expect(control('Boîte')?.value).toBe('AUTOMATIC');
-      // A car with a value to estimate has been on the road.
-      expect(control('État')?.value).toBe('USED');
       // Filled, not sent: nothing is saved until the seller says so.
       expect(open(`${API}/listings`)).toHaveLength(0);
+      // A car with a value to estimate has been on the road.
+      await submit();
+      expect(control('État')?.value).toBe('USED');
     });
 
     it('leaves out what is not valid, and a make the catalogue does not have', async () => {
@@ -528,7 +569,8 @@ describe('ListingEditorPage', () => {
 
       expect(control('Marque (saisie libre)')).not.toBeNull();
       expect(control('Modèle (saisie libre)')).not.toBeNull();
-      expect(root.querySelectorAll('select')).toHaveLength(5);
+      // Make, fuel and gearbox: the model's list has gone.
+      expect(root.querySelectorAll('select')).toHaveLength(3);
     });
 
     it('opens one text field for "another model" of a catalogue make', async () => {
@@ -551,7 +593,7 @@ describe('ListingEditorPage', () => {
       await fill('Marque (saisie libre)', 'Aixam');
       await fill('Modèle (saisie libre)', 'City');
       await submit();
-      expect(router.url).toBe('/vendre?etape=offre');
+      expect(router.url).toBe('/vendre?etape=details');
     });
 
     it('sends a typed vehicle as text, never as half an id', async () => {
@@ -559,6 +601,8 @@ describe('ListingEditorPage', () => {
       await fillVehicle();
       await fill('Modèle', OTHER);
       await fill('Modèle (saisie libre)', '308 SW');
+      await submit();
+      await fill('État', 'USED');
       await submit();
       await fillOffer();
       await submit();
@@ -583,31 +627,28 @@ describe('ListingEditorPage', () => {
       await fill('Carburant', 'DIESEL');
       await fill('Puissance', '130');
       await fill('Boîte', 'MANUAL');
-      await fill('État', 'USED');
       await submit();
 
-      expect(router.url).toBe('/vendre?etape=offre');
+      expect(router.url).toBe('/vendre?etape=details');
     });
   });
 
-  describe('creating: the offer, and the draft', () => {
-    async function toOffer(): Promise<void> {
-      await visit('/vendre');
-      await fillVehicle();
-      await submit();
-    }
+  describe('creating: the price, and the draft', () => {
+    const toOffer = toPrice;
 
-    it('suggests a title from the vehicle, which the seller may change', async () => {
+    it('suggests a title from the vehicle, sent with the draft and changed at « Description »', async () => {
       await toOffer();
+      await fillOffer();
+      await submit();
 
-      expect((control('Titre') as HTMLInputElement).value).toBe('Peugeot 308 BlueHDi 130');
+      expect(open(`${API}/listings`)[0].request.body).toMatchObject({ title: 'Peugeot 308 BlueHDi 130' });
     });
 
     it('does not overwrite a title the seller has typed', async () => {
-      await toOffer();
+      await edit('description');
       await fill('Titre', 'Ma 308, très propre');
-      await press('Précédent');
-      await submit();
+      await press('3 Prix');
+      await press('5 Description');
 
       expect((control('Titre') as HTMLInputElement).value).toBe('Ma 308, très propre');
     });
@@ -623,7 +664,6 @@ describe('ListingEditorPage', () => {
     it('creates the draft with one POST carrying both steps', async () => {
       await toOffer();
       await fillOffer();
-      await fill('Description', 'Première main.');
       (root.querySelector('input[type=checkbox]') as HTMLInputElement).click();
       await settle();
       await submit();
@@ -644,7 +684,8 @@ describe('ListingEditorPage', () => {
         condition: 'USED',
         damage: { damaged: false },
         title: 'Peugeot 308 BlueHDi 130',
-        description: 'Première main.',
+        // Written at « Description », after the photos.
+        description: '',
         // 15 990 €, in cents.
         priceAmount: 1_599_000,
         currencyCode: 'EUR',
@@ -671,7 +712,7 @@ describe('ListingEditorPage', () => {
       await settle();
       await answerReference();
 
-      expect(currentStep()).toBe('3 Photos');
+      expect(currentStep()).toBe('4 Photos');
       expect(root.querySelector('app-photo-uploader')).not.toBeNull();
       // Still exactly one POST: the draft is not created again on arrival.
       backend.expectNone(`${API}/listings`);
@@ -699,21 +740,20 @@ describe('ListingEditorPage', () => {
       expect(text()).not.toContain('VALIDATION_FAILED');
       expect(text()).not.toContain('must match');
       expect((control('Prix') as HTMLInputElement).value).toBe('15 990');
-      expect(router.url).toBe('/vendre?etape=offre');
+      expect(router.url).toBe('/vendre?etape=prix');
     });
 
     it('sends the seller back to the vehicle when the offer is opened on its own', async () => {
-      // A reload at step two of a new listing: the first step's answers are gone.
-      await visit('/vendre?etape=offre');
+      // A reload at the price step of a new listing, nothing kept: the vehicle is not known.
+      await visit('/vendre?etape=prix');
       await fillOffer();
-      await fill('Titre', 'Titre');
       await submit();
 
       expect(router.url).toBe('/vendre?etape=vehicule');
       backend.expectNone(`${API}/listings`);
     });
 
-    it.each(['photos', 'apercu'])('has no %s step before there is a listing to attach it to', async (step) => {
+    it.each(['photos', 'description', 'recapitulatif', 'apercu'])('has no %s step before there is a listing to attach it to', async (step) => {
       await visit(`/vendre?etape=${step}`);
 
       expect(currentStep()).toBe('1 Véhicule');
@@ -734,18 +774,21 @@ describe('ListingEditorPage', () => {
       expect((control('Année') as HTMLInputElement).value).toBe('2021');
       expect((control('Kilométrage') as HTMLInputElement).value).toBe('42500');
       expect((control('Carburant') as HTMLSelectElement).value).toBe('DIESEL');
+      await press('2 Détails');
       expect((control('État') as HTMLSelectElement).value).toBe('USED');
     });
 
     it('loads the offer too, the price back in euros', async () => {
-      await edit('offre');
+      await edit('prix');
 
-      expect((control('Titre') as HTMLInputElement).value).toBe('Peugeot 308 BlueHDi 130');
       expect((control('Prix') as HTMLInputElement).value).toBe('15990');
       expect((root.querySelector('input[type=checkbox]') as HTMLInputElement).checked).toBe(true);
-      expect((control('Description') as HTMLInputElement).value).toBe('Première main.');
       expect((control('Code postal') as HTMLInputElement).value).toBe('69003');
       expect((control('Ville') as HTMLInputElement).value).toBe('Lyon');
+
+      await press('5 Description');
+      expect((control('Titre') as HTMLInputElement).value).toBe('Peugeot 308 BlueHDi 130');
+      expect((control('Description') as HTMLInputElement).value).toBe('Première main.');
     });
 
     it('opens the typed fields of a listing recorded outside the catalogue', async () => {
@@ -804,11 +847,26 @@ describe('ListingEditorPage', () => {
       request.flush(listing({ mileageKm: 51000 }));
       await settle();
 
-      expect(router.url).toBe(`/mes-annonces/${ID}/modifier?etape=offre`);
+      expect(router.url).toBe(`/mes-annonces/${ID}/modifier?etape=details`);
     });
 
-    it('saves the offer step with a PATCH, never a second POST', async () => {
-      await edit('offre');
+    it('saves the details step with a PATCH of the vehicle', async () => {
+      await edit('details');
+      await fill('Carrosserie', 'SUV');
+      await submit();
+
+      const request = open(`${API}/listings/${ID}`)[0];
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toMatchObject({ bodyType: 'SUV', condition: 'USED' });
+      expect(request.request.body).not.toHaveProperty('priceAmount');
+      request.flush(listing());
+      await settle();
+
+      expect(router.url).toBe(`/mes-annonces/${ID}/modifier?etape=prix`);
+    });
+
+    it('saves the price step with a PATCH, never a second POST', async () => {
+      await edit('prix');
       await fill('Prix', '14 500');
       await submit();
 
@@ -826,12 +884,14 @@ describe('ListingEditorPage', () => {
       await edit('vehicule');
 
       expect(Array.from(root.querySelectorAll('button.steps__link')).map((step) => step.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-        '2 Prix et description',
-        '3 Photos',
-        '4 Aperçu et publication',
+        '2 Détails',
+        '3 Prix',
+        '4 Photos',
+        '5 Description',
+        '6 Récapitulatif',
       ]);
 
-      await press('3 Photos');
+      await press('4 Photos');
       expect(router.url).toBe(`/mes-annonces/${ID}/modifier?etape=photos`);
     });
 
@@ -843,6 +903,34 @@ describe('ListingEditorPage', () => {
 
       expect(root.querySelector('.alert--error')?.textContent).toContain('Cette action n’est pas possible dans l’état actuel.');
       expect(router.url).toBe(`/mes-annonces/${ID}/modifier?etape=vehicule`);
+    });
+
+    it('saves the title and the description at « Description », then shows the summary', async () => {
+      await edit('description');
+      await fill('Titre', 'Ma 308, très propre');
+      await fill('Description', 'Deux propriétaires, carnet complet.');
+      await submit();
+
+      const request = open(`${API}/listings/${ID}`)[0];
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toMatchObject({
+        title: 'Ma 308, très propre',
+        description: 'Deux propriétaires, carnet complet.',
+        priceAmount: 1_599_000,
+      });
+      request.flush(listing({ title: 'Ma 308, très propre' }));
+      await settle();
+
+      expect(router.url).toBe(`/mes-annonces/${ID}/modifier?etape=recapitulatif`);
+    });
+
+    it('requires a title at « Description »', async () => {
+      await edit('description');
+      await fill('Titre', '');
+      await submit();
+
+      expect(errors()).toEqual(['Ce champ est obligatoire.']);
+      backend.expectNone(`${API}/listings/${ID}`);
     });
 
     it('shows a not-found page for a listing that is not the caller’s, or is gone', async () => {
@@ -886,7 +974,7 @@ describe('ListingEditorPage', () => {
       await press('Supprimer');
       open(`${API}/listings/${ID}/images/a`)[0].flush(null);
       await settle();
-      await press('Voir l’aperçu');
+      await press('6 Récapitulatif');
       open(`${API}/listings/mine/quota`).forEach((request) => request.flush({ active: 0, limit: 5, canPublish: true }));
       await settle();
 
@@ -900,7 +988,7 @@ describe('ListingEditorPage', () => {
     const withPhoto = () => listing({ images: [image('a', 0), image('b', 1)] });
 
     it('shows the listing as a buyer will see it', async () => {
-      await edit('apercu', withPhoto(), ok);
+      await edit('recapitulatif', withPhoto(), ok);
 
       expect(root.querySelector('.preview__title')?.textContent).toBe('Peugeot 308 BlueHDi 130');
       expect(root.querySelector('.preview app-price')?.textContent).toContain(`15${NBSP}990${NBSP}€`);
@@ -924,14 +1012,14 @@ describe('ListingEditorPage', () => {
     });
 
     it('offers to go online when there is a photo and room under the cap', async () => {
-      await edit('apercu', withPhoto(), ok);
+      await edit('recapitulatif', withPhoto(), ok);
 
       expect(publishButton()?.disabled).toBe(false);
       expect(root.querySelector('[data-rule]')).toBeNull();
     });
 
     it('explains, before the button is pressed, that the address has to be verified, and keeps the draft', async () => {
-      await edit('apercu', withPhoto(), ok);
+      await edit('recapitulatif', withPhoto(), ok);
       TestBed.inject(AuthService).setUser({ emailVerificationPending: true });
       await harness.fixture.whenStable();
 
@@ -941,7 +1029,7 @@ describe('ListingEditorPage', () => {
     });
 
     it('explains, before the button is pressed, that a photo is needed', async () => {
-      await edit('apercu', listing(), ok);
+      await edit('recapitulatif', listing(), ok);
 
       expect(root.querySelector('[data-rule=photo]')?.textContent).toContain(
         'Ajoutez au moins une photo pour mettre l’annonce en ligne.',
@@ -951,7 +1039,7 @@ describe('ListingEditorPage', () => {
     });
 
     it('explains the cap for a private seller who has reached it', async () => {
-      await edit('apercu', withPhoto(), { active: 5, limit: 5, canPublish: false });
+      await edit('recapitulatif', withPhoto(), { active: 5, limit: 5, canPublish: false });
 
       const rule = root.querySelector('[data-rule=cap]')?.textContent?.replace(/\s+/g, ' ');
       expect(rule).toContain('Vous avez déjà 5 annonces en ligne, le maximum pour un compte particulier (5).');
@@ -960,7 +1048,7 @@ describe('ListingEditorPage', () => {
     });
 
     it('sends nothing when the disabled button is pressed anyway', async () => {
-      await edit('apercu', listing(), ok);
+      await edit('recapitulatif', listing(), ok);
       publishButton()!.disabled = false;
       publishButton()!.click();
       await settle();
@@ -970,14 +1058,14 @@ describe('ListingEditorPage', () => {
 
     it('leaves the decision to the API when the quota cannot be read', async () => {
       // Unknown is not "no".
-      await edit('apercu', withPhoto(), null);
+      await edit('recapitulatif', withPhoto(), null);
 
       expect(publishButton()?.disabled).toBe(false);
       expect(root.querySelector('[data-rule=cap]')).toBeNull();
     });
 
     it('publishes, then returns to the seller’s listings with a confirmation', async () => {
-      await edit('apercu', withPhoto(), ok);
+      await edit('recapitulatif', withPhoto(), ok);
       await press('Mettre en ligne');
 
       const request = open(`${API}/listings/${ID}/publish`)[0];
@@ -991,7 +1079,7 @@ describe('ListingEditorPage', () => {
     });
 
     it('explains the cap when it was reached between the check and the click', async () => {
-      await edit('apercu', withPhoto(), ok);
+      await edit('recapitulatif', withPhoto(), ok);
       await press('Mettre en ligne');
       open(`${API}/listings/${ID}/publish`)[0].flush(
         { code: ErrorCode.ACTIVE_LISTING_LIMIT_REACHED, message: 'limit' },
@@ -1005,11 +1093,11 @@ describe('ListingEditorPage', () => {
       expect(text()).not.toContain('ACTIVE_LISTING_LIMIT_REACHED');
       // And the button now reflects it.
       expect(publishButton()?.disabled).toBe(true);
-      expect(router.url).toContain('etape=apercu');
+      expect(router.url).toContain('etape=recapitulatif');
     });
 
     it('explains a missing photo when the API is the one to notice', async () => {
-      await edit('apercu', withPhoto(), ok);
+      await edit('recapitulatif', withPhoto(), ok);
       await press('Mettre en ligne');
       open(`${API}/listings/${ID}/publish`)[0].flush(
         { code: ErrorCode.PHOTO_REQUIRED },
@@ -1022,7 +1110,7 @@ describe('ListingEditorPage', () => {
 
     it('has no publish button for a listing that is already online, and says its edits are live', async () => {
       await edit(
-        'apercu',
+        'recapitulatif',
         listing({ status: ACTIVE, allowedTransitions: [PAUSED, SOLD, REMOVED] as unknown as Set<ListingStatus>, images: [image('a', 0)] }),
       );
 
@@ -1033,18 +1121,121 @@ describe('ListingEditorPage', () => {
     });
 
     it('has no publish button for a listing whose state does not allow going online', async () => {
-      await edit('apercu', listing({ status: SOLD, allowedTransitions: [REMOVED] as unknown as Set<ListingStatus> }));
+      await edit('recapitulatif', listing({ status: SOLD, allowedTransitions: [REMOVED] as unknown as Set<ListingStatus> }));
 
       expect(publishButton()).toBeNull();
       expect(text()).toContain('ne peut pas être mise en ligne depuis cette page');
     });
 
     it('can be left for later, the draft kept', async () => {
-      await edit('apercu', withPhoto(), ok);
+      await edit('recapitulatif', withPhoto(), ok);
       await press('Plus tard');
 
       expect(router.url).toBe('/mes-annonces');
       backend.expectNone(`${API}/listings/${ID}/publish`);
+    });
+  });
+  describe('beside the steps', () => {
+    const card = () => root.querySelector('[data-preview]') as HTMLElement | null;
+    const tip = () => root.querySelector('[data-tip]')?.textContent?.replace(/\s+/g, ' ').trim();
+
+    it('shows the listing as it will look in the results, as it is typed, linking nowhere', async () => {
+      await toPrice();
+      await fill('Prix', '15990');
+      await fill('Code postal', '69003');
+      await fill('Ville', 'Lyon');
+
+      const preview = card()!.textContent!.replace(/\s+/g, ' ');
+      expect(preview).toContain('Peugeot 308');
+      expect(preview).toContain('BlueHDi 130');
+      expect(preview).toContain('2021');
+      expect(preview).toContain('Diesel');
+      expect(preview).toMatch(/15\s990\s€/);
+      expect(preview).toContain('Lyon');
+      // A preview: no link, no heart, no « Comparer », nothing to press.
+      expect(card()!.querySelector('a, button')).toBeNull();
+      expect(card()!.hasAttribute('inert')).toBe(true);
+    });
+
+    it('gives one « Conseil » per step', async () => {
+      await visit('/vendre');
+      expect(tip()).toContain('Conseil');
+      expect(tip()).toContain('motorisation courante');
+
+      await edit('photos');
+      expect(tip()).toContain('La première photo est celle des résultats');
+    });
+
+    it('shows the full preview at the summary, not the card', async () => {
+      await edit('recapitulatif', listing(), { active: 0, limit: 5, canPublish: true });
+
+      expect(card()).toBeNull();
+      expect(tip()).toContain('Relisez l’annonce comme un acheteur');
+    });
+  });
+
+  describe('before the server has the draft, kept in this browser', () => {
+    const kept = () => JSON.parse(localStorage.getItem(SELL_DRAFT_STORAGE_KEY) ?? 'null');
+
+    it('keeps what is typed, and finds it again on the next visit', async () => {
+      await visit('/vendre');
+      await fillVehicle();
+
+      expect(kept()).toMatchObject({ owner: null, vehicle: { make: 'make-peugeot', model: 'model-308', year: '2021' } });
+      expect(root.querySelector('[data-local-draft]')).not.toBeNull();
+
+      await visit('/vendre', MAKES, { keepStorage: true });
+      await answerModels();
+      expect(control('Marque')?.value).toBe('make-peugeot');
+      expect(control('Modèle')?.value).toBe('model-308');
+      expect(control('Kilométrage')?.value).toBe('42 500');
+      backend.expectNone(`${API}/listings`);
+    });
+
+    it('is another account’s to find, not this one’s', async () => {
+      localStorage.setItem(
+        SELL_DRAFT_STORAGE_KEY,
+        JSON.stringify({ owner: 'someone-else', vehicle: { year: '2019' }, offer: {} }),
+      );
+      await visit('/vendre', MAKES, { keepStorage: true });
+
+      expect(control('Année')?.value).toBe('');
+    });
+
+    it('takes a car from La Cote over what was kept', async () => {
+      localStorage.setItem(SELL_DRAFT_STORAGE_KEY, JSON.stringify({ owner: null, vehicle: { year: '2015' }, offer: {} }));
+      await visit('/vendre?annee=2021', MAKES, { keepStorage: true });
+
+      expect(control('Année')?.value).toBe('2021');
+    });
+
+    it('is removed once the server has the draft', async () => {
+      await toPrice();
+      await fillOffer();
+      expect(kept()).not.toBeNull();
+      await submit();
+      open(`${API}/listings`)[0].flush(listing());
+      await settle();
+
+      expect(kept()).toBeNull();
+    });
+
+    it('is removed, and the form emptied, with « Recommencer »', async () => {
+      await visit('/vendre');
+      await fill('Année', '2021');
+      await press('Recommencer');
+
+      expect(kept()).toBeNull();
+      expect(control('Année')?.value).toBe('');
+      expect(root.querySelector('[data-local-draft]')).toBeNull();
+    });
+
+    it('is not used while editing a saved listing', async () => {
+      await edit('vehicule');
+      await fill('Kilométrage', '51 000');
+
+      expect(kept()).toBeNull();
+      expect(root.querySelector('[data-local-draft]')).toBeNull();
     });
   });
 });
