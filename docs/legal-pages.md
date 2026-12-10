@@ -99,6 +99,10 @@ address, then queues one last e-mail to it (`ACCOUNT_DELETED`, through the outbo
 - **Records kept without personal data**: a moderation decision outlives its listing without its
   note; the administration log loses the addresses and a suspension's reason (its trigger allows
   only clearing those).
+- **« Pro vérifié » decisions** (`pro_verification_decision`) are deleted with the account: they
+  name the company and its SIRET. Decisions an administrator made keep the decision and lose the
+  administrator's address when that administrator's account is deleted. Both are the only changes
+  the table's trigger allows.
 - **Signed out at once**: the refresh tokens are deleted, and the access token still in hand is
   refused from the next request (401 `INVALID_TOKEN`): `CurrentAdminAuthenticationConverter` reads
   the account's row on every authenticated request, and a deleted or missing account ends there.

@@ -463,9 +463,10 @@ platform's maps app in the app (a `geo:` intent, the web link if nothing answers
 key. The destination is the dealer's name, postcode and town: the street address is not public
 (a sole trader may have given a home address), so the maps app finds the business by name.
 
-**« Pro vérifié » was not built.** Nothing about a professional is checked today: the SIRET is
-free text, not checked for format nor against the INSEE register, and no one approves a
-professional account. Only the e-mail address is verified. A badge would say something untrue.
+**« Pro vérifié » was not built** in this phase (it came next: see below). Nothing about a
+professional was checked then: the SIRET was free text, not checked for format nor against the
+INSEE register, and no one approved a professional account. Only the e-mail address was
+verified. A badge would have said something untrue.
 
 **Bundle:**
 
@@ -479,3 +480,53 @@ professional account. Only the e-mail address is verified. A badge would say som
 | Selling chunk | — | 78.9 kB |
 
 The initial bundle carries the comparison bar and the card's toggle, which every list shows.
+
+## « Pro vérifié » and the dealer's address (December 2026)
+
+Built after phase 2b, web, app and API. Migration **V33** (`V33__pro_verification.sql`), applied
+by Flyway at start-up. Screenshots on a desktop (1440 px) and a phone (360 px):
+`docs/screenshots/pro-verifie/`.
+
+**The SIRET is checked when typed** (registration and the company page, France only): 14 digits
+and the Luhn check digit. La Poste's establishments (SIREN 356 000 000) do not follow Luhn; theirs
+is the sum of the digits being a multiple of 5, except the head office, 356 000 000 00048, which
+does follow Luhn. Spaces, dots and dashes are dropped. The company page checks the number only
+when it changes, so an account from before keeps saving its other fields. This is input
+validation: it gives no badge.
+
+**An administrator approves the account.** A professional starts « Vérification en cours »
+(`pro_profile.verification_status` PENDING; the accounts that existed before V33 too).
+`/admin/professionnels` (« Professionnels », counted in the side menu) lists the queue, oldest
+request first, with the SIRET, the company name, the town and a link to the SIRET on
+annuaire-entreprises.data.gouv.fr. « Approuver », or « Refuser » with a reason (1,000 characters
+at most). Either way the professional gets an e-mail through the outbox (`PRO_APPROVED`,
+`PRO_REJECTED`, with the reason and a link to the company page); demo accounts get none. An
+account without a SIRET cannot be approved. A new SIRET or company name after a decision sends
+the account back to the queue; the company page warns before saving.
+
+**The badge**, « Pro vérifié par AutoX », only on approved accounts: the dealer page and the
+listing's seller card (linked to `/aide`, section « Pro vérifié »), the directory card, result
+cards and rows (« Pro vérifié », with « par AutoX » for screen readers). The same in the app. The
+API says `verified` on the result card's seller, the listing's seller, the directory card and the
+dealer page. The help centre says what it means (the company exists in the public register under
+that SIRET and name) and what it does not (the vehicles, the service, the prices).
+
+**Every decision is logged** in `pro_verification_decision`: the administrator, their address,
+the date, the decision, the reason, and the SIRET and name decided on. A return to the queue is a
+row with no administrator. The table is append-only (a trigger), not the administration log,
+which is purged after a year. It is kept while the account exists and deleted with it; an
+administrator's deleted account clears their address in it. The user page in the administration
+shows the account's history. If DSA traceability later needs it kept for a time after the
+account goes, that is a change to the deletion, not to the table.
+
+**The demo** approves its four dealers at start-up (`DemoData.verifyDealers`), without log rows:
+nobody looked them up, and they are invented.
+
+**« Afficher l'adresse de l'établissement »** on the company page (`pro_profile.show_address`,
+off by default). When it is on, the dealer page shows the address lines with the postcode and
+town, and « Itinéraire » goes there; when it is off, the page shows the town and « Itinéraire »
+uses the name and town, as before. The privacy page says so.
+
+- The town on the dealer page can come from the dealer's listings: professionals do not pick a
+  place on the company page. An address shown with a town from the listings could disagree with
+  it; a postcode and town on the company page would settle it.

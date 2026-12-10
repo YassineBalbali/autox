@@ -56,6 +56,13 @@ recent searches, and its `<h1>`, which is the dealer's name.
   the listing's (`ContactSeller` given a `dealer`).
 - **A phone number** only if the dealer ticked "Afficher ce numéro sur ma page professionnelle"
   (`show_phone`, off by default), and only the company's contact number, never the account's own.
+- **The street address** only if the dealer ticked « Afficher l'adresse de l'établissement »
+  (`show_address`, V33, off by default: a sole trader's address may be their home). Then
+  `DealerPage.address` carries the address lines, the page shows them with the postcode and town,
+  and « Itinéraire » goes to that address. Otherwise `address` is empty and « Itinéraire » goes to
+  the name and town.
+- **« Pro vérifié par AutoX »** when an administrator approved the account
+  (`DealerPage.verified`, `DealerCard.verified`); see `frontend-decisions.md`, « Pro vérifié ».
 - **Never an e-mail address**: `DealerPage` has no field for one.
 
 ## What the dealer sets
@@ -109,5 +116,5 @@ their initials.
 
 ## Not built
 
-- No map, no reviews, no opening hours as structured data (open now / closed), no address on the
-  page: the address fields stay on the company profile and are not shown.
+- No map, no reviews, no opening hours as structured data (open now / closed). The address is
+  shown only when the dealer opts in (above).
