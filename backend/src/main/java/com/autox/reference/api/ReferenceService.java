@@ -160,6 +160,7 @@ public class ReferenceService {
         // Account.
         published.put("UserRole", UserRole.class);
         published.put("UserStatus", UserStatus.class);
+        published.put("ProVerificationStatus", com.autox.user.ProVerificationStatus.class);
 
         // Presentation and protocol.
         published.put("DistanceUnit", DistanceUnit.class);
