@@ -100,14 +100,22 @@ class PriceBadge extends StatelessWidget {
   }
 }
 
-/// "Pro" or "Particulier"; nothing for any other role.
+/// "Pro" or "Particulier"; nothing for any other role. A dealer AutoX has verified shows
+/// « Pro vérifié », and TalkBack hears the whole label, as on the web's cards.
 class SellerBadge extends StatelessWidget {
-  const SellerBadge({super.key, required this.role});
+  const SellerBadge({super.key, required this.role, this.verified = false});
 
   final String? role;
 
+  /// « Pro vérifié par AutoX »: an administrator found the company in the public register.
+  final bool verified;
+
   @override
   Widget build(BuildContext context) {
+    final pro = role == 'PROFESSIONNEL';
+    if (pro && verified) {
+      return const VerifiedBadge(compact: true);
+    }
     final (icon, label) = switch (role) {
       'PROFESSIONNEL' => (LucideIcons.store, 'Pro'),
       'PARTICULIER' => (LucideIcons.user, 'Particulier'),
@@ -116,7 +124,6 @@ class SellerBadge extends StatelessWidget {
     if (label == null) {
       return const SizedBox.shrink();
     }
-    final pro = role == 'PROFESSIONNEL';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2, vertical: AppSpace.s0),
       decoration: BoxDecoration(
@@ -130,6 +137,45 @@ class SellerBadge extends StatelessWidget {
           const SizedBox(width: AppSpace.s1),
           Text(label, style: AppText.tag.copyWith(color: pro ? AppColors.accentStrong : AppColors.inkSoft)),
         ],
+      ),
+    );
+  }
+}
+
+/// « Pro vérifié par AutoX »: an administrator found this professional's company in the public
+/// register under the SIRET and name it gave — nothing about the vehicles or the service (the web's
+/// help centre says so). `compact` reads « Pro vérifié » where a line is short; TalkBack still hears
+/// the whole label.
+class VerifiedBadge extends StatelessWidget {
+  const VerifiedBadge({super.key, this.compact = false});
+
+  final bool compact;
+
+  static const label = 'Pro vérifié par AutoX';
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: label,
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2, vertical: AppSpace.s0),
+        decoration: BoxDecoration(color: AppColors.successSoft, borderRadius: BorderRadius.circular(AppRadius.pill)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(LucideIcons.badgeCheck, size: AppSizes.iconTiny, color: AppColors.success),
+            const SizedBox(width: AppSpace.s1),
+            Flexible(
+              child: Text(
+                compact ? 'Pro vérifié' : label,
+                style: AppText.tag.copyWith(color: AppColors.success),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

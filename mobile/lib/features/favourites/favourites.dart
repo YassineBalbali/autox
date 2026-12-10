@@ -149,7 +149,9 @@ PublicListingSummary summaryOfDetail(PublicListingDetail listing) {
     countryCode: location?.countryCode,
     city: location?.city,
     postalCode: location?.postalCode,
-    seller: seller == null ? null : SellerCard(id: seller.id, displayName: seller.displayName, role: seller.role),
+    seller: seller == null
+        ? null
+        : SellerCard(id: seller.id, displayName: seller.displayName, role: seller.role, verified: seller.verified),
     coverImage: {
       for (final size in const ['CARD', 'THUMBNAIL'])
         if (cover[size]?.url != null)

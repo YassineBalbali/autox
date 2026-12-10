@@ -8,7 +8,7 @@ import '../../../core/labels/labels.g.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/surfaces.dart';
 import '../listing_text.dart';
-import 'listing_tags.dart' show DamageTag;
+import 'listing_tags.dart' show DamageTag, VerifiedBadge;
 
 /// The parts of the listing page, each the web's component of the same name.
 
@@ -450,6 +450,10 @@ class SellerCard extends StatelessWidget {
                       container: true,
                       child: Text(professional ? 'Professionnel' : 'Particulier', style: theme.textTheme.labelMedium),
                     ),
+                  if (professional && (seller?.verified ?? false)) ...[
+                    const SizedBox(height: AppSpace.s1),
+                    const VerifiedBadge(),
+                  ],
                 ],
               ),
             ),
@@ -459,7 +463,7 @@ class SellerCard extends StatelessWidget {
         ),
         if (place != null || since != null) const SizedBox(height: AppSpace.s2),
         if (place != null) _Line(icon: LucideIcons.mapPin, text: place),
-        if (since != null) _Line(icon: LucideIcons.badgeCheck, text: since),
+        if (since != null) _Line(icon: LucideIcons.calendar, text: since),
       ],
     );
   }

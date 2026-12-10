@@ -47,6 +47,16 @@ void main() {
     expect(find.text('Pro'), findsOneWidget);
   });
 
+  testWidgets('a dealer AutoX has verified: « Pro vérifié », the whole label for TalkBack', (tester) async {
+    final json = listingJson();
+    json['seller'] = {...(json['seller']! as Map<String, Object?>), 'verified': true};
+    await _pump(tester, json);
+
+    expect(find.text('Pro vérifié'), findsOneWidget);
+    expect(find.text('Pro'), findsNothing);
+    expect(find.bySemanticsLabel('Pro vérifié par AutoX'), findsOneWidget);
+  });
+
   testWidgets('a new car says "Neuf" instead of its few kilometres', (tester) async {
     await _pump(tester, listingJson(soldNew: true, mileageKm: 15, year: 2026, sellerRole: 'PARTICULIER'));
 

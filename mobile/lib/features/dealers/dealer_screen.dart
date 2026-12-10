@@ -11,6 +11,7 @@ import '../../core/widgets/surfaces.dart';
 import '../listing/listing_text.dart' show memberSince;
 import '../listing/widgets/listing_card.dart';
 import '../listing/widgets/listing_parts.dart' show PageSection;
+import '../listing/widgets/listing_tags.dart' show VerifiedBadge;
 import '../messages/contact_seller.dart';
 import '../search/search_providers.dart';
 import '../search/search_query.dart';
@@ -98,6 +99,7 @@ class _DealerScreenState extends ConsumerState<DealerScreen> {
     final phone = phoneUri(dealer.phone);
     final website = websiteUri(dealer.websiteUrl);
     final directions = directionsOf(dealer);
+    final address = dealerAddress(dealer);
     final place = dealerPlace(dealer.city, dealer.departement);
     final since = memberSince(dealer.memberSince);
     final query = dealer.sellerId == null ? null : SearchQuery(sellerId: dealer.sellerId, offer: _offer);
@@ -122,6 +124,11 @@ class _DealerScreenState extends ConsumerState<DealerScreen> {
                         header: true,
                         child: Text(dealer.name ?? '', style: theme.textTheme.titleLarge),
                       ),
+                      if (dealer.verified ?? false)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: AppSpace.s1),
+                          child: VerifiedBadge(),
+                        ),
                       // Own nodes, so TalkBack reads them after the name, not before it.
                       if (place != null)
                         Semantics(container: true, child: Text(place, style: theme.textTheme.bodySmall)),
@@ -152,7 +159,11 @@ class _DealerScreenState extends ConsumerState<DealerScreen> {
             ),
           ),
         ),
-        if (phone != null || website != null || directions != null || (dealer.openingHours ?? '').trim().isNotEmpty)
+        if (phone != null ||
+            website != null ||
+            directions != null ||
+            address != null ||
+            (dealer.openingHours ?? '').trim().isNotEmpty)
           SliverToBoxAdapter(
             child: PageSection(
               child: Semantics(
@@ -175,6 +186,7 @@ class _DealerScreenState extends ConsumerState<DealerScreen> {
                         value: websiteLabel(dealer.websiteUrl!),
                         onTap: () => open(website),
                       ),
+                    if (address != null) _Contact(icon: LucideIcons.mapPin, label: 'Adresse', value: address),
                     if (directions != null)
                       _Contact(
                         icon: LucideIcons.navigation,

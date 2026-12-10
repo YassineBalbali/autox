@@ -120,7 +120,7 @@ class ListingCard extends StatelessWidget {
                       ] else
                         const Spacer(),
                       const SizedBox(width: AppSpace.s2),
-                      SellerBadge(role: listing.seller?.role),
+                      SellerBadge(role: listing.seller?.role, verified: listing.seller?.verified ?? false),
                     ],
                   ),
                 ],

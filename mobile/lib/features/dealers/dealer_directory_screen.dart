@@ -9,7 +9,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/states.dart';
 import '../listing/listing_locations.dart';
 import '../listing/listing_text.dart' show countFr, memberSince;
-import '../listing/widgets/listing_tags.dart' show imageCacheKey;
+import '../listing/widgets/listing_tags.dart' show VerifiedBadge, imageCacheKey;
 import 'dealer_providers.dart';
 import 'dealer_text.dart';
 
@@ -287,6 +287,11 @@ class DealerCardTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(card.name ?? '', style: theme.textTheme.titleSmall?.copyWith(fontWeight: AppType.bold)),
+                    if (card.verified ?? false)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: AppSpace.s0),
+                        child: VerifiedBadge(compact: true),
+                      ),
                     if (place != null) Text(place, style: theme.textTheme.bodySmall),
                     Text(cardListings(card), style: theme.textTheme.bodySmall?.copyWith(color: AppColors.ink)),
                     if (since != null) Text(since, style: theme.textTheme.labelSmall),

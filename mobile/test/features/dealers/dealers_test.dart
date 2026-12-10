@@ -2,6 +2,7 @@ import 'package:autox/core/links.dart';
 import 'package:autox/features/dealers/dealer_screen.dart';
 import 'package:autox/features/dealers/dealer_text.dart';
 import 'package:autox/features/listing/widgets/listing_card.dart';
+import 'package:autox/features/listing/widgets/listing_tags.dart';
 import 'package:autox_api/autox_api.dart' show DealerCard, DealerPage;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +46,7 @@ void main() {
           'memberSince': '2019-03-15T12:00:00Z',
           'saleListings': 12,
           'leasingListings': 3,
+          'verified': true,
         }),
         '/api/v1/dealers/gone': const FakeResponse.json(404, {'status': 404}),
         '/api/v1/listings': FakeResponse.json(200, pageJson([listingJson()])),
@@ -57,7 +59,7 @@ void main() {
             'items': [
               if (page == 0) ...[
                 _card('garage-bellevue', 'Garage Bellevue', leasing: 3),
-                _card('auto-sud', 'Auto Sud'),
+                {..._card('auto-sud', 'Auto Sud'), 'verified': true},
               ],
               if (page == 1) _card('dernier', 'Le Dernier', sale: 1),
             ],
@@ -86,6 +88,9 @@ void main() {
       expect(find.text('3 professionnels'), findsOneWidget);
       expect(find.text('12 annonces · 3 offres de location'), findsOneWidget);
       expect(find.text('Membre depuis mars 2019'), findsWidgets);
+      // « Pro vérifié » on the verified dealer's card only, the whole label for TalkBack.
+      expect(find.byType(VerifiedBadge), findsOneWidget);
+      expect(find.bySemanticsLabel('Pro vérifié par AutoX'), findsOneWidget);
       // Everything fits on the tall screen: there is nothing to scroll, so the button asks.
       await tester.tap(find.text('Voir plus de professionnels'));
       await tester.pumpAndSettle();
@@ -139,6 +144,18 @@ void main() {
       expect(directionsOf(page(city: ' ')), isNull);
       expect(directionsOf(page(city: null)), isNull);
     });
+
+    test('to the street address when the dealer chose to show it', () {
+      final dealer = DealerPage(
+        name: 'Garage Bellevue',
+        postalCode: '69003',
+        city: 'Lyon',
+        address: ['12 rue des Lilas', ' '],
+      );
+      expect(directionsOf(dealer)!.maps.queryParameters['q'], '12 rue des Lilas, 69003 Lyon');
+      expect(dealerAddress(dealer), '12 rue des Lilas\n69003 Lyon');
+      expect(dealerAddress(page()), isNull);
+    });
   });
 
   group('dealer page', () {
@@ -176,6 +193,9 @@ void main() {
       expect(find.text('Lundi–samedi, 9 h – 19 h'), findsOneWidget);
       expect(find.text('garage-bellevue.fr'), findsOneWidget);
       expect(find.byType(ListingCard), findsOneWidget);
+      // « Pro vérifié par AutoX », whole, under the name; no address unless the dealer shows one.
+      expect(find.text('Pro vérifié par AutoX'), findsOneWidget);
+      expect(find.text('Adresse'), findsNothing);
       expect(http.to('/api/v1/listings').single.uri.queryParameters['sellerId'], 's1');
 
       await tester.tap(find.text('+33 4 78 00 00 00'));
