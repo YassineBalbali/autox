@@ -16,6 +16,7 @@ const BASE = 'http://api.test';
 const QUEUE = `${BASE}/api/v1/admin/listings`;
 const REPORTS = `${BASE}/api/v1/admin/message-reports`;
 const LISTING_REPORTS = `${BASE}/api/v1/admin/listing-reports`;
+const PROS = `${BASE}/api/v1/admin/pros`;
 
 const total = (totalElements: number) => ({ items: [], page: 0, size: 1, totalElements, totalPages: 1, hasNext: false });
 
@@ -44,6 +45,7 @@ describe('AdminLayout', () => {
               { path: '', pathMatch: 'full', component: Page },
               { path: 'moderation', component: Page },
               { path: 'moderation/messages', component: Page },
+              { path: 'professionnels', component: Page },
               { path: 'utilisateurs', component: Page },
               { path: 'utilisateurs/:id', component: Page },
             ],
@@ -61,8 +63,9 @@ describe('AdminLayout', () => {
     }
   }
 
-  async function answer(listings: number, reports: number, listingReports = 0) {
+  async function answer(listings: number, reports: number, listingReports = 0, pros = 0) {
     open(QUEUE).forEach((request) => request.flush(total(listings)));
+    open(PROS).forEach((request) => request.flush(total(pros)));
     open(REPORTS).forEach((request) => request.flush(total(reports)));
     open(LISTING_REPORTS).forEach((request) => request.flush(total(listingReports)));
     await settle();
@@ -72,10 +75,10 @@ describe('AdminLayout', () => {
   const tab = (href: string) => root.querySelector(`.admin__tab[href="${href}"]`) as HTMLElement;
   const badge = (href: string) => tab(href).querySelector('.admin__badge')?.textContent?.trim() ?? null;
 
-  it('lists the four pages in the sidebar and in the tab bar, with the page beside them', async () => {
+  it('lists the five pages in the sidebar and in the tab bar, with the page beside them', async () => {
     await at('/admin');
 
-    const pages = ['/admin', '/admin/moderation', '/admin/moderation/messages', '/admin/utilisateurs'];
+    const pages = ['/admin', '/admin/moderation', '/admin/moderation/messages', '/admin/professionnels', '/admin/utilisateurs'];
     expect(hrefs('.admin__sidebar .admin__link')).toEqual(pages);
     expect(hrefs('.admin__tabs .admin__tab')).toEqual(pages);
     expect(root.querySelector('.admin__content')?.textContent).toContain('page');
@@ -85,7 +88,7 @@ describe('AdminLayout', () => {
     await at('/admin');
 
     const labels = Array.from(root.querySelectorAll('.admin__tab-label')).map((label) => label.textContent?.trim());
-    expect(labels).toEqual(['Tableau', 'Modération', 'Signalements', 'Utilisateurs']);
+    expect(labels).toEqual(['Tableau', 'Modération', 'Signalements', 'Pros', 'Utilisateurs']);
     for (const link of Array.from(root.querySelectorAll('.admin__tab'))) {
       expect(link.firstElementChild?.classList).toContain('admin__tab-icon');
       expect(link.querySelector('.admin__tab-icon app-icon')).not.toBeNull();
@@ -146,6 +149,7 @@ describe('AdminLayout', () => {
     open(QUEUE)[0].flush(total(4));
     open(REPORTS)[0].flush({ status: 500 }, { status: 500, statusText: 'Server Error' });
     open(LISTING_REPORTS).forEach((request) => request.flush(total(2)));
+    open(PROS).forEach((request) => request.flush(total(1)));
     await settle();
 
     expect(root.querySelectorAll('.admin__badge')).toHaveLength(0);
@@ -166,6 +170,7 @@ describe('AdminLayout', () => {
     again[0].flush(total(1));
     open(REPORTS)[0].flush(total(0));
     open(LISTING_REPORTS)[0].flush(total(0));
+    open(PROS)[0].flush(total(0));
     await settle();
     expect(badge('/admin/moderation')).toBe('1');
   });
@@ -178,7 +183,19 @@ describe('AdminLayout', () => {
     expect(tab('/admin/moderation/messages').querySelector('.visually-hidden')?.textContent).toContain('3 signalements ouverts');
   });
 
+  it('counts the professionals waiting for « Pro vérifié » on their own entry', async () => {
+    await at('/admin', null);
+    const pros = open(PROS);
+    expect(pros).toHaveLength(1);
+    expect(pros[0].request.params.get('status')).toBe('PENDING');
+    pros[0].flush(total(2));
+    await answer(0, 0, 0);
+
+    expect(badge('/admin/professionnels')).toBe('2');
+    expect(tab('/admin/professionnels').querySelector('.visually-hidden')?.textContent).toContain('2 professionnels à vérifier');
+  });
+
   it('has a short label for every entry that fits under an icon', () => {
-    expect(ADMIN_NAV.map((item) => item.short ?? item.label)).toEqual(['Tableau', 'Modération', 'Signalements', 'Utilisateurs']);
+    expect(ADMIN_NAV.map((item) => item.short ?? item.label)).toEqual(['Tableau', 'Modération', 'Signalements', 'Pros', 'Utilisateurs']);
   });
 });

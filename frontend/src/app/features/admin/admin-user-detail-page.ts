@@ -11,6 +11,7 @@ import {
   AdminUserDetail,
   AdminUserListing,
   ListingStatus,
+  ProVerificationStatus,
   UserRole,
   UserStatus,
 } from '../../core/api';
@@ -23,7 +24,7 @@ import { SelectField, SelectOption } from '../../shared/forms/select-field';
 import { TextField } from '../../shared/forms/text-field';
 import { requiredText } from '../../shared/forms/validation';
 import { formatPrice } from '../../shared/listing/price';
-import { labelOf } from '../../shared/listing/labels.fr';
+import { labelOf, PRO_VERIFICATION_LABELS } from '../../shared/listing/labels.fr';
 import { MODERATION_ACTION_LABELS, MODERATION_REASON_LABELS } from '../../shared/listing/moderation.fr';
 import { Alert } from '../../shared/ui/alert';
 import { STATUS_LABELS } from '../seller/listing-status';
@@ -105,6 +106,19 @@ export class AdminUserDetailPage {
 
   /** A professional's public page, and whether it is hidden. Null for anyone else. */
   protected readonly dealerPage = computed(() => this.user()?.dealerPage ?? null);
+
+  /** « Pro vérifié »: a professional's standing and every decision about it. Null for anyone else. */
+  protected readonly verification = computed(() => this.user()?.verification ?? null);
+  protected readonly verificationLabels = PRO_VERIFICATION_LABELS;
+  protected readonly verifiedStatus = ProVerificationStatus.APPROVED;
+  protected readonly pendingStatus = ProVerificationStatus.PENDING;
+
+  /** The queue's tab this account is in. */
+  protected queueParams(status: ProVerificationStatus | undefined): Record<string, string | null> {
+    return {
+      statut: status === ProVerificationStatus.APPROVED ? 'verifies' : status === ProVerificationStatus.REJECTED ? 'refuses' : null,
+    };
+  }
 
   /** The suspension in force, for saying why at the top of the page. */
   protected readonly suspension = computed(() =>

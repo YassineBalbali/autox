@@ -10,6 +10,7 @@ import { LeasingOffer } from '../../shared/listing/leasing-offer';
 import { Price, formatPrice } from '../../shared/listing/price';
 import { PriceBadge } from '../../shared/listing/price-badge';
 import { SellerBadge } from '../../shared/listing/seller-badge';
+import { VerifiedBadge } from '../../shared/ui/verified-badge';
 import { CompareToggle } from '../../shared/listing/compare-toggle';
 import { FavouriteButton } from '../../shared/listing/favourite-button';
 import { departmentOf, headlineOf, summaryOfDetail } from '../../shared/listing/summary';
@@ -30,7 +31,7 @@ const MONTH_AND_YEAR = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: '
  */
 @Component({
   selector: 'app-listing-summary',
-  imports: [RouterLink, DamageNotice, LeasingOffer, Price, PriceBadge, SellerBadge, Icon, ContactSeller, MarketLink, FavouriteButton, CompareToggle],
+  imports: [RouterLink, DamageNotice, LeasingOffer, Price, PriceBadge, SellerBadge, VerifiedBadge, Icon, ContactSeller, MarketLink, FavouriteButton, CompareToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './listing-summary.html',
   styleUrl: './listing-summary.scss',

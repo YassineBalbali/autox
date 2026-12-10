@@ -52,6 +52,25 @@
           ]
         },
         {
+          "id": "pro-verifie",
+          "heading": "Que signifie le badge « Pro vérifié par AutoX » ?",
+          "blocks": [
+            {
+              "p": "Une seule chose : l’équipe d’AutoX a retrouvé l’entreprise du vendeur dans le répertoire public des entreprises (l’annuaire de l’INSEE, sur annuaire-entreprises.data.gouv.fr), sous le numéro SIRET et la raison sociale qu’il a indiqués. Le badge figure sur sa page professionnelle, dans l’annuaire des professionnels et sur ses annonces."
+            },
+            {
+              "p": "Il ne garantit **ni l’état des véhicules, ni les prix, ni la qualité du service**, et AutoX n’intervient pas dans la vente. Les [conseils pour acheter](/conseils-achat) valent aussi chez un professionnel vérifié."
+            },
+            {
+              "ul": [
+                "Un professionnel qui vient de s’inscrire n’a pas encore le badge : la vérification est faite à la main, après l’inscription.",
+                "S’il change son SIRET ou sa raison sociale, le badge disparaît jusqu’à une nouvelle vérification.",
+                "Un professionnel sans badge n’est pas pour autant suspect : sa vérification peut être en cours."
+              ]
+            }
+          ]
+        },
+        {
           "id": "pourquoi-ne-puis-je-pas-publier",
           "heading": "Pourquoi ne puis-je pas publier ou écrire ?",
           "blocks": [
@@ -298,7 +317,7 @@
               "ul": [
                 "**Pas de limite d’annonces en ligne** : un particulier en a 5.",
                 "**Votre entreprise sur vos annonces** : raison sociale et informations que vous renseignez dans [Informations de l’entreprise](/mon-compte/entreprise).",
-                "**Votre page dans l’[annuaire des professionnels](/professionnels)** : votre présentation, vos horaires, votre site, votre logo et toutes vos annonces, avec les filtres de la recherche. Les visiteurs vous écrivent depuis la page par la messagerie d’AutoX ; votre téléphone n’y figure que si vous le choisissez. Elle se règle dans [Informations de l’entreprise](/mon-compte/entreprise).",
+                "**Votre page dans l’[annuaire des professionnels](/professionnels)** : votre présentation, vos horaires, votre site, votre logo et toutes vos annonces, avec les filtres de la recherche. Les visiteurs vous écrivent depuis la page par la messagerie d’AutoX ; votre téléphone et l’adresse de votre établissement n’y figurent que si vous le choisissez. Elle se règle dans [Informations de l’entreprise](/mon-compte/entreprise).",
                 "**Les offres de location** : publiez une LOA ou une LLD avec sa mensualité et ses conditions.",
                 "**Le même outil pour tout gérer** : vos annonces dans [Mes annonces](/mes-annonces), vos échanges dans les [messages](/messages)."
               ]
@@ -310,7 +329,10 @@
           "heading": "Ouvrir un compte",
           "blocks": [
             {
-              "p": "[Créez un compte](/inscription) en choisissant « professionnel », avec la raison sociale et le numéro SIRET de l’entreprise, puis vérifiez votre adresse e-mail."
+              "p": "[Créez un compte](/inscription) en choisissant « professionnel », avec la raison sociale et le numéro SIRET (14 chiffres) de l’entreprise, puis vérifiez votre adresse e-mail."
+            },
+            {
+              "p": "Notre équipe recherche ensuite votre entreprise dans le répertoire public des entreprises. Une fois retrouvée, le badge [« Pro vérifié par AutoX »](/aide) s’affiche sur votre page et vos annonces ; sinon, vous recevez le motif par e-mail et pouvez corriger vos informations. Vos annonces sont en ligne dans les deux cas."
             }
           ]
         },

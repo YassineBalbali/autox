@@ -18,6 +18,7 @@ import { ContactSeller } from '../listing/contact-seller';
 import { SearchPage } from '../search/search-page';
 import { memberSinceFr } from './dealer-directory-page';
 import { directionsUrl } from './dealer-directions';
+import { VerifiedBadge } from '../../shared/ui/verified-badge';
 
 /**
  * A professional's page, at `/professionnels/<slug>`: who they are, how to reach them, and their
@@ -32,7 +33,7 @@ import { directionsUrl } from './dealer-directions';
  */
 @Component({
   selector: 'app-dealer-page',
-  imports: [RouterLink, Alert, Icon, NotFound, DealerLogo, ContactSeller, SearchPage],
+  imports: [RouterLink, Alert, Icon, NotFound, DealerLogo, ContactSeller, SearchPage, VerifiedBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dealer-page.html',
   styleUrl: './dealer-page.scss',

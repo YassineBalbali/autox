@@ -7,6 +7,7 @@ import { DealerCard, DealerDirectory, DealerSort, DealersService } from '../../c
 import { ErrorMessageService } from '../../core/errors/error-message.service';
 import { PageMeta } from '../../core/ui/page-meta';
 import { DealerLogo } from '../../shared/dealer/dealer-logo';
+import { VerifiedBadge } from '../../shared/ui/verified-badge';
 import { departementLabel } from '../../shared/dealer/departements.fr';
 import { countFr } from '../../shared/format/plural';
 import { Alert } from '../../shared/ui/alert';
@@ -56,7 +57,7 @@ export function toDirectoryParams(query: DirectoryQuery): Record<string, string>
  */
 @Component({
   selector: 'app-dealer-directory-page',
-  imports: [RouterLink, Alert, Icon, DealerLogo],
+  imports: [RouterLink, Alert, Icon, DealerLogo, VerifiedBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dealer-directory-page.html',
   styleUrl: './dealer-directory-page.scss',

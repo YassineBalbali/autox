@@ -105,6 +105,11 @@
       "PROFESSIONNEL": "Professionnel",
       "ADMIN": "AutoX"
     },
+    "ProVerificationStatus": {
+      "PENDING": "Vérification en cours",
+      "APPROVED": "Pro vérifié par AutoX",
+      "REJECTED": "Vérification refusée"
+    },
     "PriceLevel": {
       "GOOD_DEAL": "Bonne affaire",
       "MARKET": "Prix du marché",
@@ -462,6 +467,7 @@
     "wholeNumber": "Saisissez un nombre entier, sans décimale.",
     "website": "Saisissez une adresse web, par exemple https://www.mon-garage.fr.",
     "range": "Saisissez une valeur entre {min} et {max}.",
+    "siret": "Ce SIRET n’est pas valide : il compte 14 chiffres, à recopier depuis votre extrait Kbis ou l’avis de situation INSEE.",
     "invalid": "Cette valeur n’est pas valide."
   },
   "messages": {

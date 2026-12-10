@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 
-import { BASE_PATH, UserProfileResponse, UserRole } from '../../core/api';
+import { BASE_PATH, ProVerificationStatus, UserProfileResponse, UserRole } from '../../core/api';
 import { TOKEN_STORE, StoredTokens, TokenStore } from '../../core/auth/token-store';
 import { normaliseWebsite, websiteValidator } from '../../shared/forms/validation';
 import { AccountProfileStore } from './account-profile.store';
@@ -129,6 +129,77 @@ describe('CompanyPage', () => {
 
     backend.expectNone((r) => r.method === 'PATCH');
     expect(root.textContent).toContain('Saisissez une adresse web');
+  });
+
+  describe('« Pro vérifié par AutoX »', () => {
+    const at = (verificationStatus: ProVerificationStatus, extra: object = {}) =>
+      show({ ...DEALER, professional: { ...DEALER.professional, verificationStatus, ...extra } });
+
+    it('shows the badge once approved, with its date', async () => {
+      await at(ProVerificationStatus.APPROVED, { verificationDecidedAt: '2026-12-01T10:00:00Z' });
+
+      const line = root.querySelector('[data-verification="APPROVED"]');
+      expect(line?.querySelector('[data-verified]')?.textContent).toContain('Pro vérifié par AutoX');
+      expect(line?.textContent).toContain('1 décembre 2026');
+    });
+
+    it('says the check is under way, and what it looks for', async () => {
+      await at(ProVerificationStatus.PENDING);
+
+      expect(root.querySelector('[data-verification="PENDING"]')?.textContent).toContain('répertoire public des entreprises');
+      expect(root.querySelector('[data-verified]')).toBeNull();
+    });
+
+    it('gives a rejection’s reason, and how to be checked again', async () => {
+      await at(ProVerificationStatus.REJECTED, { verificationReason: 'SIRET introuvable.' });
+
+      const alert = root.querySelector('[data-verification="REJECTED"]')?.textContent;
+      expect(alert).toContain('SIRET introuvable.');
+      expect(alert).toContain('Corrigez votre SIRET ou votre raison sociale');
+    });
+
+    it('warns, before saving, that a new SIRET or company name takes the badge away until checked again', async () => {
+      await at(ProVerificationStatus.APPROVED);
+      expect(root.querySelector('[data-reverify]')).toBeNull();
+
+      type('Raison sociale', 'Garage Bellevue SAS');
+      fixture.detectChanges();
+      expect(root.querySelector('[data-reverify]')?.textContent).toContain('le badge « Pro vérifié par AutoX » disparaîtra');
+
+      type('Raison sociale', 'Garage Bellevue SARL');
+      fixture.detectChanges();
+      expect(root.querySelector('[data-reverify]')).toBeNull();
+    });
+  });
+
+  it('refuses a new SIRET with a wrong check digit, and keeps an old one as it is', async () => {
+    await show();
+
+    type('Numéro SIRET', '732 829 320 00075');
+    fixture.detectChanges();
+    (root.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    backend.expectNone((r) => r.method === 'PATCH');
+    expect(root.textContent).toContain('Ce SIRET n’est pas valide');
+
+    type('Numéro SIRET', '732 829 320 00074');
+    fixture.detectChanges();
+    (root.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    backend.expectOne((r) => r.url === ME && r.method === 'PATCH');
+  });
+
+  it('shows the establishment’s address only once the dealer turns it on, off by default', async () => {
+    await show();
+    const box = root.querySelector('[data-field="showAddress"]') as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(root.textContent).toContain('celle de votre domicile');
+
+    box.click();
+    fixture.detectChanges();
+    (root.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+
+    const request = backend.expectOne((r) => r.url === ME && r.method === 'PATCH');
+    expect(request.request.body.professional.showAddress).toBe(true);
   });
 
   it('offers a logo, initials until there is one', async () => {

@@ -82,6 +82,9 @@
           <p class="seller__name">{{ listing().seller?.displayName }}</p>
         }
         <app-seller-badge [role]="listing().seller?.role" [full]="true" />
+        @if (listing().seller?.verified) {
+          <app-verified-badge [linked]="true" />
+        }
       </div>
     </div>
     <dl class="seller__facts">

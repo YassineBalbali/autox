@@ -1,0 +1,128 @@
+@use '../../../styles/tokens' as t;
+
+:host {
+  display: block;
+}
+
+.pros__section {
+  color: var(--c-navy);
+  font-size: var(--t-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+// The three lists, as tabs: the queue first.
+.pros__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.pros__tab {
+  padding: var(--s-1) var(--s-3);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-pill);
+  color: var(--c-ink);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--c-accent);
+  }
+}
+
+.pros__tab--active {
+  background: var(--c-navy);
+  border-color: var(--c-navy);
+  color: var(--c-on-dark);
+
+  &:hover {
+    border-color: var(--c-navy);
+  }
+}
+
+.pros__state {
+  padding-block: var(--s-5);
+}
+
+.pros__list {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pro {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
+}
+
+.pro__company {
+  margin: 0;
+  font-size: var(--t-lg);
+}
+
+.pro__who .meta {
+  margin: var(--s-0) 0 0;
+  overflow-wrap: anywhere;
+
+  .tag {
+    margin-left: var(--s-1);
+  }
+}
+
+.pro__facts {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+
+  @media (min-width: t.$bp-md) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  dt {
+    color: var(--c-ink-soft);
+    font-size: var(--t-xs);
+    font-weight: var(--fw-semibold);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.pro__siret {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.pro__reason {
+  margin: 0;
+  color: var(--c-ink-soft);
+
+  span {
+    font-weight: var(--fw-semibold);
+  }
+}
+
+.pro__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.pro__rejection {
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--c-line);
+}
+
+.pros__pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+}

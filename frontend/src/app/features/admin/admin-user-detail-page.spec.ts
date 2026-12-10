@@ -15,6 +15,7 @@ import {
   UserRole,
   UserStatus,
 } from '../../core/api';
+import { ProVerificationStatus } from '../../core/api';
 import { AuthService } from '../../core/auth/auth.service';
 import { TOKEN_STORE } from '../../core/auth/token-store';
 import { AdminUserDetailPage, minutesFr } from './admin-user-detail-page';
@@ -155,6 +156,34 @@ describe('AdminUserDetailPage', () => {
     );
     expect(activity).toContainEqual(['Messages envoyés', '5']);
     expect(activity).toContainEqual(['Sessions ouvertes', '2']);
+  });
+
+  it('shows a professional’s « Pro vérifié » standing and every decision, with a way to the queue', async () => {
+    await open({
+      ...account(),
+      role: UserRole.PROFESSIONNEL,
+      verification: {
+        status: ProVerificationStatus.PENDING,
+        requestedAt: '2026-12-05T10:00:00Z',
+        history: [
+          { decision: ProVerificationStatus.PENDING, companyName: 'Garage SAS', registrationNumber: '73282932000074', at: '2026-12-05T10:00:00Z' },
+          { decision: ProVerificationStatus.APPROVED, adminEmail: 'admin@autox.test', companyName: 'Garage SARL', registrationNumber: '73282932000074', at: '2026-12-01T10:00:00Z' },
+        ],
+      },
+    });
+
+    const section = root.querySelector('[data-section="verification"]');
+    expect(words(section?.querySelector('[data-verification-status]'))).toContain('Vérification en cours');
+    const lines = Array.from(section?.querySelectorAll('[data-verification-history] li') ?? []).map(words);
+    expect(lines[0]).toContain('De nouveau à vérifier : SIRET ou raison sociale modifiés');
+    expect(lines[1]).toContain('Pro vérifié par AutoX par admin@autox.test');
+    expect(lines[1]).toContain('Garage SARL');
+    expect(section?.querySelector('a[href="/admin/professionnels"]')).not.toBeNull();
+  });
+
+  it('shows no « Pro vérifié » section for a private account', async () => {
+    await open();
+    expect(root.querySelector('[data-section="verification"]')).toBeNull();
   });
 
   it('links only the listings a visitor can open', async () => {

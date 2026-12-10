@@ -100,3 +100,12 @@
 .account__more {
   margin: var(--s-2) 0 0;
 }
+
+// « Pro vérifié »: the decisions, newest first.
+.account__history {
+  display: grid;
+  gap: var(--s-1);
+  margin: 0;
+  padding-left: var(--s-4);
+  font-size: var(--t-sm);
+}

@@ -80,6 +80,48 @@ export const passwordValidators: ValidatorFn[] = [
 export const phoneValidators: ValidatorFn[] = [Validators.pattern(PHONE_PATTERN)];
 
 /**
+ * A French SIRET, as the server checks it (`com.autox.user.Siret`): 14 digits once the spaces,
+ * dots and dashes people group it with are dropped, the last a Luhn check digit. La Poste's
+ * establishments (SIREN 356 000 000) are the known exception: their digits add up to a multiple
+ * of 5 instead, all but the head office, 356 000 000 00048, an ordinary Luhn number.
+ *
+ * <p>A well-formed number is not a verified company: it stops a typo, nothing more. The badge
+ * « Pro vérifié par AutoX » is an administrator's decision.
+ */
+export function isSiret(typed: string): boolean {
+  const digits = normaliseSiret(typed);
+  if (!/^\d{14}$/.test(digits)) {
+    return false;
+  }
+  const values = [...digits].map(Number);
+  if (digits.startsWith('356000000') && digits !== '35600000000048') {
+    return values.reduce((sum, digit) => sum + digit, 0) % 5 === 0;
+  }
+  const sum = values.reduceRight((total, digit, index) => {
+    const fromRight = values.length - 1 - index;
+    const doubled = fromRight % 2 === 1 ? digit * 2 : digit;
+    return total + (doubled > 9 ? doubled - 9 : doubled);
+  }, 0);
+  return sum % 10 === 0;
+}
+
+/** "732 829 320 00074" → "73282932000074": what the server stores. */
+export function normaliseSiret(typed: string): string {
+  return typed.replace(/[\s.\-\u00a0\u202f]/g, '');
+}
+
+/**
+ * {@link isSiret} on a field, when the account is French (`french` says so, read on each run:
+ * the registration form's country can change). Empty is left to {@link requiredText}.
+ */
+export function siretValidator(french: () => boolean = () => true): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value = typeof control.value === 'string' ? control.value.trim() : '';
+    return !value || !french() || isSiret(value) ? null : { siret: true };
+  };
+}
+
+/**
  * A web address, as a dealer types it: with or without its scheme. "www.garage.fr" is accepted
  * here and sent as "https://www.garage.fr" ({@link normaliseWebsite}); the API takes http and
  * https only, so a "javascript:" link can never reach a public page.
@@ -233,6 +275,7 @@ const MESSAGES_FR: Record<string, (detail: unknown) => string> = {
   passwordMismatch: () => LABELS.validation.passwordMismatch,
   wholeNumber: () => LABELS.validation.wholeNumber,
   website: () => LABELS.validation.website,
+  siret: () => LABELS.validation.siret,
   range: (detail) => {
     const { min, max } = (detail ?? {}) as { min?: number; max?: number };
     return fill(LABELS.validation.range, {

@@ -122,6 +122,27 @@ describe('DealerPage', () => {
     expect(root.querySelector('[data-directions]')).toBeNull();
   });
 
+  it('shows the street address only when the dealer chose to, and directions then lead there', async () => {
+    await visit('/professionnels/garage-bellevue');
+    expect(root.querySelector('[data-address]')).toBeNull();
+
+    await visit('/professionnels/garage-bellevue', { ...DEALER, address: ['12 rue des Lilas'] });
+    expect(root.querySelector('[data-address]')?.textContent).toContain('12 rue des Lilas');
+    const link = root.querySelector('[data-directions] a') as HTMLAnchorElement;
+    expect(new URL(link.getAttribute('href')!).searchParams.get('destination')).toBe('12 rue des Lilas, 69003 Lyon');
+    expect(link.textContent).not.toContain('vers Lyon');
+  });
+
+  it('shows « Pro vérifié par AutoX » for a verified dealer, linked to what it means, and nothing otherwise', async () => {
+    await visit('/professionnels/garage-bellevue');
+    expect(root.querySelector('[data-verified]')).toBeNull();
+
+    await visit('/professionnels/garage-bellevue', { ...DEALER, verified: true });
+    const badge = root.querySelector('a[data-verified]') as HTMLAnchorElement;
+    expect(badge.textContent).toContain('Pro vérifié par AutoX');
+    expect(badge.getAttribute('href')).toBe('/aide#pro-verifie');
+  });
+
   it('lists the dealer’s listings through the search itself, sale or leasing, with its filters in the URL', async () => {
     await visit('/professionnels/garage-bellevue?prix_max=20000');
 

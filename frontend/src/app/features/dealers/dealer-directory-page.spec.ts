@@ -98,6 +98,15 @@ describe('DealerDirectoryPage', () => {
     expect(cards[0].querySelectorAll('a, button')).toHaveLength(0);
   });
 
+  it('marks a verified dealer « Pro vérifié », inside the card’s one link', async () => {
+    await visit('/professionnels', page([card('garage-bellevue', { verified: true }), card('nord-vo', { name: 'Nord VO' })]));
+
+    const cards = Array.from(root.querySelectorAll('[data-dealer]'));
+    expect(cards[0].querySelector('[data-verified]')?.textContent?.replace(/s+/g, ' ').trim()).toBe('Pro vérifié par AutoX');
+    expect(cards[0].querySelectorAll('a')).toHaveLength(0);
+    expect(cards[1].querySelector('[data-verified]')).toBeNull();
+  });
+
   it('reads its filters from the URL and asks the directory for exactly those', async () => {
     const request = await visit('/professionnels?q=bellevue&departement=33&ville=merignac&tri=nom&page=2');
 

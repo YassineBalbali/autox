@@ -73,6 +73,9 @@
       }
       <span class="listing__seller listing__wide">
         <app-seller-badge [role]="listing().seller?.role" />
+        @if (listing().seller?.verified) {
+          <app-verified-badge [compact]="true" />
+        }
         @if (listing().seller?.displayName; as name) {
           <span class="listing__name">{{ name }}</span>
         }

@@ -14,6 +14,9 @@ import {
   parseWholeNumber,
   phoneValidators,
   requiredText,
+  isSiret,
+  normaliseSiret,
+  siretValidator,
   wholeNumber,
 } from './validation';
 
@@ -267,5 +270,42 @@ describe('validation rules', () => {
       // validator has to say something.
       expect(firstErrorFr({ somethingNew: true })).toBe('Cette valeur n’est pas valide.');
     });
+  });
+});
+
+/** The server's rule (`com.autox.user.Siret`), case for case with its test. */
+describe('SIRET', () => {
+  it('takes 14 digits with a valid Luhn check digit, spaces and dots aside', () => {
+    expect(isSiret('73282932000074')).toBe(true);
+    expect(isSiret('732 829 320 00074')).toBe(true);
+    expect(isSiret('732.829.320.00074')).toBe(true);
+    expect(normaliseSiret(' 732 829 320 00074 ')).toBe('73282932000074');
+  });
+
+  it('refuses a wrong check digit, a wrong length and anything but digits', () => {
+    for (const value of ['73282932000075', '7328293200007', '732829320000740', '7328293200007A', '']) {
+      expect(isSiret(value), value).toBe(false);
+    }
+  });
+
+  it('checks La Poste (SIREN 356 000 000) by its digits adding up to a multiple of 5, but its head office by Luhn', () => {
+    expect(isSiret('35600000049837')).toBe(true);
+    expect(isSiret('35600000049838')).toBe(false);
+    expect(isSiret('35600000000048')).toBe(true);
+  });
+
+  it('applies to a French account only, and leaves an empty field to « required »', () => {
+    let french = true;
+    const control = new FormControl('73282932000075', { validators: siretValidator(() => french) });
+    expect(control.errors).toEqual({ siret: true });
+    expect(firstErrorFr(control.errors)).toContain('Ce SIRET n’est pas valide');
+
+    french = false;
+    control.updateValueAndValidity();
+    expect(control.errors).toBeNull();
+
+    french = true;
+    control.setValue('');
+    expect(control.errors).toBeNull();
   });
 });

@@ -113,7 +113,9 @@ export function summaryOfDetail(listing: PublicListingDetail): PublicListingSumm
     countryCode: location?.countryCode,
     city: location?.city,
     postalCode: location?.postalCode,
-    seller: seller ? { id: seller.id, displayName: seller.displayName, role: seller.role } : undefined,
+    seller: seller
+      ? { id: seller.id, displayName: seller.displayName, role: seller.role, verified: seller.verified }
+      : undefined,
     coverImage,
     photoCount: images.length,
     priceIndicator: listing.priceIndicator,

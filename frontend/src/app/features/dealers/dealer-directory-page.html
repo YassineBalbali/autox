@@ -85,6 +85,9 @@
                   </span>
                   <span class="dealer-card__text">
                     <span class="dealer-card__name">{{ card.name }}</span>
+                    @if (card.verified) {
+                      <app-verified-badge [compact]="true" />
+                    }
                     @if (place(card); as where) {
                       <span class="dealer-card__line">
                         <app-icon name="map-pin" [size]="14" />

@@ -191,13 +191,13 @@ describe('RegisterPage', () => {
     it('sends both, so the account is verifiable from the moment it exists', async () => {
       await fillCommonFields();
       await type('Raison sociale', 'Garage Bellevue');
-      await type('Numéro SIRET', '81234567800012');
+      await type('Numéro SIRET', '81234567800013');
       await submit();
 
       expect(backend.expectOne(`${BASE}/api/v1/auth/register`).request.body).toMatchObject({
         role: UserRole.PROFESSIONNEL,
         companyName: 'Garage Bellevue',
-        registrationNumber: '81234567800012',
+        registrationNumber: '81234567800013',
       });
     });
 

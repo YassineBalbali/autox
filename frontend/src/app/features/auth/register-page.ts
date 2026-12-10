@@ -23,6 +23,7 @@ import {
   passwordValidators,
   phoneValidators,
   requiredText,
+  siretValidator,
 } from '../../shared/forms/validation';
 import { submitState } from '../../shared/forms/submit-state';
 import { Alert } from '../../shared/ui/alert';
@@ -129,6 +130,10 @@ export class RegisterPage {
   constructor() {
     this.form.controls.role.valueChanges.subscribe((role) => this.applyRole(role));
     mirrorPassword(this.form.controls.password, this.form.controls.passwordConfirmation);
+    // The SIRET rule is France's: a change of country checks the number again.
+    this.form.controls.countryCode.valueChanges.subscribe(() =>
+      this.form.controls.registrationNumber.updateValueAndValidity({ emitEvent: false }),
+    );
   }
 
   protected submit(): void {
@@ -187,6 +192,7 @@ export class RegisterPage {
       registrationNumber: [
         requiredText(),
         Validators.maxLength(MAX_LENGTHS.registrationNumber),
+        siretValidator(() => this.form.controls.countryCode.value === 'FR'),
       ],
     };
 

@@ -1,18 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
-import { ProfileService, ProProfileView } from '../../core/api';
+import { ProfileService, ProProfileView, ProVerificationStatus } from '../../core/api';
 import { TextField } from '../../shared/forms/text-field';
 import {
   MAX_LENGTHS,
+  normaliseSiret,
   normaliseWebsite,
   phoneValidators,
   requiredText,
+  siretValidator,
   websiteValidator,
 } from '../../shared/forms/validation';
 import { submitState } from '../../shared/forms/submit-state';
 import { Alert } from '../../shared/ui/alert';
+import { VERIFIED_HELP_LINK, VerifiedBadge } from '../../shared/ui/verified-badge';
 import { AccountProfileStore } from './account-profile.store';
 import { CompanyLogo } from './company-logo';
 
@@ -35,7 +39,7 @@ import { CompanyLogo } from './company-logo';
  */
 @Component({
   selector: 'app-company-page',
-  imports: [ReactiveFormsModule, RouterLink, TextField, Alert, CompanyLogo],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, TextField, Alert, CompanyLogo, VerifiedBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './company-page.html',
   styleUrl: './account.scss',
@@ -55,6 +59,19 @@ export class CompanyPage {
   protected readonly pageHidden = computed(() => this.profile()?.professional?.hiddenAt ?? null);
   protected readonly hiddenReason = computed(() => this.profile()?.professional?.hiddenReason ?? null);
 
+  /**
+   * « Pro vérifié par AutoX »: where the dealer stands. An administrator looks the SIRET up in the
+   * public register; a change of SIRET or company name sends an approved or rejected account back
+   * to the queue, which the form warns about before it is saved.
+   */
+  protected readonly verification = computed(() => this.profile()?.professional?.verificationStatus ?? null);
+  protected readonly verifiedSince = computed(() => this.profile()?.professional?.verificationDecidedAt ?? null);
+  protected readonly rejectionReason = computed(() => this.profile()?.professional?.verificationReason ?? null);
+  protected readonly Status = ProVerificationStatus;
+  protected readonly help = VERIFIED_HELP_LINK;
+  /** The SIRET or the company name differs from what was decided on. */
+  protected readonly identityEdited = signal(false);
+
   protected readonly form = new FormGroup({
     companyName: new FormControl('', {
       nonNullable: true,
@@ -62,7 +79,13 @@ export class CompanyPage {
     }),
     registrationNumber: new FormControl('', {
       nonNullable: true,
-      validators: [requiredText(), Validators.maxLength(MAX_LENGTHS.registrationNumber)],
+      validators: [
+        requiredText(),
+        Validators.maxLength(MAX_LENGTHS.registrationNumber),
+        // As the server checks it: a French account's SIRET, when it changes. A number from before
+        // the rule is not held against the dealer until they touch it.
+        siretValidator(() => this.isFrench() && !this.isStoredNumber()),
+      ],
     }),
     legalForm: new FormControl('', {
       nonNullable: true,
@@ -94,12 +117,16 @@ export class CompanyPage {
       validators: [Validators.maxLength(MAX_LENGTHS.openingHours)],
     }),
     showPhone: new FormControl(false, { nonNullable: true }),
+    showAddress: new FormControl(false, { nonNullable: true }),
   });
 
   protected readonly state = submitState(this.form);
 
   constructor() {
-    this.form.valueChanges.subscribe(() => this.saved.set(false));
+    this.form.valueChanges.subscribe(() => {
+      this.saved.set(false);
+      this.identityEdited.set(this.identityDiffers());
+    });
 
     effect(() => {
       const profile = this.profile();
@@ -142,6 +169,7 @@ export class CompanyPage {
             contactPhone: value.contactPhone.trim(),
             openingHours: value.openingHours.trim(),
             showPhone: value.showPhone,
+            showAddress: value.showAddress,
           },
         },
       })
@@ -171,8 +199,29 @@ export class CompanyPage {
         contactPhone: professional?.contactPhone ?? '',
         openingHours: professional?.openingHours ?? '',
         showPhone: professional?.showPhone ?? false,
+        showAddress: professional?.showAddress ?? false,
       },
       { emitEvent: false },
+    );
+    this.identityEdited.set(false);
+  }
+
+  private isFrench(): boolean {
+    return (this.profile()?.countryCode ?? 'FR') === 'FR';
+  }
+
+  private isStoredNumber(): boolean {
+    const stored = this.profile()?.professional?.registrationNumber ?? '';
+    const typed = this.form?.controls.registrationNumber.value ?? '';
+    return normaliseSiret(typed) === normaliseSiret(stored);
+  }
+
+  private identityDiffers(): boolean {
+    const professional = this.profile()?.professional;
+    const value = this.form.getRawValue();
+    return (
+      value.companyName.trim() !== (professional?.companyName ?? '') ||
+      normaliseSiret(value.registrationNumber) !== normaliseSiret(professional?.registrationNumber ?? '')
     );
   }
 }

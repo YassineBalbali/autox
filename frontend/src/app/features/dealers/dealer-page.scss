@@ -188,6 +188,23 @@
   }
 }
 
+// The address the dealer chose to show: a row like the others, but not a link.
+.dealer__row--static {
+  border-color: transparent;
+  padding-inline: var(--s-1);
+  font-weight: var(--fw-regular, 400);
+
+  &:hover {
+    border-color: transparent;
+    color: var(--c-ink);
+  }
+}
+
+.dealer__address {
+  display: flex;
+  flex-direction: column;
+}
+
 .dealer__hours {
   white-space: pre-line;
   line-height: var(--lh-body);

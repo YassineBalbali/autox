@@ -309,6 +309,40 @@
           }
         </section>
 
+        @if (verification(); as standing) {
+          <!-- « Pro vérifié par AutoX »: decided from the queue, read here with every decision. -->
+          <section class="panel account__panel" data-section="verification">
+            <h2 class="account__heading" i18n="@@userVerification">Pro vérifié</h2>
+            <p data-verification-status>
+              <span class="tag" [class.tag--accent]="standing.status === verifiedStatus">{{ verificationLabels[standing.status!] }}</span>
+              @if (standing.reason) {
+                <span class="meta">— {{ standing.reason }}</span>
+              }
+              &ngsp;<a [routerLink]="['/admin/professionnels']" [queryParams]="queueParams(standing.status)" i18n="@@userVerificationQueue">Décider depuis la liste des professionnels</a>
+            </p>
+            @if (standing.history?.length) {
+              <ol class="account__history" data-verification-history>
+                @for (entry of standing.history; track $index) {
+                  <li>
+                    <span class="meta">{{ dateTime(entry.at) }}</span> —
+                    @if (entry.adminEmail) {
+                      {{ verificationLabels[entry.decision!] }} <ng-container i18n="@@userSuspendedBy">par</ng-container> {{ entry.adminEmail }}
+                    } @else if (entry.decision === pendingStatus) {
+                      <ng-container i18n="@@userVerificationBack">De nouveau à vérifier : SIRET ou raison sociale modifiés</ng-container>
+                    } @else {
+                      {{ verificationLabels[entry.decision!] }}
+                    }
+                    <span class="meta">({{ entry.companyName }}, {{ entry.registrationNumber || '—' }})</span>
+                    @if (entry.reason) {
+                      : {{ entry.reason }}
+                    }
+                  </li>
+                }
+              </ol>
+            }
+          </section>
+        }
+
         <section class="panel account__panel" data-section="listings">
           <h2 class="account__heading" i18n="@@userListings">Annonces</h2>
           @if (listings().length === 0) {

@@ -57,3 +57,12 @@
   gap: var(--s-2);
   margin: var(--s-2) 0 0;
 }
+
+// « Pro vérifié par AutoX », with the date it was granted.
+.company__verified {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin: var(--s-2) 0 0;
+}

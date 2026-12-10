@@ -1,0 +1,194 @@
+<div class="stack pros">
+  <header>
+    <p class="pros__section" i18n="@@adminSection">Administration</p>
+    <h1 class="page-title" i18n="@@prosTitle">Professionnels</h1>
+    <p class="lede" i18n="@@prosLede">
+      Retrouvez chaque entreprise dans l’annuaire public sous ce SIRET et cette raison sociale. Le badge « Pro vérifié par
+      AutoX » ne dit rien d’autre : ni l’état des véhicules, ni la qualité du service.
+    </p>
+  </header>
+
+  <nav class="pros__tabs" aria-label="Statut" i18n-aria-label="@@prosTabs">
+    @for (entry of tabs; track entry.param) {
+      <a
+        class="pros__tab"
+        routerLink="/admin/professionnels"
+        [queryParams]="tabLink(entry.param)"
+        [class.pros__tab--active]="tab() === entry.param"
+        [attr.aria-current]="tab() === entry.param ? 'page' : null"
+        [attr.data-tab]="entry.param"
+        (click)="changeTab()"
+        >{{ entry.label }}</a
+      >
+    }
+  </nav>
+
+  @if (done(); as message) {
+    <app-alert kind="success" data-done>{{ message }}</app-alert>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="panel pros__state" aria-busy="true">
+        <p class="meta" i18n="@@prosLoading">Chargement des professionnels…</p>
+      </div>
+    }
+
+    @case ('error') {
+      <div class="panel stack">
+        <app-alert kind="error">{{ loadFailure() }}</app-alert>
+        <div>
+          <button class="btn btn--quiet" type="button" (click)="reload()" i18n="@@retry">Réessayer</button>
+        </div>
+      </div>
+    }
+
+    @case ('ready') {
+      @if (items().length === 0) {
+        <div class="panel pros__state" data-empty="pros">
+          @switch (status()) {
+            @case (Status.PENDING) {
+              <p i18n="@@prosNonePending">Aucun professionnel à vérifier.</p>
+            }
+            @case (Status.APPROVED) {
+              <p i18n="@@prosNoneApproved">Aucun professionnel vérifié pour l’instant.</p>
+            }
+            @default {
+              <p i18n="@@prosNoneRejected">Aucune vérification refusée.</p>
+            }
+          }
+        </div>
+      } @else {
+        <p class="meta" data-count>{{ countLine() }}</p>
+
+        <ul class="pros__list" role="list">
+          @for (pro of items(); track pro.userId) {
+            <li class="panel pro" data-pro [attr.data-id]="pro.userId">
+              <div class="pro__who">
+                <h2 class="pro__company">{{ pro.companyName }}</h2>
+                <p class="meta">
+                  <a [routerLink]="['/admin/utilisateurs', pro.userId]">{{ pro.displayName }}</a>
+                  · {{ pro.email }}
+                  @if (pro.demo) {
+                    <span class="tag" data-demo i18n="@@usersDemoTag">Démo</span>
+                  }
+                </p>
+              </div>
+
+              <dl class="pro__facts">
+                <div>
+                  <dt i18n="@@prosSiret">SIRET</dt>
+                  <dd class="pro__siret" data-siret>{{ siret(pro.registrationNumber) || '—' }}</dd>
+                </div>
+                <div>
+                  <dt i18n="@@prosTown">Ville</dt>
+                  <dd data-town>
+                    @if (pro.city) {
+                      {{ pro.postalCode }} {{ pro.city }}
+                    } @else {
+                      <span class="meta" i18n="@@prosTownUnknown">Non renseignée</span>
+                    }
+                  </dd>
+                </div>
+                <div>
+                  @if (status() === Status.PENDING) {
+                    <dt i18n="@@prosRequested">Demande</dt>
+                    <dd>{{ date(pro.requestedAt) }}</dd>
+                  } @else {
+                    <dt i18n="@@prosDecided">Décision</dt>
+                    <dd>{{ date(pro.decidedAt) }}</dd>
+                  }
+                </div>
+              </dl>
+
+              @if (pro.reason) {
+                <p class="pro__reason" data-reason><span i18n="@@prosReason">Motif envoyé :</span> {{ pro.reason }}</p>
+              }
+
+              <div class="pro__actions">
+                <!-- The register opens apart from the back office: noopener, and nothing of ours sent. -->
+                <a
+                  class="btn btn--quiet"
+                  [href]="register(pro.registrationNumber, pro.companyName)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-register
+                  i18n="@@prosRegister"
+                  >Voir dans l’annuaire des entreprises</a
+                >
+                @if (status() !== Status.APPROVED) {
+                  <button
+                    class="btn btn--primary"
+                    type="button"
+                    data-approve
+                    [disabled]="busy() === pro.userId || !pro.registrationNumber"
+                    (click)="approve(pro)"
+                    i18n="@@prosApprove"
+                  >
+                    Approuver
+                  </button>
+                }
+                @if (status() !== Status.REJECTED && rejecting() !== pro.userId) {
+                  <button class="btn btn--quiet" type="button" data-reject (click)="startRejecting(pro)" i18n="@@prosReject">
+                    Refuser
+                  </button>
+                }
+              </div>
+
+              @if (rejecting() === pro.userId) {
+                <form class="stack pro__rejection" (submit)="$event.preventDefault(); reject(pro)" novalidate data-rejection>
+                  <div class="field">
+                    <label class="field__label" [attr.for]="'motif-' + pro.userId" i18n="@@prosReasonLabel">
+                      Motif, envoyé au professionnel par e-mail
+                    </label>
+                    <textarea
+                      class="input"
+                      rows="3"
+                      [id]="'motif-' + pro.userId"
+                      [maxlength]="reasonMax"
+                      [formControl]="reason"
+                      [attr.aria-invalid]="reasonError() ? 'true' : null"
+                      placeholder="Par exemple : SIRET introuvable dans l’annuaire, ou raison sociale différente."
+                      i18n-placeholder="@@prosReasonPlaceholder"
+                    ></textarea>
+                    @if (reasonError(); as message) {
+                      <p class="field__error">{{ message }}</p>
+                    }
+                  </div>
+                  <div class="pro__actions">
+                    <button class="btn btn--danger" type="submit" [disabled]="busy() === pro.userId" i18n="@@prosRejectConfirm">
+                      Refuser et prévenir
+                    </button>
+                    <button class="btn btn--quiet" type="button" (click)="cancelRejecting()" i18n="@@cancel">Annuler</button>
+                  </div>
+                </form>
+              }
+
+              @if (actionFailure(); as failure) {
+                @if (failure.id === pro.userId) {
+                  <app-alert kind="error">{{ failure.message }}</app-alert>
+                }
+              }
+            </li>
+          }
+        </ul>
+
+        @if (totalPages() > 1) {
+          <nav class="pros__pages" aria-label="Pagination" i18n-aria-label="@@pagination">
+            @if (hasPrevious()) {
+              <button class="btn btn--quiet" type="button" (click)="goTo(pageIndex() - 1)" i18n="@@pagePrevious">
+                ← Page précédente
+              </button>
+            }
+            <span class="meta">Page {{ pageIndex() + 1 }} sur {{ totalPages() }}</span>
+            @if (hasNext()) {
+              <button class="btn btn--quiet" type="button" (click)="goTo(pageIndex() + 1)" i18n="@@pageNext">
+                Page suivante →
+              </button>
+            }
+          </nav>
+        }
+      }
+    }
+  }
+</div>

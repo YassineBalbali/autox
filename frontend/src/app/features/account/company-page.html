@@ -11,6 +11,29 @@
         <span class="meta">/professionnels/{{ slug }}</span>
       </p>
     }
+    @switch (verification()) {
+      @case (Status.APPROVED) {
+        <p class="company__verified" data-verification="APPROVED">
+          <app-verified-badge [linked]="true" />
+          @if (verifiedSince(); as since) {
+            <span class="meta" i18n="@@companyVerifiedSince">depuis le {{ since | date: 'd MMMM y' }}</span>
+          }
+        </p>
+      }
+      @case (Status.PENDING) {
+        <app-alert kind="info" data-verification="PENDING">
+          <ng-container i18n="@@companyVerificationPending">Vérification en cours : notre équipe recherche votre entreprise dans le répertoire public des entreprises, sous ce SIRET et cette raison sociale. Le badge « Pro vérifié par AutoX » s’affichera ensuite sur votre page et vos annonces.</ng-container>
+          <a [routerLink]="help.path" [fragment]="help.fragment" i18n="@@companyVerificationHelp">Ce que signifie le badge</a>
+        </app-alert>
+      }
+      @case (Status.REJECTED) {
+        <app-alert kind="error" data-verification="REJECTED">
+          <ng-container i18n="@@companyVerificationRejected">Nous n’avons pas pu vérifier votre entreprise. Motif :</ng-container>
+          {{ rejectionReason() }}
+          <ng-container i18n="@@companyVerificationRetry">Corrigez votre SIRET ou votre raison sociale : la vérification reprendra automatiquement.</ng-container>
+        </app-alert>
+      }
+    }
     @if (pageHidden()) {
       <app-alert kind="info" data-hidden>
         <ng-container i18n="@@companyPageHidden">Votre page est masquée par la modération et n’est plus dans l’annuaire. Motif :</ng-container>
@@ -39,6 +62,16 @@
         }
 
         <app-company-logo />
+
+        @if (identityEdited() && verification() !== Status.PENDING) {
+          <app-alert kind="info" data-reverify>
+            @if (verification() === Status.APPROVED) {
+              <ng-container i18n="@@companyReverifyApproved">En enregistrant un autre SIRET ou une autre raison sociale, le badge « Pro vérifié par AutoX » disparaîtra le temps d’une nouvelle vérification.</ng-container>
+            } @else {
+              <ng-container i18n="@@companyReverifyRejected">En enregistrant ce changement, votre entreprise sera de nouveau vérifiée.</ng-container>
+            }
+          </app-alert>
+        }
 
         <app-text-field
           label="Raison sociale"
@@ -111,6 +144,17 @@
           [control]="form.controls.addressLine2"
           [rejectedByServer]="state.rejected('professional.addressLine2')"
         />
+
+        <div class="field">
+          <span class="field__label" aria-hidden="true"></span>
+          <div class="stack stack--tight">
+            <label class="check">
+              <input type="checkbox" [formControl]="form.controls.showAddress" data-field="showAddress" />
+              <span i18n="@@fieldShowAddress">Afficher l’adresse de l’établissement</span>
+            </label>
+            <span class="field__hint" i18n="@@fieldShowAddressHint">Sur votre page professionnelle, où l’itinéraire la prendra pour destination. Sans cela, seuls votre nom et votre ville y figurent : laissez décoché si cette adresse est celle de votre domicile.</span>
+          </div>
+        </div>
 
         <app-text-field
           label="Téléphone de contact"

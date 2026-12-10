@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { catchError, distinctUntilChanged, filter, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 
-import { AdminService, ModerationView } from '../../core/api';
+import { AdminService, ModerationView, ProVerificationStatus } from '../../core/api';
 import { countFr } from '../../shared/format/plural';
 import { Icon } from '../../shared/ui/icon';
 import { IconName } from '../../shared/ui/icons.data';
@@ -18,7 +18,7 @@ const THIS_PAGE: IsActiveMatchOptions = {
 const THIS_SECTION: IsActiveMatchOptions = { ...THIS_PAGE, paths: 'subset' };
 
 /** What a tab's badge counts. */
-type Waiting = 'listings' | 'reports';
+type Waiting = 'listings' | 'reports' | 'pros';
 
 export interface AdminNavItem {
   readonly label: string;
@@ -40,6 +40,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { label: 'Tableau de bord', short: 'Tableau', icon: 'gauge', path: '' },
   { label: 'Modération', hint: 'Annonces', icon: 'shield-check', path: 'moderation', waiting: 'listings' },
   { label: 'Signalements', hint: 'Annonces et messages', icon: 'flag', path: 'moderation/messages', waiting: 'reports' },
+  { label: 'Professionnels', short: 'Pros', hint: 'Pro vérifié', icon: 'badge-check', path: 'professionnels', waiting: 'pros' },
   { label: 'Utilisateurs', icon: 'users', path: 'utilisateurs', section: true },
 ];
 
@@ -136,11 +137,13 @@ export class AdminLayout {
           listings: this.api.moderationList({ view: ModerationView.PENDING, page: 0, size: 1 }),
           reports: this.api.openReports({ page: 0, size: 1 }),
           listingReports: this.api.openListingReports({ page: 0, size: 1 }),
+          pros: this.api.proList({ status: ProVerificationStatus.PENDING, page: 0, size: 1 }),
         }).pipe(
           map((answer): Counts => ({
             listings: answer.listings.totalElements ?? 0,
             // One page, one badge: reported listings and reported messages wait in the same place.
             reports: (answer.reports.totalElements ?? 0) + (answer.listingReports.totalElements ?? 0),
+            pros: answer.pros.totalElements ?? 0,
           })),
           catchError(() => of(null)),
         ),
@@ -169,9 +172,14 @@ export class AdminLayout {
     if (count === 0) {
       return null;
     }
-    return item.waiting === 'listings'
-      ? countFr(count, 'annonce à vérifier', 'annonces à vérifier')
-      : countFr(count, 'signalement ouvert', 'signalements ouverts');
+    switch (item.waiting) {
+      case 'listings':
+        return countFr(count, 'annonce à vérifier', 'annonces à vérifier');
+      case 'pros':
+        return countFr(count, 'professionnel à vérifier', 'professionnels à vérifier');
+      default:
+        return countFr(count, 'signalement ouvert', 'signalements ouverts');
+    }
   }
 }
 

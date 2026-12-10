@@ -48,10 +48,20 @@ import { ContactAddress, InfoPage } from './info-page';
             <tr>
               <td>
                 <strong>Votre entreprise</strong> (comptes professionnels) : raison sociale, forme juridique,
-                SIRET, TVA, site web, description, adresse, téléphone.
+                SIRET, TVA, site web, description, adresse, téléphone, et où en est sa vérification (« Pro vérifié
+                par AutoX ») avec le motif d’un refus.
               </td>
-              <td>Présenter le professionnel sur ses annonces.</td>
+              <td>Présenter le professionnel sur ses annonces ; vérifier l’entreprise dans le répertoire public.</td>
               <td>Tant que le compte existe.</td>
+            </tr>
+            <tr data-retention="pro-verification">
+              <td>
+                <strong>Les décisions de vérification</strong> (comptes professionnels) : chaque décision « Pro vérifié »,
+                avec l’adresse e-mail de l’administrateur, la date, le motif d’un refus, et le SIRET et la raison sociale
+                vérifiés à ce moment-là.
+              </td>
+              <td>Pouvoir justifier un badge affiché ou refusé, et en retrouver l’auteur.</td>
+              <td>Tant que le compte existe ; effacées avec lui.</td>
             </tr>
             <tr>
               <td>
@@ -210,8 +220,10 @@ import { ContactAddress, InfoPage } from './info-page';
       <p>
         Vos annonces, avec la ville et le code postal du véhicule, votre nom affiché et, pour un professionnel, les
         informations de l’entreprise et sa page dans l’<a routerLink="/professionnels">annuaire des professionnels</a> :
-        présentation, horaires, site web, logo, la ville de ses annonces, et le téléphone de l’entreprise s’il choisit
-        de l’afficher. Votre adresse e-mail et votre téléphone personnel ne sont jamais affichés.
+        présentation, horaires, site web, logo, la ville de ses annonces, si l’entreprise a été vérifiée, et le
+        téléphone et l’adresse de l’établissement s’il choisit de les afficher (l’adresse ne l’est pas par défaut :
+        celle d’un entrepreneur individuel peut être son domicile ; sans elle, l’itinéraire mène à son nom et sa ville).
+        Votre adresse e-mail et votre téléphone personnel ne sont jamais affichés.
         Les administrateurs du site voient les comptes, les annonces et les messages signalés.
       </p>
 
@@ -302,8 +314,8 @@ import { ContactAddress, InfoPage } from './info-page';
       <h3>Quand vous supprimez votre compte</h3>
       <ul data-deletion>
         <li>
-          Sont effacés : votre profil (adresse e-mail, nom, téléphone, entreprise), vos annonces et leurs photos, vos
-          recherches enregistrées, vos sessions, vos signalements d’annonces.
+          Sont effacés : votre profil (adresse e-mail, nom, téléphone, entreprise et décisions de vérification), vos
+          annonces et leurs photos, vos recherches enregistrées, vos sessions, vos signalements d’annonces.
         </li>
         <li>
           Vos conversations restent pour les personnes avec qui vous avez échangé : vos messages y apparaissent sous

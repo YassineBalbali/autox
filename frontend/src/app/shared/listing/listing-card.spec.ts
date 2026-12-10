@@ -99,6 +99,15 @@ describe('ListingCard', () => {
     expect(private_.querySelector('.thumb [data-badge="private"]')?.textContent?.trim()).toBe('Particulier');
   });
 
+  it('says « Pro vérifié » for a dealer AutoX has verified, the whole label for a screen reader', async () => {
+    const { card } = await render({ ...LISTING, seller: { role: 'PROFESSIONNEL', verified: true } });
+    const badge = card.querySelector('.thumb [data-badge="pro"]') as HTMLElement;
+
+    expect(badge.hasAttribute('data-verified')).toBe(true);
+    expect(badge.textContent?.replace(/s+/g, ' ').trim()).toBe('Pro vérifié par AutoX');
+    expect(badge.querySelector('.visually-hidden')?.textContent).toBe(' par AutoX');
+  });
+
   it('marks a new car and a good deal on the photo, and counts its photos as « 1/N »', async () => {
     const { card } = await render({
       ...LISTING,

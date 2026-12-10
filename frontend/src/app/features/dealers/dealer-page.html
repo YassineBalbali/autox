@@ -47,6 +47,9 @@
               <div class="dealer__names">
                 <p class="eyebrow" i18n="@@dealerEyebrow">Professionnel</p>
                 <h1 class="page-title dealer__name">{{ dealer.name }}</h1>
+                @if (dealer.verified) {
+                  <app-verified-badge [linked]="true" />
+                }
                 @if (dealer.companyName) {
                   <p class="meta" data-company>{{ dealer.companyName }}</p>
                 }
@@ -81,7 +84,7 @@
             <section class="dealer__card">
               <app-contact-seller [dealer]="dealer" />
 
-              @if (dealer.phone || dealer.websiteUrl || dealer.openingHours || directions()) {
+              @if (dealer.phone || dealer.websiteUrl || dealer.openingHours || directions() || dealer.address?.length) {
                 <dl class="dealer__details">
                   @if (dealer.phone) {
                     <div class="dealer__detail" data-phone>
@@ -106,6 +109,22 @@
                       </dd>
                     </div>
                   }
+                  @if (dealer.address?.length) {
+                    <div class="dealer__detail" data-address>
+                      <dt class="visually-hidden" i18n="@@dealerAddress">Adresse</dt>
+                      <dd class="dealer__row dealer__row--static">
+                        <app-icon name="map-pin" [size]="18" />
+                        <span class="dealer__address">
+                          @for (line of dealer.address; track $index) {
+                            <span>{{ line }}</span>
+                          }
+                          @if (dealer.city) {
+                            <span>{{ dealer.postalCode }} {{ dealer.city }}</span>
+                          }
+                        </span>
+                      </dd>
+                    </div>
+                  }
                   @if (directions(); as url) {
                     <div class="dealer__detail" data-directions>
                       <dt class="visually-hidden">Itinéraire</dt>
@@ -113,7 +132,11 @@
                       <dd>
                         <a class="dealer__row" [href]="url" target="_blank" rel="noopener noreferrer">
                           <app-icon name="navigation" [size]="18" />
-                          <span>Itinéraire vers {{ dealer.city }}</span>
+                          @if (dealer.address?.length) {
+                            <span>Itinéraire</span>
+                          } @else {
+                            <span>Itinéraire vers {{ dealer.city }}</span>
+                          }
                           <span class="visually-hidden"> ({{ dealer.name }}, s’ouvre dans votre application de cartes)</span>
                         </a>
                       </dd>

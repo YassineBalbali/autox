@@ -11,6 +11,7 @@ import { ListingThumb } from './listing-thumb';
 import { Price } from './price';
 import { PriceBadge } from './price-badge';
 import { SellerBadge } from './seller-badge';
+import { VerifiedBadge } from '../ui/verified-badge';
 import { SpecFacts } from './spec-facts';
 import { SpecLine } from './spec-line';
 import { headlineOf, listingLink, placeOf } from './summary';
@@ -43,7 +44,7 @@ import { headlineOf, listingLink, placeOf } from './summary';
  */
 @Component({
   selector: 'app-listing-row',
-  imports: [DamageNotice, LeasingPrice, Price, PriceBadge, SpecFacts, SpecLine, SellerBadge, ListingThumb, Icon, RouterLink, CompareToggle],
+  imports: [DamageNotice, LeasingPrice, Price, PriceBadge, SpecFacts, SpecLine, SellerBadge, VerifiedBadge, ListingThumb, Icon, RouterLink, CompareToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './listing-row.html',
   styleUrl: './listing-row.scss',

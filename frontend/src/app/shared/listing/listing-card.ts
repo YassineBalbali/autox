@@ -43,11 +43,16 @@ import { headlineOf, listingLink, placeOf } from './summary';
           <span class="card__badge card__badge--new" data-badge="new">Neuf</span>
         }
         @if (seller(); as kind) {
-          <span class="card__badge" [attr.data-badge]="kind.key">
-            @if (kind.key === 'pro') {
-              <app-icon name="store" [size]="13" [strokeWidth]="2" />
+          <span class="card__badge" [attr.data-badge]="kind.key" [attr.data-verified]="kind.verified ? '' : null">
+            @if (kind.verified) {
+              <app-icon name="badge-check" [size]="13" [strokeWidth]="2" />
+              Pro vérifié<span class="visually-hidden"> par AutoX</span>
+            } @else {
+              @if (kind.key === 'pro') {
+                <app-icon name="store" [size]="13" [strokeWidth]="2" />
+              }
+              {{ kind.label }}
             }
-            {{ kind.label }}
           </span>
         }
         @if (goodDeal()) {
@@ -293,14 +298,16 @@ export class ListingCard {
 
   /**
    * Both kinds of seller, not only « Pro »: a buyer weighs a dealer's warranty against a private
-   * sale's price, and an absent badge says nothing either way (as {@link SellerBadge}).
+   * sale's price, and an absent badge says nothing either way (as {@link SellerBadge}). A dealer
+   * an administrator has verified shows « Pro vérifié » instead of « Pro ».
    */
   protected readonly seller = computed(() => {
-    switch (this.listing().seller?.role) {
+    const seller = this.listing().seller;
+    switch (seller?.role) {
       case 'PROFESSIONNEL':
-        return { key: 'pro', label: 'Pro' };
+        return { key: 'pro', label: 'Pro', verified: seller.verified === true };
       case 'PARTICULIER':
-        return { key: 'private', label: 'Particulier' };
+        return { key: 'private', label: 'Particulier', verified: false };
       default:
         return null;
     }

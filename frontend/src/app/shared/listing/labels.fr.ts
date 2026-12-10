@@ -8,6 +8,7 @@ import {
   FuelType,
   Gearbox,
   PriceLevel,
+  ProVerificationStatus,
   SearchSort,
   UserRole,
   VehicleCondition,
@@ -57,6 +58,9 @@ export const FEATURE_CATEGORY_LABELS: Record<FeatureCategory, string> =
   LABELS.enums.FeatureCategory;
 
 export const SELLER_ROLE_LABELS: Record<UserRole, string> = LABELS.enums.UserRole;
+
+/** « Pro vérifié par AutoX »: where a professional stands. */
+export const PRO_VERIFICATION_LABELS: Record<ProVerificationStatus, string> = LABELS.enums.ProVerificationStatus;
 
 /** The price indicator's verdicts. The rule is `MarketPrice`, on the backend. */
 export const PRICE_LEVEL_LABELS: Record<PriceLevel, string> = LABELS.enums.PriceLevel;

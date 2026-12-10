@@ -291,6 +291,12 @@ export const routes: Routes = [
           import('./features/admin/reported-messages-page').then((m) => m.ReportedMessagesPage),
       },
       {
+        // « Pro vérifié par AutoX »: the queue, and the decided. `?statut=` and `?page=`.
+        path: 'professionnels',
+        title: 'Professionnels · AutoX',
+        loadComponent: () => import('./features/admin/admin-pros-page').then((m) => m.AdminProsPage),
+      },
+      {
         // The filters and the page number are in the query string.
         path: 'utilisateurs',
         title: 'Utilisateurs · AutoX',
