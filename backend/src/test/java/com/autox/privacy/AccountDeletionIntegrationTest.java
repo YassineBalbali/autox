@@ -58,12 +58,17 @@ class AccountDeletionIntegrationTest extends PrivacyTestSupport {
     }
 
     @Test
-    @DisplayName("the listings go with their photos in storage, and the saved searches, sessions and tokens")
+    @DisplayName("the listings go with their photos in storage, and the saved searches, sessions, tokens and statements of reasons")
     void deletesWhatIsTheirs() throws Exception {
         List<String> keys = storedKeys(listing);
         assertThat(keys).hasSize(2).allSatisfy(key -> assertThat(stored(key)).isTrue());
         saveSearch(seller);
         String id = userId(seller);
+        jdbcTemplate.update("""
+                INSERT INTO statement_of_reasons (id, user_id, restriction, subject_id, summary_text, trigger_text,
+                                                  rule_text, source, decided_at)
+                VALUES (gen_random_uuid(), ?::uuid, 'DEALER_PAGE_HIDDEN', ?::uuid, 'Masquée.', 'Examen.', 'Article 5.',
+                        'OWN_INITIATIVE', now())""", id, id);
 
         deleteAccount(seller, PASSWORD).andExpect(status().isNoContent());
 
@@ -71,7 +76,7 @@ class AccountDeletionIntegrationTest extends PrivacyTestSupport {
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM listing_image", Integer.class)).isZero();
         assertThat(keys).allSatisfy(key -> assertThat(stored(key)).as(key).isFalse());
         for (String table : List.of("saved_search", "refresh_token", "email_verification_token", "password_reset_token",
-                "pro_profile")) {
+                "pro_profile", "statement_of_reasons")) {
             assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM " + table + " WHERE user_id = ?::uuid",
                     Integer.class, id)).as(table).isZero();
         }

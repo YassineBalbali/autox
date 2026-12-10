@@ -185,6 +185,13 @@
       "SPAM": "Publicité ou message envoyé en masse",
       "OTHER": "Autre raison"
     },
+    "Restriction": {
+      "LISTING_REJECTED": "Annonce refusée",
+      "LISTING_REMOVED": "Annonce retirée",
+      "MESSAGE_HIDDEN": "Message masqué",
+      "ACCOUNT_SUSPENDED": "Compte suspendu",
+      "DEALER_PAGE_HIDDEN": "Page professionnelle masquée"
+    },
     "AssistantNoAnswerReason": {
       "OUT_OF_SCOPE": "Je ne peux répondre qu’aux questions sur les annonces AutoX, la recherche, le financement et le fonctionnement du site.",
       "ADVICE": "Je ne donne pas de conseil juridique, fiscal, financier ou d’assurance, ni de conseil sur la voiture à choisir.",

@@ -8,5 +8,11 @@ public enum EmailType {
     SAVED_SEARCH_DIGEST,
     ACCOUNT_DELETED,
     PRO_APPROVED,
-    PRO_REJECTED
+    PRO_REJECTED,
+    /** A moderation decision explained to the person it restricts (DSA Art. 17). */
+    STATEMENT_OF_REASONS,
+    /** A report has arrived (DSA Art. 16(4)). */
+    REPORT_RECEIVED,
+    /** What a report led to (DSA Art. 16(5)). */
+    REPORT_OUTCOME
 }

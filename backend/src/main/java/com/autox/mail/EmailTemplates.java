@@ -99,6 +99,60 @@ public final class EmailTemplates {
     }
 
     /**
+     * A statement of reasons (DSA Art. 17): what was done, why, what led to it, the rule, how to
+     * contest. The texts come from the statement as stored; a listing's title in them is the
+     * seller's own, escaped in HTML.
+     */
+    public static Rendered statementOfReasons(String summary, String reasonLabel, String facts, String trigger,
+                                              String rule, String contest, String link, String subject) {
+        List<String[]> sections = new ArrayList<>();
+        sections.add(new String[] {"Ce que nous avons fait", oneLine(summary)});
+        String why = reasonLabel == null ? null : "Motif : " + reasonLabel + ".";
+        String factsLine = facts == null ? null : oneLine(facts);
+        sections.add(new String[] {"Pourquoi",
+                why == null ? factsLine : factsLine == null ? why : why + " " + factsLine});
+        sections.add(new String[] {"Ce qui a conduit à cette décision", trigger});
+        sections.add(new String[] {"La règle appliquée", rule});
+        sections.add(new String[] {"Contester la décision", contest});
+
+        StringBuilder text = new StringBuilder();
+        StringBuilder html = new StringBuilder();
+        for (String[] section : sections) {
+            text.append(section[0]).append('\n').append(section[1]).append("\n\n");
+            html.append("<p style=\"margin:0 0 4px;font-weight:bold\">").append(escape(section[0])).append("</p>\n")
+                    .append("<p style=\"margin:0 0 16px\">").append(escape(section[1])).append("</p>\n");
+        }
+        String intro = "Une décision de modération vous concerne.";
+        return new Rendered(
+                oneLine(subject),
+                intro + "\n\n" + text + "La décision, et comment la contester :\n\n" + link + "\n\n" + NO_REPLY,
+                page(escape(intro), html + button("Voir la décision et la contester", link), ""));
+    }
+
+    /** A report has arrived. {@code what}: « l’annonce « … » », with the user's title in it. */
+    public static Rendered reportReceived(String what, String reasonLabel, String day) {
+        String intro = "Merci. Nous avons bien reçu votre signalement de " + oneLine(what) + ", le " + day
+                + (reasonLabel == null ? "" : " (motif : " + reasonLabel + ")") + ".";
+        String next = "Notre équipe de modération l’examine : nous visons une décision sous 48 heures, et nous vous "
+                + "écrirons pour vous dire ce qui a été décidé.";
+        return new Rendered(
+                "Nous avons bien reçu votre signalement",
+                intro + "\n\n" + next + "\n\n" + NO_REPLY,
+                page(escape(intro), "<p style=\"margin:0 0 16px\">" + escape(next) + "</p>", ""));
+    }
+
+    /** What a report led to, and how to contest it. */
+    public static Rendered reportOutcome(String what, String decided, String contest, String termsLink) {
+        String intro = "Vous nous avez signalé " + oneLine(what) + ".";
+        return new Rendered(
+                "Votre signalement : notre décision",
+                intro + "\n\n" + decided + "\n\n" + contest + "\n\nNos conditions d’utilisation :\n\n" + termsLink
+                        + "\n\n" + NO_REPLY,
+                page(escape(intro), "<p style=\"margin:0 0 16px\">" + escape(decided) + "</p><p style=\"margin:0 0 16px\">"
+                        + escape(contest) + "</p>" + button("Nos conditions d’utilisation", termsLink), ""));
+    }
+
+    /**
      * Who wrote, about what, and a link. Never the message's text: it stays on the site, where it
      * can be reported and hidden.
      */

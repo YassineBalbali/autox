@@ -171,6 +171,11 @@ public class ReferenceService {
         // Messages.
         published.put("ConversationRole", com.autox.messaging.ConversationRole.class);
         published.put("MessageReportReason", com.autox.messaging.MessageReportReason.class);
+
+        // Moderation decisions, as told to the person concerned.
+        published.put("Restriction", com.autox.moderation.Restriction.class);
+        published.put("DecisionSource", com.autox.moderation.DecisionSource.class);
+        published.put("DecisionGround", com.autox.moderation.DecisionGround.class);
         // Included on purpose: clients are told to branch on `code`, so the set of codes they
         // may receive is part of the contract, not an implementation detail.
         published.put("ErrorCode", ErrorCode.class);

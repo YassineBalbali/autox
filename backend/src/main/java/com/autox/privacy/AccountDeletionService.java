@@ -115,6 +115,8 @@ public class AccountDeletionService {
                 "SELECT id FROM listing WHERE seller_id = :id", params, UUID.class));
 
         jdbc.update("DELETE FROM saved_search WHERE user_id = :id", params);
+        // The decisions they were told about: theirs to read, and nobody's once they are gone.
+        jdbc.update("DELETE FROM statement_of_reasons WHERE user_id = :id", params);
         jdbc.update("DELETE FROM refresh_token WHERE user_id = :id", params);
         jdbc.update("DELETE FROM email_verification_token WHERE user_id = :id", params);
         jdbc.update("DELETE FROM password_reset_token WHERE user_id = :id", params);

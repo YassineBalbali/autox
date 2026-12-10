@@ -11,16 +11,19 @@ import com.autox.mail.EmailOutbox;
 import com.autox.mail.EmailTemplates;
 import com.autox.mail.EmailType;
 import com.autox.mail.MailProperties;
+import com.autox.moderation.Restriction;
+import com.autox.moderation.Statements;
 import com.autox.user.AppUser;
 import com.autox.user.AppUserRepository;
 import com.autox.user.ProProfile;
 import com.autox.user.ProProfileRepository;
 import com.autox.user.ProVerificationLog;
 import com.autox.user.ProVerificationStatus;
-import java.time.Instant;
 import com.autox.user.TokenRevocationReason;
 import com.autox.user.UserRole;
 import com.autox.user.UserStatus;
+import java.time.Instant;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -61,10 +64,12 @@ public class AdminUserService {
     private final EmailOutbox outbox;
     private final String companyLink;
 
+    private final Statements statements;
+
     AdminUserService(AppUserRepository users, ProProfileRepository proProfiles, AdminUserRepository reads,
                      AdminUserActionRepository actions, RefreshTokenService refreshTokens,
                      AuthProperties authProperties, AdminProRepository pros, ProVerificationLog verificationLog,
-                     EmailOutbox outbox, MailProperties mail) {
+                     EmailOutbox outbox, MailProperties mail, Statements statements) {
         this.users = users;
         this.proProfiles = proProfiles;
         this.reads = reads;
@@ -75,6 +80,7 @@ public class AdminUserService {
         this.verificationLog = verificationLog;
         this.outbox = outbox;
         this.companyLink = mail.siteUrl() + "/mon-compte/entreprise";
+        this.statements = statements;
     }
 
     @Transactional(readOnly = true)
@@ -105,6 +111,8 @@ public class AdminUserService {
         target.setStatus(UserStatus.SUSPENDED);
         int revoked = refreshTokens.revokeAllSessions(target.getId(), TokenRevocationReason.ADMIN_REVOKED);
         record(actor, target, AdminUserAction.Type.SUSPEND, reason.trim(), previous.name(), UserStatus.SUSPENDED.name());
+        // The reason is the statement's facts: the account holder reads it as written.
+        statements.suspension(target.getId(), reason.trim(), Instant.now());
         log.warn("Admin {} suspended user {}; {} session(s) revoked", actor.getId(), target.getId(), revoked);
         return result(target, revoked);
     }
@@ -133,6 +141,7 @@ public class AdminUserService {
         target.setStatus(restored);
         record(actor, target, AdminUserAction.Type.REACTIVATE, blankToNull(note),
                 UserStatus.SUSPENDED.name(), restored.name());
+        statements.reversed(target.getId(), EnumSet.of(Restriction.ACCOUNT_SUSPENDED), Instant.now());
         log.warn("Admin {} reactivated user {}", actor.getId(), target.getId());
         return result(target, 0);
     }
@@ -153,6 +162,7 @@ public class AdminUserService {
         }
         profile.hide(reason.trim(), java.time.Instant.now());
         record(actor, target, AdminUserAction.Type.HIDE_DEALER_PAGE, reason.trim(), "VISIBLE", "HIDDEN");
+        statements.dealerPage(target.getId(), reason.trim(), Instant.now());
         log.warn("Admin {} hid the dealer page of user {}", actor.getId(), target.getId());
         proProfiles.flush();
         return result(target, 0);
@@ -169,6 +179,7 @@ public class AdminUserService {
         }
         profile.show();
         record(actor, target, AdminUserAction.Type.SHOW_DEALER_PAGE, blankToNull(note), "HIDDEN", "VISIBLE");
+        statements.reversed(target.getId(), EnumSet.of(Restriction.DEALER_PAGE_HIDDEN), Instant.now());
         log.warn("Admin {} put back the dealer page of user {}", actor.getId(), target.getId());
         proProfiles.flush();
         return result(target, 0);

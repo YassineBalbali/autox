@@ -97,16 +97,7 @@ public class ListingReportRepository {
                 .stream().findFirst();
     }
 
-    /** Closes every open report on the listing, the way the moderator decided. */
-    public int resolveAll(UUID listingId, String resolution, UUID moderatorId, Instant now) {
-        return jdbc.update("""
-                UPDATE listing_report SET resolution = :resolution, resolved_at = :now, resolved_by = :moderator
-                 WHERE listing_id = :listing AND resolution IS NULL
-                """, new MapSqlParameterSource("listing", listingId).addValue("resolution", resolution)
-                .addValue("moderator", moderatorId).addValue("now", Timestamp.from(now)));
-    }
-
-    public record Party(UUID id, String displayName, UserRole role) {
+        public record Party(UUID id, String displayName, UserRole role) {
     }
 
     public record Row(UUID id, ListingReportReason reason, String note, Instant reportedAt, UUID listingId,

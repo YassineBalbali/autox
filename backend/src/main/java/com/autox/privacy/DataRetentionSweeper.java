@@ -37,6 +37,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       SIRET and company name checked, each decision) is kept while the account exists and
  *       {@link #PRO_DECISIONS_AFTER_DELETION} after it is deleted, the traceability of traders the
  *       DSA asks for (Art. 30), then deleted.</li>
+ *   <li><b>Statements of reasons</b> (statement_of_reasons: the moderation decisions sent to the
+ *       person concerned) are deleted {@link #STATEMENTS} after the decision: well past the six
+ *       months in which it can be contested. The decision itself stays in the listing's history
+ *       (moderation_action) or the administration log.</li>
  * </ul>
  */
 @Component
@@ -50,6 +54,7 @@ public class DataRetentionSweeper {
     static final Duration ADMIN_ACTIONS = Duration.ofDays(365);
     /** Matches the bound in the trigger on pro_verification_decision (V34). */
     static final Period PRO_DECISIONS_AFTER_DELETION = Period.ofMonths(6);
+    static final Duration STATEMENTS = Duration.ofDays(365);
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ListingPurge listings;
@@ -72,7 +77,7 @@ public class DataRetentionSweeper {
 
     /** What one run erased. */
     public record Swept(int listings, int objects, int conversations, int messagesErased, int adminActions,
-                        int proDecisions) {
+                        int proDecisions, int statements) {
     }
 
     /** One run, as of {@code now}, in one transaction. Called by {@link #sweep()}, and by tests with a clock of their own. */
@@ -87,6 +92,7 @@ public class DataRetentionSweeper {
                 .addValue("adminActionsBefore", Timestamp.from(now.minus(ADMIN_ACTIONS)))
                 .addValue("proAccountsDeletedBefore", Timestamp.from(
                         now.atOffset(ZoneOffset.UTC).minus(PRO_DECISIONS_AFTER_DELETION).toInstant()))
+                .addValue("statementsBefore", Timestamp.from(now.minus(STATEMENTS)))
                 .addValue("now", Timestamp.from(now));
 
         ListingPurge.Purged purged = listings.purge(jdbc.queryForList(
@@ -116,14 +122,18 @@ public class DataRetentionSweeper {
                  WHERE u.id = d.pro_user_id AND u.deleted_at < :proAccountsDeletedBefore
                 """, params);
 
-        Swept swept = new Swept(purged.listings(), purged.objects(), conversations, erased, adminActions, proDecisions);
+        int statements = jdbc.update("DELETE FROM statement_of_reasons WHERE decided_at < :statementsBefore", params);
+
+        Swept swept = new Swept(purged.listings(), purged.objects(), conversations, erased, adminActions, proDecisions,
+                statements);
         if (swept.listings() + swept.conversations() + swept.messagesErased() + swept.adminActions()
-                + swept.proDecisions() > 0) {
+                + swept.proDecisions() + swept.statements() > 0) {
             log.info("Retention: erased {} deleted listing(s) ({} stored object(s)), {} conversation(s), "
                     + "the text of {} message(s) from deleted accounts, {} administration log entr(ies), "
-                    + "{} « Pro vérifié » decision(s) of accounts deleted over six months ago",
+                    + "{} « Pro vérifié » decision(s) of accounts deleted over six months ago, "
+                    + "{} statement(s) of reasons over a year old",
                     swept.listings(), swept.objects(), swept.conversations(), swept.messagesErased(),
-                    swept.adminActions(), swept.proDecisions());
+                    swept.adminActions(), swept.proDecisions(), swept.statements());
         }
         return swept;
     }

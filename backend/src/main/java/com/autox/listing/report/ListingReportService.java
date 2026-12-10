@@ -4,6 +4,7 @@ import com.autox.api.PageResponse;
 import com.autox.api.error.ApiException;
 import com.autox.auth.verification.EmailVerificationService;
 import com.autox.listing.ListingModerationService;
+import com.autox.moderation.ReportNotices;
 import com.autox.throttle.ThrottleCounters;
 import com.autox.throttle.ThrottleScope;
 import java.time.Duration;
@@ -32,19 +33,29 @@ import org.springframework.transaction.annotation.Transactional;
 public class ListingReportService {
 
     static final int PER_WINDOW = 5;
+
+    /** The reasons in the reporter's words: labels.fr.json's ListingReportReason, held equal by a test. */
+    static final java.util.Map<ListingReportReason, String> REASONS = new java.util.EnumMap<>(java.util.Map.of(
+            ListingReportReason.SCAM, "Arnaque",
+            ListingReportReason.MISLEADING, "Annonce trompeuse",
+            ListingReportReason.INAPPROPRIATE, "Contenu inapproprié",
+            ListingReportReason.OTHER, "Autre"));
     static final Duration WINDOW = Duration.ofHours(1);
 
     private final ListingReportRepository reports;
     private final ThrottleCounters counters;
     private final EmailVerificationService emailVerification;
     private final ListingModerationService moderation;
+    private final ReportNotices notices;
 
     public ListingReportService(ListingReportRepository reports, ThrottleCounters counters,
-                                EmailVerificationService emailVerification, ListingModerationService moderation) {
+                                EmailVerificationService emailVerification, ListingModerationService moderation,
+                                ReportNotices notices) {
         this.reports = reports;
         this.counters = counters;
         this.emailVerification = emailVerification;
         this.moderation = moderation;
+        this.notices = notices;
     }
 
     @Transactional
@@ -63,10 +74,12 @@ public class ListingReportService {
             throw ApiException.listingAlreadyReported();
         }
         allow(reporterId);
-        if (!reports.insert(listingId, reporterId, request.reason(), note, Instant.now())) {
+        Instant now = Instant.now();
+        if (!reports.insert(listingId, reporterId, request.reason(), note, now)) {
             // A second request from the same person, a moment behind the first.
             throw ApiException.listingAlreadyReported();
         }
+        notices.received(reporterId, ReportNotices.Subject.LISTING, listingId, REASONS.get(request.reason()), now);
     }
 
     /** Whether the caller has reported this listing, for the listing page's button. */
@@ -85,7 +98,7 @@ public class ListingReportService {
     @Transactional
     public void dismiss(UUID moderatorId, UUID reportId) {
         ListingReportRepository.Target target = openTarget(reportId);
-        reports.resolveAll(target.listingId(), "DISMISSED", moderatorId, Instant.now());
+        notices.closeOnListing(target.listingId(), ReportNotices.Outcome.NO_ACTION, moderatorId, Instant.now());
     }
 
     /**
@@ -95,9 +108,9 @@ public class ListingReportService {
     @Transactional
     public void remove(UUID moderatorId, UUID reportId) {
         ListingReportRepository.Target target = openTarget(reportId);
+        // Closes the reports on the listing and tells their authors, as any takedown does.
         moderation.remove(moderatorId, target.listingId(), target.reason().moderationReason(),
-                "Retirée à la suite d’un signalement.");
-        reports.resolveAll(target.listingId(), "REMOVED", moderatorId, Instant.now());
+                "Retirée à la suite d’un signalement.", null);
     }
 
     private ListingReportRepository.Target openTarget(UUID reportId) {

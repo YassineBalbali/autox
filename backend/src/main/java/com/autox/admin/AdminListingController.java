@@ -106,7 +106,8 @@ public class AdminListingController {
     public ModeratedListing reject(@AuthenticationPrincipal Jwt token,
                                    @PathVariable UUID id,
                                    @Valid @RequestBody ModerationDecisionRequest request) {
-        return moderation.reject(CurrentUser.id(token), id, request.reasonCode(), request.note());
+        return moderation.reject(CurrentUser.id(token), id, request.reasonCode(), request.note(),
+                request.sellerMessage());
     }
 
     /**
@@ -117,7 +118,8 @@ public class AdminListingController {
     public ModeratedListing remove(@AuthenticationPrincipal Jwt token,
                                    @PathVariable UUID id,
                                    @Valid @RequestBody ModerationDecisionRequest request) {
-        return moderation.remove(CurrentUser.id(token), id, request.reasonCode(), request.note());
+        return moderation.remove(CurrentUser.id(token), id, request.reasonCode(), request.note(),
+                request.sellerMessage());
     }
 
     /**

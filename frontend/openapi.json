@@ -4728,6 +4728,155 @@
           }
         ]
       }
+    },
+    "/api/v1/me/decisions": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Every statement of reasons addressed to the caller, newest first.",
+        "description": "Every statement of reasons addressed to the caller, newest first.",
+        "operationId": "myDecisions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StatementOfReasons"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/decisions/{id}": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "One of them; 404 if it is not the caller's.",
+        "description": "One of them; 404 if it is not the caller's.",
+        "operationId": "myDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementOfReasons"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/decisions/transparency-export": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Decisions from <code>from</code> to <code>to</code> inclusive, Paris days; a year at most.",
+        "description": "Decisions from <code>from</code> to <code>to</code> inclusive, Paris days; a year at most.",
+        "operationId": "transparencyExport",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -6746,7 +6895,7 @@
       },
       "ModerationDecisionRequest": {
         "type": "object",
-        "description": "Why a listing is being refused or taken down.\n\n <p>The reason is required: a listing that disappears without one cannot be explained to\n its seller or defended in a dispute. The note is the moderator's own words, kept for\n other moderators, and required only when the reason is <code>OTHER</code>.",
+        "description": "Why a listing is being refused or taken down.\n\n <p>The reason is required: a listing that disappears without one cannot be explained to\n its seller or defended in a dispute. The note is the moderator's own words, kept for\n other moderators, and required only when the reason is <code>OTHER</code>. The seller message is\n what the seller reads in the statement of reasons (DSA Art. 17), beside the reason.",
         "properties": {
           "reasonCode": {
             "$ref": "#/components/schemas/ModerationReason",
@@ -6755,6 +6904,12 @@
           "note": {
             "type": "string",
             "description": "Internal detail for other moderators. Required when reasonCode is OTHER.",
+            "maxLength": 2000,
+            "minLength": 0
+          },
+          "sellerMessage": {
+            "type": "string",
+            "description": "What the seller is told, in the statement of reasons, beside the reason. Optional.",
             "maxLength": 2000,
             "minLength": 0
           }
@@ -10700,6 +10855,110 @@
           },
           "hasNext": {
             "type": "boolean"
+          }
+        }
+      },
+      "DecisionGround": {
+        "type": "string",
+        "description": "Whether a restriction rests on the terms of use or on the law (DSA Art. 17(3)(d), (e)).",
+        "enum": [
+          "CONTRACTUAL",
+          "ILLEGAL"
+        ]
+      },
+      "DecisionSource": {
+        "type": "string",
+        "description": "What led to a moderation decision. Stored by name in <code>moderation_action.source</code> and\n <code>statement_of_reasons.source</code>; the person concerned is told it (DSA Art. 17(3)(b)).",
+        "enum": [
+          "USER_NOTICE",
+          "TRUSTED_FLAGGER",
+          "AUTOMATED_DETECTION",
+          "OWN_INITIATIVE",
+          "AUTHORITY_ORDER"
+        ]
+      },
+      "Restriction": {
+        "type": "string",
+        "description": "What a moderator restricted, and how. Stored by name in <code>statement_of_reasons.restriction</code>.",
+        "enum": [
+          "LISTING_REJECTED",
+          "LISTING_REMOVED",
+          "MESSAGE_HIDDEN",
+          "ACCOUNT_SUSPENDED",
+          "DEALER_PAGE_HIDDEN"
+        ]
+      },
+      "StatementOfReasons": {
+        "type": "object",
+        "description": "A statement of reasons (DSA Art. 17), as it was sent to the person concerned: the texts are\n the ones written at the decision, not rebuilt from today's wording.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "restriction": {
+            "$ref": "#/components/schemas/Restriction"
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The listing, the message, or the account the restriction applies to."
+          },
+          "subjectLabel": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "description": "what was done, its scope and its duration"
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "reasonLabel": {
+            "type": "string",
+            "description": "the reason in words; null for an account, whose <code>facts</code> say why"
+          },
+          "facts": {
+            "type": "string",
+            "description": "what the moderator chose to tell the person; null when they added nothing"
+          },
+          "trigger": {
+            "type": "string",
+            "description": "what led to the decision, and that a person took it"
+          },
+          "ground": {
+            "$ref": "#/components/schemas/DecisionGround"
+          },
+          "rule": {
+            "type": "string",
+            "description": "the rule applied: the article of the terms of use, quoted"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DecisionSource"
+          },
+          "automatedDetection": {
+            "type": "boolean"
+          },
+          "automatedDecision": {
+            "type": "boolean"
+          },
+          "noticeReceivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reversedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "when the decision was undone (the listing put back, the account reactivated)"
+          },
+          "contestableUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Until when the decision can be contested: six months after it."
           }
         }
       }

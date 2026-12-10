@@ -161,11 +161,26 @@ class DataRetentionIntegrationTest extends PrivacyTestSupport {
     }
 
     @Test
+    @DisplayName("a statement of reasons is deleted a year after the decision, not before")
+    void statements() throws Exception {
+        UUID user = UUID.fromString(seller.at("/user/id").asText());
+        UUID old = statement(user, "366 days");
+        UUID recent = statement(user, "364 days");
+
+        DataRetentionSweeper.Swept swept = retention.apply(Instant.now());
+
+        assertThat(swept.statements()).isOne();
+        assertThat(jdbcTemplate.queryForList("SELECT id FROM statement_of_reasons", UUID.class)).containsExactly(recent);
+        assertThat(old).isNotEqualTo(recent);
+    }
+
+    @Test
     @DisplayName("the rules are the ones the privacy page states")
     void rules() {
         assertThat(DataRetentionSweeper.DELETED_LISTINGS).isEqualTo(Duration.ofDays(30));
         assertThat(DataRetentionSweeper.CONVERSATIONS).isEqualTo(Duration.ofDays(365));
         assertThat(DataRetentionSweeper.ADMIN_ACTIONS).isEqualTo(Duration.ofDays(365));
+        assertThat(DataRetentionSweeper.STATEMENTS).isEqualTo(Duration.ofDays(365));
         assertThat(DataRetentionSweeper.PRO_DECISIONS_AFTER_DELETION).isEqualTo(java.time.Period.ofMonths(6));
     }
 
@@ -196,6 +211,16 @@ class DataRetentionIntegrationTest extends PrivacyTestSupport {
             jdbcTemplate.update("UPDATE app_user SET status = 'DELETED', deleted_at = now() - ?::interval WHERE id = ?",
                     deletedAgo, id);
         }
+        return id;
+    }
+
+    private UUID statement(UUID userId, String age) {
+        UUID id = UUID.randomUUID();
+        jdbcTemplate.update("""
+                INSERT INTO statement_of_reasons (id, user_id, restriction, subject_id, summary_text, trigger_text,
+                                                  rule_text, source, decided_at)
+                VALUES (?, ?, 'ACCOUNT_SUSPENDED', ?, 'Suspendu.', 'Examen.', 'Article 5.', 'OWN_INITIATIVE',
+                        now() - ?::interval)""", id, userId, userId, age);
         return id;
     }
 

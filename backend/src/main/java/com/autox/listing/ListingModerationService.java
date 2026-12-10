@@ -5,6 +5,10 @@ import com.autox.listing.dto.ImageResponse;
 import com.autox.listing.dto.ListingResponse;
 import com.autox.listing.dto.ModeratedListing;
 import com.autox.listing.dto.ModerationEntry;
+import com.autox.moderation.DecisionSource;
+import com.autox.moderation.ReportNotices;
+import com.autox.moderation.Restriction;
+import com.autox.moderation.Statements;
 import com.autox.storage.ObjectStorage;
 import com.autox.user.AppUser;
 import com.autox.user.AppUserRepository;
@@ -78,6 +82,8 @@ public class ListingModerationService {
     private final ListingQuotaPolicy quota;
     private final ObjectStorage storage;
     private final ModerationSearchRepository search;
+    private final Statements statements;
+    private final ReportNotices reports;
 
     public ListingModerationService(ListingRepository listings,
                                     ListingImageRepository images,
@@ -85,7 +91,9 @@ public class ListingModerationService {
                                     AppUserRepository users,
                                     ListingQuotaPolicy quota,
                                     ObjectStorage storage,
-                                    ModerationSearchRepository search) {
+                                    ModerationSearchRepository search,
+                                    Statements statements,
+                                    ReportNotices reports) {
         this.listings = listings;
         this.images = images;
         this.actions = actions;
@@ -93,6 +101,8 @@ public class ListingModerationService {
         this.quota = quota;
         this.storage = storage;
         this.search = search;
+        this.statements = statements;
+        this.reports = reports;
     }
 
     // --- reads ------------------------------------------------------------
@@ -151,15 +161,19 @@ public class ListingModerationService {
         return record(listing, moderatorId, ModerationActionType.APPROVE, null, note);
     }
 
-    /** Refuses a listing at first review. It leaves the site at once. */
+    /**
+     * Refuses a listing at first review. It leaves the site at once; the seller receives a
+     * statement of reasons, with {@code sellerMessage} as its facts when the moderator wrote one.
+     */
     @Transactional
-    public ModeratedListing reject(UUID moderatorId, UUID listingId, ModerationReason reason, String note) {
+    public ModeratedListing reject(UUID moderatorId, UUID listingId, ModerationReason reason, String note,
+                                   String sellerMessage) {
         Listing listing = load(listingId);
         requireAwaitingReview(listing, "rejected");
         requireExplained(reason, note);
 
         takeOffline(listing);
-        return record(listing, moderatorId, ModerationActionType.REJECT, reason, note);
+        return restrict(listing, moderatorId, ModerationActionType.REJECT, reason, note, sellerMessage);
     }
 
     /**
@@ -167,7 +181,8 @@ public class ListingModerationService {
      * about which something has since been learned.
      */
     @Transactional
-    public ModeratedListing remove(UUID moderatorId, UUID listingId, ModerationReason reason, String note) {
+    public ModeratedListing remove(UUID moderatorId, UUID listingId, ModerationReason reason, String note,
+                                   String sellerMessage) {
         Listing listing = load(listingId);
         if (listing.getStatus() != ListingStatus.ACTIVE) {
             throw ApiException.conflict("Only a listing that is online can be taken down; this one is "
@@ -176,7 +191,7 @@ public class ListingModerationService {
         requireExplained(reason, note);
 
         takeOffline(listing);
-        return record(listing, moderatorId, ModerationActionType.REMOVE, reason, note);
+        return restrict(listing, moderatorId, ModerationActionType.REMOVE, reason, note, sellerMessage);
     }
 
     /**
@@ -216,6 +231,8 @@ public class ListingModerationService {
 
         move(listing, target);
         listing.setModerationStatus(ModerationStatus.APPROVED);
+        statements.reversed(listing.getId(), EnumSet.of(Restriction.LISTING_REJECTED, Restriction.LISTING_REMOVED),
+                Instant.now());
         return record(listing, moderatorId, ModerationActionType.REINSTATE, null, note);
     }
 
@@ -287,13 +304,36 @@ public class ListingModerationService {
         listing.setStatus(target);
     }
 
-    /** Writes the trail entry and answers with the listing as it now stands. */
+    /**
+     * A refusal or a takedown: the trail entry says what led to it (the reports open on the
+     * listing, or the moderator's own review); those reports are closed and their authors told;
+     * the seller receives the statement of reasons.
+     */
+    private ModeratedListing restrict(Listing listing, UUID moderatorId, ModerationActionType type,
+                                      ModerationReason reason, String note, String sellerMessage) {
+        Instant now = Instant.now();
+        Statements.Trigger trigger = Statements.Trigger.of(
+                reports.firstOpenOnListing(listing.getId()).map(ReportNotices.FirstReport::at));
+        ModeratedListing result = record(listing, moderatorId, type, reason, note, trigger);
+        reports.closeOnListing(listing.getId(), ReportNotices.Outcome.ACTION_TAKEN, moderatorId, now);
+        statements.listing(listing.getSeller().getId(), listing.getId(), listing.getTitle(),
+                type == ModerationActionType.REJECT, reason, sellerMessage, trigger, now);
+        return result;
+    }
+
     private ModeratedListing record(Listing listing, UUID moderatorId, ModerationActionType type,
                                     ModerationReason reason, String note) {
+        return record(listing, moderatorId, type, reason, note, new Statements.Trigger(DecisionSource.OWN_INITIATIVE, null));
+    }
+
+    /** Writes the trail entry and answers with the listing as it now stands. */
+    private ModeratedListing record(Listing listing, UUID moderatorId, ModerationActionType type,
+                                    ModerationReason reason, String note, Statements.Trigger trigger) {
         AppUser moderator = users.findActiveById(moderatorId).orElseThrow(() -> ApiException.notFound("User"));
         String kept = note == null || note.isBlank() ? null : note.trim();
 
-        actions.save(ModerationAction.of(listing, moderator, type, reason == null ? null : reason.name(), kept));
+        actions.save(ModerationAction.of(listing, moderator, type, reason == null ? null : reason.name(), kept)
+                .from(trigger.source(), trigger.noticeReceivedAt()));
         // The version check happens here rather than at commit, so that two moderators
         // deciding at once produce one decision and one refusal — not two trail entries.
         listings.saveAndFlush(listing);

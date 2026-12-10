@@ -101,6 +101,10 @@ public class DataExportService {
         export.put("sessions", rows("""
                 SELECT device_label, user_agent, ip_address, issued_at, last_used_at, expires_at, revoked_at
                   FROM refresh_token WHERE user_id = :me ORDER BY issued_at""", me));
+        export.put("moderationDecisions", rows("""
+                SELECT restriction, subject_label, summary_text, reason_label, facts, trigger_text, rule_text, source,
+                       notice_received_at, decided_at, reversed_at
+                  FROM statement_of_reasons WHERE user_id = :me ORDER BY decided_at""", me));
         return export;
     }
 

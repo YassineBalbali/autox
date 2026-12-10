@@ -1,6 +1,7 @@
 package com.autox.listing;
 
 import com.autox.common.CreatedEntity;
+import com.autox.moderation.DecisionSource;
 import com.autox.user.AppUser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,6 +11,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.Instant;
 
 /**
  * Append-only audit entry: who did what to a listing, when and why. The current
@@ -40,6 +42,15 @@ public class ModerationAction extends CreatedEntity {
     @Column(name = "note", updatable = false)
     private String note;
 
+    /** What led to the decision: a report, or the moderator's own review. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source", length = 24, nullable = false, updatable = false)
+    private DecisionSource source = DecisionSource.OWN_INITIATIVE;
+
+    /** The first report behind the decision, when one was. */
+    @Column(name = "notice_received_at", updatable = false)
+    private Instant noticeReceivedAt;
+
     protected ModerationAction() {
     }
 
@@ -53,6 +64,21 @@ public class ModerationAction extends CreatedEntity {
         entry.reasonCode = reasonCode;
         entry.note = note;
         return entry;
+    }
+
+    /** The same line, led to by {@code source}; {@code noticeReceivedAt} for a report. */
+    public ModerationAction from(DecisionSource source, Instant noticeReceivedAt) {
+        this.source = source;
+        this.noticeReceivedAt = noticeReceivedAt;
+        return this;
+    }
+
+    public DecisionSource getSource() {
+        return source;
+    }
+
+    public Instant getNoticeReceivedAt() {
+        return noticeReceivedAt;
     }
 
     public Listing getListing() {

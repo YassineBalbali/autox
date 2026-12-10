@@ -8,6 +8,10 @@ import com.autox.messaging.dto.ConversationSummary;
 import com.autox.messaging.dto.ReportMessageRequest;
 import com.autox.messaging.dto.ReportedMessage;
 import com.autox.messaging.dto.UnreadCount;
+import com.autox.moderation.DecisionSource;
+import com.autox.moderation.ReportNotices;
+import com.autox.moderation.StatementWording;
+import com.autox.moderation.Statements;
 import com.autox.search.ListingSearchRepository;
 import com.autox.storage.ObjectStorage;
 import java.time.Instant;
@@ -60,15 +64,21 @@ public class MessagingService {
     private final EmailVerificationService emailVerification;
     private final NewMessageNotifier notifier;
 
+    private final ReportNotices notices;
+    private final Statements statements;
+
     public MessagingService(MessagingRepository repository, MessageThrottle throttle,
                             ListingSearchRepository listings, ObjectStorage storage,
-                            EmailVerificationService emailVerification, NewMessageNotifier notifier) {
+                            EmailVerificationService emailVerification, NewMessageNotifier notifier,
+                            ReportNotices notices, Statements statements) {
         this.repository = repository;
         this.throttle = throttle;
         this.listings = listings;
         this.storage = storage;
         this.emailVerification = emailVerification;
         this.notifier = notifier;
+        this.notices = notices;
+        this.statements = statements;
     }
 
     // ---- writing ----------------------------------------------------------------------
@@ -174,7 +184,11 @@ public class MessagingService {
         if (request.reason() == MessageReportReason.OTHER && note == null) {
             throw ApiException.validationFailed("A note is required when the reason is OTHER.");
         }
-        repository.report(messageId, reporterId, request.reason(), note, Instant.now());
+        Instant now = Instant.now();
+        if (repository.report(messageId, reporterId, request.reason(), note, now)) {
+            notices.received(reporterId, ReportNotices.Subject.MESSAGE, messageId,
+                    StatementWording.messageReason(request.reason()), now);
+        }
     }
 
     // ---- reading ----------------------------------------------------------------------
@@ -243,15 +257,18 @@ public class MessagingService {
     public void hide(UUID moderatorId, UUID reportId) {
         UUID messageId = openReport(reportId);
         Instant now = Instant.now();
+        ReportNotices.FirstReport first = notices.firstOpenOnMessage(messageId).orElseThrow();
         repository.hide(messageId, moderatorId, now);
-        repository.resolveReports(messageId, MessageReportResolution.HIDDEN, moderatorId, now);
+        notices.closeOnMessage(messageId, ReportNotices.Outcome.ACTION_TAKEN, moderatorId, now);
+        statements.message(messageId, MessageReportReason.valueOf(first.reason()),
+                new Statements.Trigger(DecisionSource.USER_NOTICE, first.at()), now);
     }
 
     /** Closes the reports on a message without hiding it. */
     @Transactional
     public void dismiss(UUID moderatorId, UUID reportId) {
         UUID messageId = openReport(reportId);
-        repository.resolveReports(messageId, MessageReportResolution.DISMISSED, moderatorId, Instant.now());
+        notices.closeOnMessage(messageId, ReportNotices.Outcome.NO_ACTION, moderatorId, Instant.now());
     }
 
     // ---- helpers ----------------------------------------------------------------------

@@ -278,15 +278,18 @@ public class MessagingRepository {
                         : Optional.empty());
     }
 
-    /** Files a report. A second report of the same message by the same person changes nothing. */
-    public void report(UUID messageId, UUID reporterId, MessageReportReason reason, String note, Instant now) {
-        jdbc.update("""
+    /**
+     * Files a report. A second report of the same message by the same person changes nothing:
+     * false then.
+     */
+    public boolean report(UUID messageId, UUID reporterId, MessageReportReason reason, String note, Instant now) {
+        return jdbc.update("""
                 INSERT INTO message_report (id, message_id, reporter_id, reason, note, created_at)
                      VALUES (:id, :message, :reporter, :reason, :note, :now)
                 ON CONFLICT (message_id, reporter_id) DO NOTHING
                 """, new MapSqlParameterSource("id", UuidV7.generate())
                 .addValue("message", messageId).addValue("reporter", reporterId)
-                .addValue("reason", reason.name()).addValue("note", note).addValue("now", Timestamp.from(now)));
+                .addValue("reason", reason.name()).addValue("note", note).addValue("now", Timestamp.from(now))) == 1;
     }
 
     /** Open reports, oldest first: the moderators' queue. */
@@ -366,17 +369,7 @@ public class MessagingRepository {
                 .addValue("moderator", moderatorId).addValue("now", Timestamp.from(now)));
     }
 
-    /** Closes every open report on a message, the way the moderator decided. */
-    public void resolveReports(UUID messageId, MessageReportResolution resolution, UUID moderatorId, Instant now) {
-        jdbc.update("""
-                UPDATE message_report
-                   SET resolution = :resolution, resolved_at = :now, resolved_by = :moderator
-                 WHERE message_id = :message AND resolution IS NULL
-                """, new MapSqlParameterSource("message", messageId).addValue("resolution", resolution.name())
-                .addValue("moderator", moderatorId).addValue("now", Timestamp.from(now)));
-    }
-
-    /** A row selected by {@link #HEADER}. */
+        /** A row selected by {@link #HEADER}. */
     private static Header header(ResultSet rs) throws SQLException {
         return new Header(
                 rs.getObject("id", UUID.class),
