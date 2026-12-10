@@ -70,6 +70,8 @@ The privacy and cookies pages describe the code, and have to change with it:
 | Conversations erased a year after their last message, not under an open report | `DataRetentionSweeper.CONVERSATIONS` |
 | What deleting an account erases and keeps | `AccountDeletionService` |
 | « Pro vérifié » decisions: while the account exists, then 6 months after its deletion | `DataRetentionSweeper.PRO_DECISIONS_AFTER_DELETION`; the trigger on `pro_verification_decision` (V34) |
+| Statements of reasons: a year after the decision, or with the account | `DataRetentionSweeper.STATEMENTS`; `AccountDeletionService` (`statement_of_reasons`, V35) |
+| Terms, the paragraph on statements (`data-terms="statements"`) and the anchors `#interdits`, `#moderation` the e-mails link to | `terms-page.ts`; `Statements`, `ReportNotices` |
 | Photo metadata removed | `ListingImageService.rewriteStoredOriginal` |
 | Text of the smart search sent to Groq, not stored | `GroqSearchInterpreter`; `InterpretUsage` counts only |
 | The assistant (`/confidentialite#assistant`): what is sent to Groq (the message, the last four, each listing's catalogue make and model, year, mileage, price or monthly rent, fuel, gearbox and damage flag, the last search's criteria, the car described, the rules; no seller text), contact details removed first, no conversation stored, daily counts, hourly tokens erased after 48 hours, Groq in the US with Zero Data Retention | `AssistantPrompt.user`; `ContactMask`; `AssistantUsage` (`assistant_usage`, `assistant_token_hour`); the web's `Assistant` service holds the conversation in memory; ZDR is a setting of the Groq account, checked 29 November 2026 |
@@ -113,7 +115,13 @@ address, then queues one last e-mail to it (`ACCOUNT_DELETED`, through the outbo
 
 **The export** (`GET /api/v1/me/export`, three an hour): account and company, listings with their
 photos (links valid six hours) and price history, conversations (the other party by display name;
-a message they wrote and a moderator hid, without its text), saved searches, sessions.
+a message they wrote and a moderator hid, without its text), saved searches, sessions, and the
+moderation decisions that concern the person (`moderationDecisions`: the statements of reasons as
+sent).
+
+**Statements of reasons** (`statement_of_reasons`, V35) are deleted with the account, and a year
+after the decision by the retention job (owner's decision, December 2026: long enough for the
+6-month contest period and an appeal after it). The decision itself stays in `moderation_action`.
 
 **Retention**, `DataRetentionSweeper`, once a day at 4:20 Paris time
 (`AUTOX_SCHEDULE_DATA_RETENTION` to change it; optional): listings deleted more than 30 days ago,

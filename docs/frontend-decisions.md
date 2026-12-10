@@ -560,3 +560,43 @@ The owner didn't like the frame inside a frame (the white block around the searc
   360 × 780, 2× (the 800 w AVIF, 35 KB). Scripts and styles: 209 → 210 KB.
 
 Screenshots, before and after: `docs/screenshots/accueil-hero/`.
+
+## Statements of reasons and acknowledgements: trust & safety M1 (December 2026)
+
+Web, app and API. Migration **V35** (`V35__statements_of_reasons.sql`), applied by Flyway at
+start-up. The plan is `docs/trust-safety-plan.md` (§2.1, §2.2; decisions D1–D13 in §6).
+Screenshots: `docs/screenshots/moderation-m1/` (the e-mails as the outbox rendered them, the
+web at 1440 and 360 px, and `android/` on the Pixel 9 emulator; a local API with the demo data,
+nothing in production).
+
+**Every restriction sends a statement of reasons** (DSA Art. 17): a listing refused or removed, a
+message hidden, a dealer page hidden, an account suspended. One row in `statement_of_reasons` and
+one e-mail (`STATEMENT_OF_REASONS`, through the outbox), with five parts: what was done, why (the
+reason and what the moderator wrote to the person), what led to it (a report and its date, or
+the team's own review; always « prise par une personne »), the rule (the article of the terms),
+and how to contest it (6 months). The texts are stored as sent, so the e-mail, « Mon compte →
+Décisions » on the web and « Compte → Décisions de modération » in the app say the same words.
+`Statements` writes them; `StatementWording` holds the sentences; `StatementWordingTest` keeps its
+labels equal to the web's (`moderation.fr.ts`, `labels.fr.json`).
+
+- **The moderator's form** has a « Message au vendeur » field beside the internal note: the note
+  stays internal, the message goes into the statement. A suspension's or a hidden page's reason
+  is sent to the person; the admin form says so.
+- **Reinstating** marks the statement « Annulée » (`reversed_at`) and sends nothing.
+- **« Mes annonces »** links a removed listing to its statement (« Voir la décision et la
+  contester »), fetched only when such a listing is on screen.
+- **Contesting** in M1 is by writing to the contact address; M2 replaces it with a form.
+
+**Reporters are told** (§2.1): an acknowledgement when a report is received (`REPORT_RECEIVED`),
+then the outcome (`REPORT_OUTCOME`): action taken, or no action with how to disagree. Any refusal
+or removal of a listing closes all its open reports and tells each reporter, whichever screen the
+decision came from (`ReportNotices`).
+
+**The log has a source** (`moderation_action.source`, `notice_received_at`): a user's notice, the
+team's own initiative, and the values M3–M6 will use (automated detection, trusted flagger,
+authority order).
+
+**Transparency export** (D10): `GET /api/v1/admin/decisions/transparency-export?from=&to=`
+(administrators, a year at most) gives the statements in the EU transparency database's fields
+(`TransparencyFormat`), without titles or facts. Nothing is sent to the EU.
+

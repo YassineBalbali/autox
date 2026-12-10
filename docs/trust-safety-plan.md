@@ -1,6 +1,7 @@
 # Trust & safety: a proposal
 
-Status: **approved, December 2026** (decisions in §6). M1 and M2 are being built; the rest is not.
+Status: **approved, December 2026** (decisions in §6). **M1 is built** (V35; what was built is in
+`docs/frontend-decisions.md`, « Statements of reasons »). M2 is being built; the rest is not.
 
 The goal: catch suspicious listings early, from our own data, and handle reports and decisions in
 the way the DSA expects, with one queue for moderators. Every flag goes to a person.
