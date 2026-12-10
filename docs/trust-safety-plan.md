@@ -1,6 +1,6 @@
 # Trust & safety: a proposal
 
-Status: **proposal, December 2026. Nothing here is built.** The decisions needed are at the end.
+Status: **approved, December 2026** (decisions in §6). M1 and M2 are being built; the rest is not.
 
 The goal: catch suspicious listings early, from our own data, and handle reports and decisions in
 the way the DSA expects, with one queue for moderators. Every flag goes to a person.
@@ -267,26 +267,22 @@ comes only with M5, once demo measurement and a few weeks of flags show the fals
 
 ---
 
-## 6. Decisions needed
+## 6. Decisions (owner, December 2026)
 
-1. **D1. Holding:** hold some listings before publication (§1.2), or flag only and never hold?
-2. **D2. Thresholds:** flag at 30, hold at 60, and the hold combinations, as proposed?
-3. **D3. Held-listing deadline:** decided within 24 h; online flagged after 72 h if nobody
-   decides. Is that right, or should a listing stay held until someone decides?
-4. **D4. Retention for ban evasion:** keep the keyed hash of a suspended account's phone/e-mail
-   12 months after its deletion? Or not at all?
-5. **D5. Acceptable false-positive rate on demo data** (the test's limit): ≤ 3 % flagged and
-   ≤ 0.5 % held?
-6. **D6. Notices from people not signed in:** accept them (my recommendation: the DSA expects it)
-   or keep reports to signed-in users?
-7. **D7. Target time to decision** shown in the queue and published: 48 hours?
-8. **D8. E-mail budget:** stay on Brevo's free 300/day and watch the count, or plan for a paid
-   tier if decisions plus notices exceed it?
-9. **D9. Publish a yearly transparency page**, even though small enterprises are exempt?
-10. **D10. Small-enterprise status:** confirm AutoX qualifies (fewer than 50 staff and turnover or
-    balance sheet ≤ €10 M). It decides the EU transparency database and Art. 19 exemptions.
-11. **D11. Repeat-offender ladder:** warning after 2 fraud removals or 3 of any kind in 12 months,
-    30-day suspension next, permanent after. Is that right?
-12. **D12. Milestone order:** M1–M2 (legal duties) before detection, as proposed?
-13. **D13. Scam wording:** maintained by us in the repo (proposed), or also editable by admins in
-    the back office?
+| # | Decision |
+|---|---|
+| D1 | **Hold** only the combined cases proposed (score ≥ 60, copied photo + bait price, a returning suspended account), and only from M5, after the false-positive measurement. |
+| D2 | Flag at 30, hold at 60 plus the combinations; retuned with measurements. |
+| D3 | **Changed**: a held listing stays held until a moderator decides; no automatic publication after 72 h. At 24 h the seller receives the statement of reasons (« en cours de vérification », with « Contester ») and the administrators an alert e-mail. The queue shows the age prominently. |
+| D4 | Keyed hash of a suspended account's phone and e-mail, kept 12 months after its deletion. |
+| D5 | On demo data: ≤ 3 % flagged, ≤ 0.5 % held, **and ≥ 80 % recall on the fabricated scam set**, in the same test. |
+| D6 | Notices from people not signed in are accepted. |
+| D7 | Target time to decision: 48 hours. |
+| D8 | Brevo's free tier; a daily count of e-mails sent, with an alert to the administrators at 80 % of 300. |
+| D9 | The yearly transparency page is published (M6). |
+| D10 | AutoX is assumed a small enterprise (a lawyer confirms at launch): no EU transparency database job now, but the decision data stays exportable in its format. |
+| D11 | The repeat-offender ladder as proposed; the queue only suggests a suspension, a moderator always decides. |
+| D12 | M1–M2 first. |
+| D13 | Scam wording lives in the repo, with tests. |
+
+§1.2's 24 h / 72 h rule and M5's « 24 h / 72 h » read as D3 above.
