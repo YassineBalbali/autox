@@ -23,7 +23,7 @@
       @case (Status.PENDING) {
         <app-alert kind="info" data-verification="PENDING">
           <ng-container i18n="@@companyVerificationPending">Vérification en cours : notre équipe recherche votre entreprise dans le répertoire public des entreprises, sous ce SIRET et cette raison sociale. Le badge « Pro vérifié par AutoX » s’affichera ensuite sur votre page et vos annonces.</ng-container>
-          <a [routerLink]="help.path" [fragment]="help.fragment" i18n="@@companyVerificationHelp">Ce que signifie le badge</a>
+          {{ " " }}<a [routerLink]="help.path" [fragment]="help.fragment" i18n="@@companyVerificationHelp">Ce que signifie le badge</a>
         </app-alert>
       }
       @case (Status.REJECTED) {
