@@ -71,7 +71,8 @@ public record PublicListingDetail(
         Instant updatedAt) {
 
     public static PublicListingDetail from(Listing listing, List<ImageResponse> images,
-                                           PriceIndicator priceIndicator, boolean demoSeller, String dealerSlug) {
+                                           PriceIndicator priceIndicator, boolean demoSeller, String dealerSlug,
+                                           boolean sellerVerified) {
         return new PublicListingDetail(
                 listing.getId(),
                 listing.getTitle(),
@@ -82,7 +83,7 @@ public record PublicListingDetail(
                 listing.getVatDeductible(),
                 VehicleView.from(listing),
                 LocationView.from(listing),
-                SellerView.from(listing, demoSeller, dealerSlug),
+                SellerView.from(listing, demoSeller, dealerSlug, sellerVerified),
                 listing.getMileageKm(),
                 name(listing.getVehicleCondition()),
                 listing.isSoldNew(),
@@ -165,15 +166,17 @@ public record PublicListingDetail(
      * {@code role} tells a buyer whether this is a dealer or a private sale. {@code demo} says
      * the seller is one of the demo seed's accounts, which nobody signs in to, so a message to
      * them will not be answered. {@code dealerSlug} is a professional's public page,
-     * /professionnels/{slug}, when the public can see it; null otherwise. Nothing more.
+     * /professionnels/{slug}, when the public can see it; null otherwise. {@code verified}: a
+     * professional an administrator has found in the public register (« Pro vérifié par AutoX »).
+     * Nothing more.
      */
     public record SellerView(UUID id, String displayName, String role, Instant memberSince, boolean demo,
-                             String dealerSlug) {
+                             String dealerSlug, boolean verified) {
 
-        static SellerView from(Listing listing, boolean demo, String dealerSlug) {
+        static SellerView from(Listing listing, boolean demo, String dealerSlug, boolean verified) {
             var seller = listing.getSeller();
             return new SellerView(seller.getId(), seller.getDisplayName(),
-                    seller.getRole().name(), seller.getCreatedAt(), demo, dealerSlug);
+                    seller.getRole().name(), seller.getCreatedAt(), demo, dealerSlug, verified);
         }
     }
 

@@ -196,11 +196,11 @@ class ProfileAndAuthorizationIntegrationTest extends AbstractIntegrationTest {
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "professional", Map.of(
                                         "companyName", "Garage Bellevue",
-                                        "registrationNumber", "81234567800017",
+                                        "registrationNumber", "81234567800021",
                                         "websiteUrl", "https://garage-bellevue.fr")))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.professional.companyName").value("Garage Bellevue"))
-                .andExpect(jsonPath("$.professional.registrationNumber").value("81234567800017"));
+                .andExpect(jsonPath("$.professional.registrationNumber").value("81234567800021"));
     }
 
     // --- role-based authorisation -----------------------------------------

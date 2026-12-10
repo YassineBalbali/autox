@@ -7,10 +7,17 @@ import com.autox.admin.AdminUsers.AdminUserRow;
 import com.autox.api.error.ApiException;
 import com.autox.auth.RefreshTokenService;
 import com.autox.config.AuthProperties;
+import com.autox.mail.EmailOutbox;
+import com.autox.mail.EmailTemplates;
+import com.autox.mail.EmailType;
+import com.autox.mail.MailProperties;
 import com.autox.user.AppUser;
 import com.autox.user.AppUserRepository;
 import com.autox.user.ProProfile;
 import com.autox.user.ProProfileRepository;
+import com.autox.user.ProVerificationLog;
+import com.autox.user.ProVerificationStatus;
+import java.time.Instant;
 import com.autox.user.TokenRevocationReason;
 import com.autox.user.UserRole;
 import com.autox.user.UserStatus;
@@ -49,16 +56,25 @@ public class AdminUserService {
     private final AdminUserActionRepository actions;
     private final RefreshTokenService refreshTokens;
     private final long accessTokenTtlSeconds;
+    private final AdminProRepository pros;
+    private final ProVerificationLog verificationLog;
+    private final EmailOutbox outbox;
+    private final String companyLink;
 
     AdminUserService(AppUserRepository users, ProProfileRepository proProfiles, AdminUserRepository reads,
                      AdminUserActionRepository actions, RefreshTokenService refreshTokens,
-                     AuthProperties authProperties) {
+                     AuthProperties authProperties, AdminProRepository pros, ProVerificationLog verificationLog,
+                     EmailOutbox outbox, MailProperties mail) {
         this.users = users;
         this.proProfiles = proProfiles;
         this.reads = reads;
         this.actions = actions;
         this.refreshTokens = refreshTokens;
         this.accessTokenTtlSeconds = authProperties.accessTokenTtl().toSeconds();
+        this.pros = pros;
+        this.verificationLog = verificationLog;
+        this.outbox = outbox;
+        this.companyLink = mail.siteUrl() + "/mon-compte/entreprise";
     }
 
     @Transactional(readOnly = true)
@@ -154,6 +170,67 @@ public class AdminUserService {
         profile.show();
         record(actor, target, AdminUserAction.Type.SHOW_DEALER_PAGE, blankToNull(note), "HIDDEN", "VISIBLE");
         log.warn("Admin {} put back the dealer page of user {}", actor.getId(), target.getId());
+        proProfiles.flush();
+        return result(target, 0);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AdminPros.AdminProRow> pros(ProVerificationStatus status, PageRequest page) {
+        return pros.list(status, page);
+    }
+
+    /**
+     * « Pro vérifié par AutoX »: the administrator found the company in the public register under
+     * this SIRET and name. The badge shows from now on, until either changes. The professional is
+     * told by e-mail; a demo dealer, whose address nobody reads, is not.
+     */
+    @Transactional
+    public AdminUserActionResult approvePro(UUID actorId, UUID userId) {
+        List<AppUser> locked = users.lockAdministratorsAnd(userId);
+        AppUser target = targetIn(locked, userId);
+        AppUser actor = requirePermitted(actorId, target, locked, false);
+        ProProfile profile = dealerPageOf(target);
+        if (profile.getVerificationStatus() == ProVerificationStatus.APPROVED) {
+            throw ApiException.conflict("This professional is already verified.");
+        }
+        if (profile.getRegistrationNumber() == null) {
+            throw ApiException.conflict("This professional has given no SIRET to verify.");
+        }
+        Instant now = Instant.now();
+        profile.approve(now);
+        verificationLog.decided(profile, actor, ProVerificationStatus.APPROVED, null, now);
+        if (!reads.isDemoAccount(target.getId())) {
+            outbox.enqueue(new EmailOutbox.Draft(target.getEmail(), EmailType.PRO_APPROVED,
+                    EmailTemplates.proApproved(profile.getCompanyName(), companyLink)));
+        }
+        log.warn("Admin {} verified professional {}", actor.getId(), target.getId());
+        proProfiles.flush();
+        return result(target, 0);
+    }
+
+    /**
+     * The administrator could not match the company. The account and its listings stay as they are,
+     * without the badge; the reason goes to the professional by e-mail, and correcting the SIRET or
+     * the name puts them back in the queue.
+     */
+    @Transactional
+    public AdminUserActionResult rejectPro(UUID actorId, UUID userId, String reason) {
+        List<AppUser> locked = users.lockAdministratorsAnd(userId);
+        AppUser target = targetIn(locked, userId);
+        AppUser actor = requirePermitted(actorId, target, locked, false);
+        ProProfile profile = dealerPageOf(target);
+        if (profile.getVerificationStatus() == ProVerificationStatus.REJECTED) {
+            throw ApiException.conflict("This professional's verification is already rejected.");
+        }
+        Instant now = Instant.now();
+        String why = reason.trim();
+        profile.reject(why, now);
+        verificationLog.decided(profile, actor, ProVerificationStatus.REJECTED, why, now);
+        if (!reads.isDemoAccount(target.getId())) {
+            outbox.enqueue(new EmailOutbox.Draft(target.getEmail(), EmailType.PRO_REJECTED,
+                    EmailTemplates.proRejected(profile.getCompanyName(), why, companyLink)));
+        }
+        log.warn("Admin {} rejected the verification of professional {}", actor.getId(), target.getId());
         proProfiles.flush();
         return result(target, 0);
     }
@@ -283,7 +360,16 @@ public class AdminUserService {
                 accessTokenTtlSeconds,
                 profile == null || user.getRole() != UserRole.PROFESSIONNEL ? null
                         : new AdminUsers.DealerPageState(reads.dealerSlug(user.getId()), profile.getHiddenAt(),
-                                profile.getHiddenReason()));
+                                profile.getHiddenReason()),
+                profile == null || user.getRole() != UserRole.PROFESSIONNEL ? null
+                        : new AdminPros.ProVerificationState(profile.getVerificationStatus(),
+                                profile.getVerificationRequestedAt(), profile.getVerificationDecidedAt(),
+                                profile.getVerificationReason(),
+                                verificationLog.history(user.getId(), HISTORY_LIMIT).stream()
+                                        .map(entry -> new AdminPros.ProVerificationEntry(entry.decision(),
+                                                entry.adminEmail(), entry.reason(), entry.companyName(),
+                                                entry.registrationNumber(), entry.at()))
+                                        .toList()));
     }
 
     private static String blankToNull(String text) {

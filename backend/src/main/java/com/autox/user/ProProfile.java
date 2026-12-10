@@ -93,6 +93,23 @@ public class ProProfile {
     @Column(name = "hidden_reason")
     private String hiddenReason;
 
+    /** Whether the address lines appear on the public page. Off unless the dealer turns it on. */
+    @Column(name = "show_address", nullable = false)
+    private boolean showAddress;
+
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "verification_status", length = 16, nullable = false)
+    private ProVerificationStatus verificationStatus = ProVerificationStatus.PENDING;
+
+    @Column(name = "verification_requested_at", nullable = false)
+    private Instant verificationRequestedAt;
+
+    @Column(name = "verification_decided_at")
+    private Instant verificationDecidedAt;
+
+    @Column(name = "verification_reason")
+    private String verificationReason;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -126,6 +143,9 @@ public class ProProfile {
         Instant now = Instant.now();
         if (createdAt == null) {
             createdAt = now;
+        }
+        if (verificationRequestedAt == null) {
+            verificationRequestedAt = now;
         }
         updatedAt = now;
     }
@@ -273,6 +293,61 @@ public class ProProfile {
     public void show() {
         this.hiddenAt = null;
         this.hiddenReason = null;
+    }
+
+    public boolean isShowAddress() {
+        return showAddress;
+    }
+
+    public void setShowAddress(boolean showAddress) {
+        this.showAddress = showAddress;
+    }
+
+    public ProVerificationStatus getVerificationStatus() {
+        return verificationStatus;
+    }
+
+    public Instant getVerificationRequestedAt() {
+        return verificationRequestedAt;
+    }
+
+    public Instant getVerificationDecidedAt() {
+        return verificationDecidedAt;
+    }
+
+    /** A rejection's reason, as the professional was told it; null unless {@link ProVerificationStatus#REJECTED}. */
+    public String getVerificationReason() {
+        return verificationReason;
+    }
+
+    /** An administrator found the company in the register. */
+    public void approve(Instant at) {
+        verificationStatus = ProVerificationStatus.APPROVED;
+        verificationDecidedAt = at;
+        verificationReason = null;
+    }
+
+    /** An administrator could not match the company; {@code reason} is what the professional is told. */
+    public void reject(String reason, Instant at) {
+        verificationStatus = ProVerificationStatus.REJECTED;
+        verificationDecidedAt = at;
+        verificationReason = reason;
+    }
+
+    /**
+     * Back in the queue: what was decided on has changed. Nothing to do for an account already in it.
+     *
+     * @return whether it was decided before, and so has gone back
+     */
+    public boolean returnToQueue(Instant at) {
+        if (verificationStatus == ProVerificationStatus.PENDING) {
+            return false;
+        }
+        verificationStatus = ProVerificationStatus.PENDING;
+        verificationRequestedAt = at;
+        verificationDecidedAt = null;
+        verificationReason = null;
+        return true;
     }
 
     public Instant getCreatedAt() {

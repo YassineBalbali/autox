@@ -60,7 +60,9 @@ public final class AdminUsers {
             List<AdminUserActionEntry> actions,
             long accessTokenTtlSeconds,
             /** A professional's public page; null for anyone else. */
-            DealerPageState dealerPage) {
+            DealerPageState dealerPage,
+            /** « Pro vérifié »: a professional's standing and the decisions about it; null for anyone else. */
+            AdminPros.ProVerificationState verification) {
     }
 
     /** Where a dealer's public page is, and whether an administrator has hidden it. */

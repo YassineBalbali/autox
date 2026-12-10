@@ -588,6 +588,7 @@ class DemoDataIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.description").value(org.hamcrest.Matchers.startsWith("Garage indépendant à Lyon")))
                 .andExpect(jsonPath("$.openingHours").value(org.hamcrest.Matchers.containsString("Samedi : 9 h – 12 h")))
                 .andExpect(jsonPath("$.demo").value(true))
+                .andExpect(jsonPath("$.verified").value(true))
                 .andExpect(jsonPath("$.logoUrl").doesNotExist());
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM pro_profile WHERE logo_storage_key IS NOT NULL", Integer.class)).isZero();
@@ -600,6 +601,12 @@ class DemoDataIntegrationTest extends AbstractIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("""
                 SELECT description FROM pro_profile p JOIN app_user u ON u.id = p.user_id WHERE u.email = ?""",
                 String.class, visitor)).isNull();
+
+        // « Pro vérifié »: the seed's four dealers, never the visitor's company, and once.
+        assertThat(demoData.verifyDealers()).isZero();
+        assertThat(jdbcTemplate.queryForList("SELECT verification_status FROM pro_profile ORDER BY company_name",
+                String.class)).containsExactly("APPROVED", "APPROVED", "APPROVED", "APPROVED", "PENDING");
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM pro_verification_decision", Integer.class)).isZero();
     }
 
     @Test

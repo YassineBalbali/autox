@@ -13,6 +13,7 @@ import com.autox.user.AppUser;
 import com.autox.user.AppUserRepository;
 import com.autox.user.ProProfile;
 import com.autox.user.ProProfileRepository;
+import com.autox.user.Siret;
 import com.autox.user.UserRole;
 import com.autox.user.UserStatus;
 import com.autox.user.dto.UserSummary;
@@ -112,8 +113,9 @@ public class AuthService {
         }
 
         if (request.role() == UserRole.PROFESSIONNEL) {
-            proProfiles.save(ProProfile.forUser(user,
-                    request.companyName().trim(), request.registrationNumber().trim()));
+            String number = request.registrationNumber().trim();
+            proProfiles.save(ProProfile.forUser(user, request.companyName().trim(),
+                    "FR".equals(country.getCode()) ? Siret.normalise(number) : number));
         }
 
         emailVerification.issue(user);

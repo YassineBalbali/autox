@@ -72,7 +72,15 @@ public record UserProfileResponse(
             String logoUrl,
             /** Set while an administrator has hidden the page, with why. */
             Instant hiddenAt,
-            String hiddenReason) {
+            String hiddenReason,
+            /** Whether the address lines appear on the public page. */
+            boolean showAddress,
+            /** « Pro vérifié par AutoX »: shown only when APPROVED. */
+            com.autox.user.ProVerificationStatus verificationStatus,
+            /** When the status was decided; null while PENDING. */
+            Instant verificationDecidedAt,
+            /** Why it was rejected, as the professional was told; null unless REJECTED. */
+            String verificationReason) {
 
         static ProProfileView from(ProProfile profile, java.util.function.Function<String, String> url) {
             return new ProProfileView(
@@ -90,7 +98,11 @@ public record UserProfileResponse(
                     profile.isShowPhone(),
                     profile.getLogoStorageKey() == null ? null : url.apply(profile.getLogoStorageKey()),
                     profile.getHiddenAt(),
-                    profile.getHiddenReason());
+                    profile.getHiddenReason(),
+                    profile.isShowAddress(),
+                    profile.getVerificationStatus(),
+                    profile.getVerificationDecidedAt(),
+                    profile.getVerificationReason());
         }
     }
 }

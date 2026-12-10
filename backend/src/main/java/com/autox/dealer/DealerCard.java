@@ -12,6 +12,7 @@ import java.time.Instant;
  * @param saleListings    listings for sale online now
  * @param leasingListings leasing offers online now
  * @param memberSince     when the account was created
+ * @param verified        « Pro vérifié par AutoX »: an administrator found the company in the public register
  */
 public record DealerCard(
         String slug,
@@ -22,5 +23,6 @@ public record DealerCard(
         String departement,
         int saleListings,
         int leasingListings,
-        Instant memberSince) {
+        Instant memberSince,
+        boolean verified) {
 }

@@ -13,6 +13,10 @@ import java.util.UUID;
  * @param companyName  the registered name, when it differs from the name shown
  * @param websiteUrl   http or https only
  * @param phone        the company's contact number, only when the dealer chose to show it
+ * @param address      the establishment's street address (one or two lines), only when the dealer
+ *                     chose to show it: a sole trader's can be their home. Null otherwise; directions
+ *                     then go by name and town
+ * @param verified     « Pro vérifié par AutoX »: an administrator found the company in the public register
  * @param demo         one of the demo seed's dealers, which nobody answers
  * @param own          the caller's own page: they can see it hidden, and cannot write to themselves
  * @param hiddenAt     set while an administrator has hidden the page; only the dealer and
@@ -31,11 +35,13 @@ public record DealerPage(
         String openingHours,
         String websiteUrl,
         String phone,
+        java.util.List<String> address,
         Instant memberSince,
         int saleListings,
         int leasingListings,
         boolean demo,
         boolean own,
         Instant hiddenAt,
-        String hiddenReason) {
+        String hiddenReason,
+        boolean verified) {
 }

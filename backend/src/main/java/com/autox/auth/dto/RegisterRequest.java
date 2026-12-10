@@ -53,13 +53,21 @@ public record RegisterRequest(
          * The company registry identifier. Required when {@code role} is PROFESSIONNEL,
          * ignored otherwise.
          *
-         * <p>Free text with a length cap, and deliberately not validated as a SIRET. The
-         * column behind it is country-specific — FR: SIRET, DE:
-         * Handelsregisternummer — and hard-coding a French checksum into the API would
-         * make the second market a schema change. A client knows the country at the point
-         * of entry and can check the shape there.
+         * <p>The column behind it is country-specific — FR: SIRET, DE: Handelsregisternummer —
+         * so it is free text with a length cap, checked by country: in France a SIRET, 14 digits
+         * with its check digit ({@link com.autox.user.Siret}); the spaces it is often typed with
+         * are dropped. A well-formed number is not a verified company: that is an
+         * administrator's decision, made after registration.
          */
         @Size(max = 40) String registrationNumber) {
+
+    /** In France, a well-formed SIRET. Other markets: the length cap only, until they have their rule. */
+    @Schema(hidden = true)
+    @AssertTrue(message = "registrationNumber must be a SIRET: 14 digits with a valid check digit")
+    public boolean isRegistrationNumberASiret() {
+        return role != UserRole.PROFESSIONNEL || registrationNumber == null || registrationNumber.isBlank()
+                || !"FR".equalsIgnoreCase(countryCode) || com.autox.user.Siret.isValid(registrationNumber);
+    }
 
     @Schema(hidden = true)
     @AssertTrue(message = "companyName is required when registering as PROFESSIONNEL")

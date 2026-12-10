@@ -157,6 +157,7 @@ class DemoData {
             retitleNewCars();
             correctListings();
             completeDealerPages();
+            verifyDealers();
             // Only what an earlier seed recorded counts. Removal drops the whole ledger, so a
             // make or model it kept for someone else's listing is not in here, and a seed
             // that was stopped partway is told apart from one that finished.
@@ -201,6 +202,7 @@ class DemoData {
         created += addMissingNew();
         created += addMissingMarket();
         completeDealerPages();
+        verifyDealers();
 
         log.warn("Seeded {} demo listings, {} demo accounts and {} demo makes. This is invented data "
                         + "— remove it with AUTOX_DEMO_ACTION=remove.",
@@ -451,6 +453,29 @@ class DemoData {
                     changed, DemoCatalogue.DEALER_PAGES.size());
         }
         return changed;
+    }
+
+    /**
+     * Shows « Pro vérifié par AutoX » on the seed's dealers, so the demo shows the badge. Through the
+     * ledger, so no visitor's company can be reached; only what is not approved yet is written.
+     *
+     * <p>No line in the log of decisions: those record what an administrator checked in the public
+     * register, and nobody checked these invented companies. Their SIRETs are well-formed and belong
+     * to nobody.
+     *
+     * @return how many dealers were approved
+     */
+    int verifyDealers() {
+        int approved = jdbc.update("""
+                UPDATE pro_profile p
+                   SET verification_status = 'APPROVED', verification_decided_at = now(), verification_reason = NULL
+                 WHERE p.verification_status <> 'APPROVED'
+                   AND p.user_id IN (SELECT entity_id FROM demo_seed_ledger WHERE entity_type = ?)""",
+                DemoLedger.USER);
+        if (approved > 0) {
+            log.warn("Demo dealers: {} shown as « Pro vérifié »; nothing else changed.", approved);
+        }
+        return approved;
     }
 
     /**

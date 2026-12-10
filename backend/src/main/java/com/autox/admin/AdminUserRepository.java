@@ -172,6 +172,10 @@ class AdminUserRepository {
      * Whether the account {@code u} is one the seed created. Two statements, because a query
      * naming a table that does not exist fails to plan, whatever branch of it would have run.
      */
+    String demoExpression() {
+        return isDemo();
+    }
+
     private String isDemo() {
         Boolean seeded = jdbc.queryForObject("SELECT to_regclass('public.demo_seed_ledger') IS NOT NULL",
                 new MapSqlParameterSource(), Boolean.class);

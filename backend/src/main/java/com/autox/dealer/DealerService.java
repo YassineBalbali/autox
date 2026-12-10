@@ -40,7 +40,8 @@ public class DealerService {
         long total = dealers.count(filter);
         var items = dealers.directory(filter, sort, size, (long) page * size).stream()
                 .map(row -> new DealerCard(row.slug(), row.name(), logoUrl(row), row.city(), row.postalCode(),
-                        row.departement(), row.saleListings(), row.leasingListings(), row.memberSince()))
+                        row.departement(), row.saleListings(), row.leasingListings(), row.memberSince(),
+                        row.verified()))
                 .toList();
         int pages = (int) ((total + size - 1) / size);
         return new DealerDirectory(items, page, size, total, pages, page + 1 < pages, dealers.departements());
@@ -71,13 +72,24 @@ public class DealerService {
                 row.websiteUrl(),
                 // The dealer's choice, and only the company's contact number: never the account's own.
                 row.showPhone() ? row.contactPhone() : null,
+                row.showAddress() ? addressOf(row) : null,
                 row.memberSince(),
                 row.saleListings(),
                 row.leasingListings(),
                 demoAccounts.isDemoAccount(row.userId()),
                 own,
                 insider ? row.hiddenAt() : null,
-                insider ? row.hiddenReason() : null);
+                insider ? row.hiddenReason() : null,
+                row.verified());
+    }
+
+    /** The lines the dealer typed, in order; null when they typed none, whatever the setting. */
+    private static java.util.List<String> addressOf(DealerRepository.DealerRow row) {
+        java.util.List<String> lines = java.util.stream.Stream.of(row.addressLine1(), row.addressLine2())
+                .filter(line -> line != null && !line.isBlank())
+                .map(String::strip)
+                .toList();
+        return lines.isEmpty() ? null : lines;
     }
 
     /** A visitor writes to a dealer from their page, which has to be one the public can see. */

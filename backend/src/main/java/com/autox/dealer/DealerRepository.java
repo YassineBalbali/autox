@@ -56,6 +56,8 @@ public class DealerRepository {
             SELECT p.user_id, p.slug, u.display_name AS name, p.company_name, p.logo_storage_key,
                    u.created_at AS member_since, p.hidden_at, p.hidden_reason,
                    p.description, p.opening_hours, p.website_url, p.show_phone, p.contact_phone_e164,
+                   p.show_address, p.address_line1, p.address_line2,
+                   p.verification_status = 'APPROVED' AS verified,
                    COALESCE(pg.city, loc.city) AS city,
                    COALESCE(pg.postal_code, loc.postal_code) AS postal_code,
                    counts.sale, counts.leasing,
@@ -131,6 +133,13 @@ public class DealerRepository {
                 new MapSqlParameterSource("slug", slug), DealerRepository::row).stream().findFirst();
     }
 
+    /** « Pro vérifié par AutoX »: whether an administrator has approved this professional. */
+    public boolean isVerified(UUID sellerId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM pro_profile WHERE user_id = :id AND verification_status = 'APPROVED')""",
+                new MapSqlParameterSource("id", sellerId), Boolean.class));
+    }
+
     /** The slug of a professional's page, for a link from their listing; empty when the page is not public. */
     public Optional<String> publicSlugOf(UUID sellerId) {
         return jdbc.queryForList("""
@@ -198,6 +207,10 @@ public class DealerRepository {
                 rs.getString("website_url"),
                 rs.getBoolean("show_phone"),
                 rs.getString("contact_phone_e164"),
+                rs.getBoolean("show_address"),
+                rs.getString("address_line1"),
+                rs.getString("address_line2"),
+                rs.getBoolean("verified"),
                 rs.getString("city"),
                 rs.getString("postal_code"),
                 rs.getString("departement"),
@@ -209,7 +222,8 @@ public class DealerRepository {
     public record DealerRow(UUID userId, String slug, String name, String companyName, String logoKey,
                             Instant memberSince, boolean publicAccount, Instant hiddenAt, String hiddenReason,
                             String description, String openingHours, String websiteUrl, boolean showPhone,
-                            String contactPhone, String city, String postalCode, String departement,
+                            String contactPhone, boolean showAddress, String addressLine1, String addressLine2,
+                            boolean verified, String city, String postalCode, String departement,
                             int saleListings, int leasingListings) {
     }
 }

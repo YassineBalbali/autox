@@ -17,13 +17,15 @@ public class UserService {
     private final ProProfileRepository proProfiles;
     private final CurrencyRepository currencies;
     private final ObjectStorage storage;
+    private final ProVerificationLog verificationLog;
 
     public UserService(AppUserRepository users, ProProfileRepository proProfiles, CurrencyRepository currencies,
-                       ObjectStorage storage) {
+                       ObjectStorage storage, ProVerificationLog verificationLog) {
         this.users = users;
         this.proProfiles = proProfiles;
         this.currencies = currencies;
         this.storage = storage;
+        this.verificationLog = verificationLog;
     }
 
     @Transactional(readOnly = true)
@@ -78,6 +80,8 @@ public class UserService {
         ProProfile profile = proProfiles.findByUserId(user.getId())
                 .orElseThrow(() -> ApiException.notFound("Company profile"));
 
+        String companyBefore = profile.getCompanyName();
+        String numberBefore = profile.getRegistrationNumber();
         if (update.companyName() != null) {
             profile.setCompanyName(update.companyName().trim());
         }
@@ -85,7 +89,25 @@ public class UserService {
             profile.setLegalForm(blankToNull(update.legalForm()));
         }
         if (update.registrationNumber() != null) {
-            profile.setRegistrationNumber(blankToNull(update.registrationNumber()));
+            String number = blankToNull(update.registrationNumber());
+            if (number != null && "FR".equals(user.getCountry().getCode())) {
+                number = Siret.normalise(number);
+                // Checked when it changes: a number from before the rule is not held against the
+                // dealer until they touch it.
+                if (!number.equals(numberBefore) && !Siret.isValid(number)) {
+                    throw ApiException.validationFailed(
+                            "registrationNumber must be a SIRET: 14 digits with a valid check digit.");
+                }
+            }
+            profile.setRegistrationNumber(number);
+        }
+        // What an administrator decided on has changed: the badge goes until they look again.
+        if (!java.util.Objects.equals(companyBefore, profile.getCompanyName())
+                || !java.util.Objects.equals(numberBefore, profile.getRegistrationNumber())) {
+            java.time.Instant now = java.time.Instant.now();
+            if (profile.returnToQueue(now)) {
+                verificationLog.returnedToQueue(profile, now);
+            }
         }
         if (update.vatNumber() != null) {
             profile.setVatNumber(blankToNull(update.vatNumber()));
@@ -110,6 +132,9 @@ public class UserService {
         }
         if (update.showPhone() != null) {
             profile.setShowPhone(update.showPhone());
+        }
+        if (update.showAddress() != null) {
+            profile.setShowAddress(update.showAddress());
         }
     }
 

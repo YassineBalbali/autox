@@ -131,7 +131,9 @@ public class ListingSearchService {
         return PublicListingDetail.from(listing, gallery, marketPrice.indicators(List.of(listingId)).get(listingId),
                 demoAccounts.isDemoAccount(sellerId),
                 listing.getSeller().getRole() == com.autox.user.UserRole.PROFESSIONNEL
-                        ? dealers.publicSlugOf(sellerId).orElse(null) : null);
+                        ? dealers.publicSlugOf(sellerId).orElse(null) : null,
+                listing.getSeller().getRole() == com.autox.user.UserRole.PROFESSIONNEL
+                        && dealers.isVerified(sellerId));
     }
 
     /**
@@ -205,7 +207,8 @@ public class ListingSearchService {
                     row.countryCode(),
                     row.city(),
                     row.postalCode(),
-                    new PublicListingSummary.SellerCard(row.sellerId(), row.sellerName(), row.sellerRole()),
+                    new PublicListingSummary.SellerCard(row.sellerId(), row.sellerName(), row.sellerRole(),
+                            row.sellerVerified()),
                     coverOf(covers.get(row.id())),
                     photoCounts.getOrDefault(row.id(), 0),
                     indicators.get(row.id()),

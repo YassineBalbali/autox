@@ -67,7 +67,7 @@ class AuthFlowIntegrationTest extends AbstractIntegrationTest {
                     assertThat(profile.getCompanyName()).isEqualTo("Garage du Test");
                     // Captured at registration rather than left for a later profile edit:
                     // a dealer account with no registry identifier cannot be verified.
-                    assertThat(profile.getRegistrationNumber()).isEqualTo("81234567800012");
+                    assertThat(profile.getRegistrationNumber()).isEqualTo("81234567800013");
                 });
     }
 

@@ -66,6 +66,38 @@ public final class EmailTemplates {
                 page(escape(intro), "<p style=\"margin:0 0 16px\">" + escape(details) + "</p>", escape(closing)));
     }
 
+    /** An administrator approved the company: the badge now shows on the dealer's page and listings. */
+    public static Rendered proApproved(String companyName, String companyLink) {
+        String company = withoutAddress(companyName, "votre entreprise");
+        String intro = "Bonne nouvelle : nous avons retrouvé " + company + " dans le répertoire public des entreprises.";
+        String details = "Le badge « Pro vérifié par AutoX » s’affiche désormais sur votre page professionnelle et "
+                + "sur vos annonces. Si vous modifiez votre SIRET ou votre raison sociale, il disparaît le temps "
+                + "d’une nouvelle vérification.";
+        return new Rendered(
+                oneLine("Votre entreprise est vérifiée sur AutoX"),
+                intro + "\n\n" + details + "\n\nVos informations d’entreprise :\n\n" + companyLink + "\n\n" + NO_REPLY,
+                page(escape(intro), "<p style=\"margin:0 0 16px\">" + escape(details) + "</p>"
+                        + button("Voir mes informations d’entreprise", companyLink), ""));
+    }
+
+    /**
+     * An administrator could not match the company. The reason is the administrator's, as written:
+     * short, about the SIRET or the name, and what to correct.
+     */
+    public static Rendered proRejected(String companyName, String reason, String companyLink) {
+        String company = withoutAddress(companyName, "votre entreprise");
+        String intro = "Nous n’avons pas pu vérifier " + company + " dans le répertoire public des entreprises.";
+        String why = "Motif : " + oneLine(reason);
+        String next = "Votre compte et vos annonces restent en ligne, sans le badge « Pro vérifié par AutoX ». "
+                + "Corrigez votre SIRET ou votre raison sociale : la vérification reprendra automatiquement.";
+        return new Rendered(
+                oneLine("Vérification de votre entreprise sur AutoX"),
+                intro + "\n\n" + why + "\n\n" + next + "\n\nVos informations d’entreprise :\n\n" + companyLink
+                        + "\n\n" + NO_REPLY,
+                page(escape(intro), "<p style=\"margin:0 0 16px\">" + escape(why) + "</p><p style=\"margin:0 0 16px\">"
+                        + escape(next) + "</p>" + button("Corriger mes informations", companyLink), ""));
+    }
+
     /**
      * Who wrote, about what, and a link. Never the message's text: it stays on the site, where it
      * can be reported and hidden.

@@ -52,6 +52,12 @@ public record UpdateProfileRequest(
             @Size(max = 1000) String openingHours,
 
             /** Whether the contact phone appears on the public page. Null leaves it as it is. */
-            Boolean showPhone) {
+            Boolean showPhone,
+
+            /**
+             * Whether the address lines appear on the public page, where directions then use them.
+             * Off by default: a sole trader's establishment can be their home. Null leaves it as it is.
+             */
+            Boolean showAddress) {
     }
 }

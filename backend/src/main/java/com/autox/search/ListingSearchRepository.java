@@ -111,7 +111,9 @@ public class ListingSearchRepository {
                    l.version_text,
                    u.id                                    AS seller_id,
                    u.display_name                          AS seller_name,
-                   u.role                                  AS seller_role
+                   u.role                                  AS seller_role,
+                   (u.role = 'PROFESSIONNEL' AND EXISTS (SELECT 1 FROM pro_profile vp
+                     WHERE vp.user_id = u.id AND vp.verification_status = 'APPROVED')) AS seller_verified
               FROM listing l
               JOIN app_user u ON u.id = l.seller_id
               LEFT JOIN vehicle_make mk  ON mk.id = l.make_id
@@ -521,6 +523,7 @@ public class ListingSearchRepository {
                 rs.getObject("seller_id", UUID.class),
                 rs.getString("seller_name"),
                 rs.getString("seller_role"),
+                rs.getBoolean("seller_verified"),
                 damageOf(rs),
                 leasingOf(rs));
     }
@@ -581,6 +584,8 @@ public class ListingSearchRepository {
             UUID sellerId,
             String sellerName,
             String sellerRole,
+            /** « Pro vérifié par AutoX »: a professional an administrator has approved. */
+            boolean sellerVerified,
             com.autox.listing.dto.DamageView damage,
             com.autox.listing.dto.LeasingView leasing) {
     }

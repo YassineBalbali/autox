@@ -4553,6 +4553,181 @@
           }
         }
       }
+    },
+    "/api/v1/admin/pros/{id}/reject": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "<code>reason</code> is sent to the professional by e-mail, as written.",
+        "description": "<code>reason</code> is sent to the professional by e-mail, as written.",
+        "operationId": "rejectPro",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectProRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserActionResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/pros/{id}/approve": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "approvePro",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserActionResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/pros": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Professionals by verification status: PENDING (the queue, oldest request first) unless asked\n otherwise; APPROVED and REJECTED latest decision first.",
+        "description": "Professionals by verification status: PENDING (the queue, oldest request first) unless asked\n otherwise; APPROVED and REJECTED latest decision first.",
+        "operationId": "proList",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ProVerificationStatus",
+              "default": "PENDING"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseAdminProRow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -6494,6 +6669,9 @@
           },
           "dealerPage": {
             "$ref": "#/components/schemas/DealerPageState"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/ProVerificationState"
           }
         }
       },
@@ -6788,6 +6966,9 @@
           },
           "showPhone": {
             "type": "boolean"
+          },
+          "showAddress": {
+            "type": "boolean"
           }
         }
       },
@@ -6875,6 +7056,19 @@
             "format": "date-time"
           },
           "hiddenReason": {
+            "type": "string"
+          },
+          "showAddress": {
+            "type": "boolean"
+          },
+          "verificationStatus": {
+            "$ref": "#/components/schemas/ProVerificationStatus"
+          },
+          "verificationDecidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verificationReason": {
             "type": "string"
           }
         }
@@ -7715,7 +7909,7 @@
       },
       "SellerCard": {
         "type": "object",
-        "description": "What a buyer sees about who is selling: a name and whether it is a trade seller.",
+        "description": "What a buyer sees about who is selling: a name, whether it is a trade seller, and whether an\n administrator has verified that trade seller in the public register (« Pro vérifié par AutoX »).",
         "properties": {
           "id": {
             "type": "string",
@@ -7726,6 +7920,9 @@
           },
           "role": {
             "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
           }
         }
       },
@@ -7854,7 +8051,7 @@
       },
       "SellerView": {
         "type": "object",
-        "description": "<code>role</code> tells a buyer whether this is a dealer or a private sale. <code>demo</code> says\n the seller is one of the demo seed's accounts, which nobody signs in to, so a message to\n them will not be answered. <code>dealerSlug</code> is a professional's public page,\n /professionnels/{slug}, when the public can see it; null otherwise. Nothing more.",
+        "description": "<code>role</code> tells a buyer whether this is a dealer or a private sale. <code>demo</code> says\n the seller is one of the demo seed's accounts, which nobody signs in to, so a message to\n them will not be answered. <code>dealerSlug</code> is a professional's public page,\n /professionnels/{slug}, when the public can see it; null otherwise. <code>verified</code>: a\n professional an administrator has found in the public register (« Pro vérifié par AutoX »).\n Nothing more.",
         "properties": {
           "id": {
             "type": "string",
@@ -7875,6 +8072,9 @@
           },
           "dealerSlug": {
             "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
           }
         }
       },
@@ -9212,6 +9412,10 @@
             "type": "string",
             "format": "date-time",
             "description": "when the account was created"
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "« Pro vérifié par AutoX »: an administrator found the company in the public register"
           }
         }
       },
@@ -9337,6 +9541,17 @@
           },
           "hiddenReason": {
             "type": "string"
+          },
+          "address": {
+            "type": "array",
+            "description": "the establishment's street address (one or two lines), only when the dealer\n                     chose to show it: a sole trader's can be their home. Null otherwise; directions\n                     then go by name and town",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "« Pro vérifié par AutoX »: an administrator found the company in the public register"
           }
         }
       },
@@ -10334,6 +10549,159 @@
         "required": [
           "available"
         ]
+      },
+      "ProVerificationStatus": {
+        "type": "string",
+        "description": "Where a professional stands with « Pro vérifié par AutoX ». Mirrors\n <code>ck_pro_profile_verification_status</code>.",
+        "enum": [
+          "PENDING",
+          "APPROVED",
+          "REJECTED"
+        ]
+      },
+      "ProVerificationEntry": {
+        "type": "object",
+        "description": "A decision, or a return to the queue (<code>adminEmail</code> null: the professional changed their details).",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/ProVerificationStatus"
+          },
+          "adminEmail": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "registrationNumber": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProVerificationState": {
+        "type": "object",
+        "description": "Where an account stands, and every decision about it, newest first.",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ProVerificationStatus"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProVerificationEntry"
+            }
+          }
+        }
+      },
+      "RejectProRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "AdminProRow": {
+        "type": "object",
+        "description": "A professional in the queue, with what an administrator needs to look them up in the register.",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "registrationNumber": {
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string",
+            "description": "where the company is: its profile's place, otherwise where most of its listings are;\n             null when neither says"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProVerificationStatus"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "demo": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageResponseAdminProRow": {
+        "type": "object",
+        "description": "The envelope every list endpoint returns.\n\n <p>Spring's own <code>Page</code> serialises its internal structure, which would tie the\n public contract to a Spring Data version. This is our shape, and it is the only\n one a mobile client has to understand.\n\n <p>Offset paging is correct for admin tables. Public search will use a keyset\n cursor instead — same envelope, with a <code>nextCursor</code> added — because offset\n paging skips and repeats rows while listings are being inserted underneath.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminProRow"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
+          }
+        }
       }
     },
     "securitySchemes": {

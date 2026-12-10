@@ -61,8 +61,11 @@ public record PublicListingSummary(
         /** Null on a sale. */
         com.autox.listing.dto.LeasingView leasing) {
 
-    /** What a buyer sees about who is selling: a name and whether it is a trade seller. */
-    public record SellerCard(UUID id, String displayName, String role) {
+    /**
+     * What a buyer sees about who is selling: a name, whether it is a trade seller, and whether an
+     * administrator has verified that trade seller in the public register (« Pro vérifié par AutoX »).
+     */
+    public record SellerCard(UUID id, String displayName, String role, boolean verified) {
     }
 
     public record ImageVariantView(String url, int width, int height) {
