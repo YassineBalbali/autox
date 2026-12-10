@@ -1,5 +1,6 @@
 import 'package:autox_api/autox_api.dart' show DeleteAccountRequest, UserRole, UserSummary;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../../core/labels/labels.g.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/pending.dart';
 import '../../core/widgets/surfaces.dart';
+import 'account_locations.dart';
 import 'account_providers.dart';
 import 'data_export.dart';
 import 'widgets/form_parts.dart';
@@ -250,6 +252,14 @@ class _AccountState extends ConsumerState<_Account> {
           padding: EdgeInsets.zero,
           child: Column(
             children: [
+              ListTile(
+                leading: const IconTile(icon: LucideIcons.scale),
+                title: const Text('Décisions de modération'),
+                subtitle: const Text('Pourquoi une annonce ou un message a été restreint, et comment le contester'),
+                trailing: const Icon(LucideIcons.chevronRight, size: AppSizes.icon, color: AppColors.inkSoft),
+                onTap: () => context.push(AccountLocations.decisions),
+              ),
+              const Divider(indent: AppSpace.gutter, endIndent: AppSpace.gutter),
               ListTile(
                 leading: const IconTile(icon: LucideIcons.logOut),
                 title: Text(_signingOut ? 'Déconnexion…' : 'Se déconnecter'),

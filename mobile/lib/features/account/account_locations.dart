@@ -14,6 +14,9 @@ abstract final class AccountLocations {
   static const register = '/inscription';
   static const forgotPassword = '/mot-de-passe-oublie';
 
+  /// « Décisions de modération » and, under it, one decision: the website's `/mon-compte/decisions`.
+  static const decisions = '/compte/decisions';
+
   /// The account just created: shown with "Vérifiez votre boîte mail".
   static const welcome = '/compte?bienvenue=1';
 
@@ -83,6 +86,10 @@ String? accountRedirect(AuthState state, Uri location) {
     case SignedOut():
       if (account) {
         return AccountLocations.signIn;
+      }
+      // Decisions are the person's own: signed out, sign in and come back to them.
+      if (path.startsWith(AccountLocations.decisions)) {
+        return AccountLocations.signInFor(location.toString());
       }
       // A conversation is its two participants' only: signed out, the tab says to sign in.
       return path.startsWith('/messages/') ? '/messages' : null;

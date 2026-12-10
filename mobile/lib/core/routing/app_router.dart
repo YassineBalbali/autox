@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/account/account_locations.dart';
 import '../../features/account/account_screen.dart';
+import '../../features/account/decisions_screen.dart';
 import '../../features/account/forgot_password_screen.dart';
 import '../../features/account/login_screen.dart';
 import '../../features/account/register_screen.dart';
@@ -164,7 +165,19 @@ GoRouter buildRouter({String initialLocation = AppRoutes.search, AuthState Funct
                 GoRoute(
                   path: AppRoutes.account,
                   builder: (_, state) => AccountScreen(welcome: state.uri.queryParameters['bienvenue'] == '1'),
-                  routes: [GoRoute(path: 'attente', builder: (_, _) => const _AccountWait())],
+                  routes: [
+                    GoRoute(path: 'attente', builder: (_, _) => const _AccountWait()),
+                    GoRoute(
+                      path: 'decisions',
+                      builder: (_, _) => const DecisionsScreen(),
+                      routes: [
+                        GoRoute(
+                          path: ':id',
+                          builder: (_, state) => DecisionScreen(id: state.pathParameters['id']!),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
                 // Signed-out places, the site's paths, in the account's tab.
                 GoRoute(
