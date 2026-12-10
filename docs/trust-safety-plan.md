@@ -1,0 +1,292 @@
+# Trust & safety: a proposal
+
+Status: **proposal, December 2026. Nothing here is built.** The decisions needed are at the end.
+
+The goal: catch suspicious listings early, from our own data, and handle reports and decisions in
+the way the DSA expects, with one queue for moderators. Every flag goes to a person.
+Nothing is deleted automatically. Free tier only.
+
+---
+
+## 0. What exists today
+
+| Piece | Where | Notes |
+|---|---|---|
+| Listings online at once, reviewed afterwards | `ListingModerationService`, `listing.moderation_status` (`NOT_REVIEWED` / `APPROVED` / `REJECTED`) | Re-reviewed after an edit |
+| Decision trail | `moderation_action` (append-only; `APPROVE`, `REJECT`, `REMOVE`, `REINSTATE`; `reason_code` required to refuse or remove) | Kept after the listing goes, without the note |
+| Closed list of reasons | `ModerationReason`: fraud, misleading, duplicate, not a vehicle, photos, prohibited content, contact details in text, other | Shown to the seller in « Mes annonces » |
+| Listing reports | `listing_report`: reason `SCAM` / `MISLEADING` / `INAPPROPRIATE` / `OTHER`, optional note, signed in with a verified address, once per person and listing, 5 an hour | Moderators dismiss them, or remove the listing |
+| Message reports | `message_report`; the moderator hides the message or dismisses the report | |
+| Account actions | `admin_user_action`: suspend, reactivate, role change, with a reason; kept a year | |
+| « Pro vérifié » | SIRET check, admin approval, decision log kept 6 months after the account (V33, V34) | Trader traceability (Art. 30) |
+| Price indicator | `MarketPrice`: median of at least 5 comparables (same model, ±2 years, mileage band, power ±15 %), adjusted for age and mileage | Ready to reuse |
+| Contact details detection | `ContactMask` (assistant): phone numbers, e-mails, links | Ready to reuse |
+| Photo checksum | `listing_image.checksum_sha256` | Exact copies only, not resized ones |
+| How to contest | Terms §5: « Pour contester une décision : » + contact address | An e-mail, not a process |
+
+**Missing:** automatic signals; any e-mail to the seller when a listing is refused or removed;
+acknowledgement to the reporter; a structured appeal; repeat-offender rules; trusted flaggers;
+transparency figures; one queue.
+
+---
+
+## 1. Suspicious-listing detection
+
+### 1.1 Signals
+
+Each signal is computed from our own data, at publication and at every edit. Each has a weight
+and a sentence the moderator reads. The weights are a starting point, to tune (§1.4).
+
+| # | Signal | How it is computed | Why it matters | Weight |
+|---|---|---|---|---|
+| S1 | **Price far below the market** | Reuses `MarketPrice`: price < 60 % of the adjusted median, with ≥ 5 comparables. Below 45 %: strong. No indicator, no signal. | The classic bait: a car too cheap to be real draws victims to an advance payment | 25 / 40 strong |
+| S2 | **Photo reused** | A perceptual hash (dHash, 64 bits) per photo, computed with the variants the image pipeline already makes. Hamming distance ≤ 6 against photos of *other* sellers' listings (live, or deleted within 90 days). The same seller reusing their own photos doesn't count. | Scammers copy photos from real listings, often slightly cropped or resized: the SHA-256 misses those | 35 |
+| S3 | **Scam wording** | Text rules, French, kept in one file with tests: payment outside the platform (« mandat cash », « Western Union », « PCS », « coupon », « virement avant visite », « paiement par Transcash »); shipping or delivery from abroad (« je suis à l'étranger », « expédié par transporteur », « livraison par la société de transport »); the vehicle is elsewhere (« le véhicule est en Espagne / au Royaume-Uni »); urgency (« départ à l'étranger », « mutation »). One rule = one sentence for the moderator. | These phrases are in nearly every known vehicle-scam script | 20 per rule, cap 40 |
+| S4 | **Contact details in the text** | `ContactMask` on the title and description: phone, e-mail, link, « WhatsApp ». | Takes the buyer off the platform, where nothing protects them. It is already a refusal reason (`CONTACT_DETAILS_IN_TEXT`). | 15 |
+| S5 | **New account, many listings fast** | Account < 7 days old *and* ≥ 3 listings published in 24 h (private seller); a pro: ≥ 15 in 24 h before approval. | Burst publishing from a fresh account is the usual pattern of a scam ring | 20 |
+| S6 | **Same phone or e-mail across accounts** | Normalised phone (E.164) on another account; e-mail normalised (lower case, dots and `+tag` removed for Gmail-like domains). Against suspended accounts: strong. | Ban evasion: a suspended scammer comes back with a new address | 15 / 40 if against a suspended account |
+| S7 | **Impossible values** | Mileage per year of age > 60 000 km or < 500 km for a car over 3 years; year before the model's first year in the catalogue; a « neuf » listing with > 100 km; power outside the version's range. | A typo, or a lie. Either way, a moderator should look. | 10 (typo-prone, low weight) |
+| S8 | **History** | The seller already had a listing refused or removed for `SUSPECTED_FRAUD` (any time), or ≥ 2 upheld reports in 90 days. | Repeat offending is the strongest predictor we have | 25 |
+
+What we won't do: IP or device fingerprinting (more personal data, and easy to get around), any
+external database (cost, contracts), or a machine-learning score (no labelled data, nothing to
+explain to the seller).
+
+### 1.2 The score, and what it does
+
+- **Score = the sum of the weights, capped at 100.** It is stored with its reasons:
+  `listing_risk (listing_id, score, reasons jsonb, computed_at, version)`. Reasons are codes plus
+  their parameters (`{"code":"PRICE_BELOW_MARKET","ratio":0.41,"median":1290000,"n":12}`), written
+  out for the moderator: « Prix à 41 % de la médiane de 12 annonces comparables (12 900 €) ».
+- **Transparent to the admin**: the score, each reason, and what was compared (the median, the
+  matching photo next to ours, the phrase found highlighted).
+- **Thresholds** (a proposal):
+
+| Score | What happens | Who sees it |
+|---|---|---|
+| < 30 | Published as today | Normal review |
+| 30–59 | **Published and flagged**: goes to the queue with priority | Moderators |
+| ≥ 60, or S2 + S1 together, or S6 against a suspended account | **Held before publication** (`PENDING_REVIEW`), until a moderator decides; the seller sees « en cours de vérification » | Moderators; the seller is told it is being checked, not why (that would teach the scam) |
+
+- **Never automatic deletion.** Holding is the strongest automatic action. A moderator then
+  approves (the listing goes online), or refuses with a statement of reasons (§2.2).
+- **A held listing has a deadline**: decided within 24 hours, and the queue shows the age. If
+  nobody decides within 72 hours, it goes online flagged. Holding must not become a silent
+  refusal.
+- **An approved listing isn't flagged again** for the same signals unless the listing changes
+  (price, photos, text).
+
+### 1.3 Holding vs flagging
+
+Holding costs an honest seller time, and flagging costs a buyer risk. Hold only where the
+signals together are close to proof: a copied photo *and* a bait price, or a returning suspended
+account. Everything else is published and flagged, which is how listings are handled today.
+
+### 1.4 Measuring false positives honestly
+
+- **On demo data:** run the scorer over the demo set (≈ 320 listings: the seeded listings and the
+  market sample). They are all legitimate by construction, so **every flag is a false positive**.
+  Report the flag rate per signal and per threshold. Then add a **test set of fabricated scams**:
+  30 listings written from the patterns of §1.1 (copied photos, bait prices, scripts). Report how
+  many are caught (recall). Both go in a test that fails if the false-positive rate exceeds the
+  target (decision D5).
+- **What demo data can't prove:** how real scammers write (they adapt), the real share of scams,
+  how often honest sellers price low (urgent sales, damaged cars), or the real reuse of photos
+  (dealers legitimately reuse their own studio shots across sites). The fabricated scams are
+  written by us, so catching them proves the rules work as written, not that they catch real
+  scams.
+- **In production, after launch:** every moderator decision on a flagged listing is a label.
+  Monthly figures: the share of flags upheld (precision) per signal, and listings removed after
+  a user report that the score had *not* flagged (misses). Then retune the weights. These figures
+  go in the transparency report too (§2.6).
+
+---
+
+## 2. DSA-ready moderation
+
+AutoX is an online platform (marketplace) under the DSA. As a micro or small enterprise it is
+exempt from some platform duties (Art. 19), but not from Art. 16 (notice and action), Art. 17
+(statement of reasons), 20 (internal complaints), 23 (misuse), 30 (traders) or 24(3) (data sent
+to the Commission's transparency database). The plan below covers them all, and is cheap.
+
+### 2.1 Notice and action (Art. 16)
+
+| Requirement | Today | To build |
+|---|---|---|
+| Easy electronic notice | « Signaler cette annonce » (signed in, verified address) | **Also for people who aren't signed in**: name + e-mail required, address confirmed by a link. The DSA expects notices from anyone. |
+| What a notice must contain | Reason + optional note | Reason (closed list, extended: `ILLEGAL_CONTENT`, `COUNTERFEIT`, `STOLEN_VEHICLE`, `SCAM`, `MISLEADING`, `INAPPROPRIATE`, `OTHER`); **an explanation, required for `ILLEGAL_CONTENT`** (why it is illegal); the URL (implicit); name and e-mail (implicit when signed in); a checkbox « Je déclare de bonne foi que les informations sont exactes ». |
+| Acknowledgement to the reporter | None | **E-mail at once** (« Nous avons bien reçu votre signalement… »), and **e-mail with the outcome** (« L'annonce a été retirée » / « Nous n'avons pas constaté d'infraction », plus how to contest). Two new outbox types. |
+| Timely, diligent, objective decision | Moderators decide, no deadline shown | The queue shows each report's age. Target: 48 hours (decision D7). |
+
+### 2.2 Statement of reasons to the seller (Art. 17)
+
+For **every restriction** (refusal, removal, hold beyond 24 hours, a hidden message, a suspension),
+**an e-mail plus the same text in « Mes annonces »**, containing:
+
+1. **What was done**: refused / removed / held / hidden / account suspended, and its scope (this
+   listing, the account) and duration.
+2. **The facts**: the reason code written out, and the moderator's note if they chose to share it
+   (a separate field from the internal note).
+3. **What triggered it**: a report, our own detection (automatic means were used, as Art. 17
+   requires us to say), or a moderator's own review.
+4. **The rule**: the clause of the terms (§5) or, for illegal content, the legal ground.
+5. **How to contest**: the internal appeal (§2.3) with its link, out-of-court dispute settlement
+   (Art. 21), and the courts.
+
+**Today**: the reason code is shown in « Mes annonces ». There is no e-mail, no account of what
+triggered the decision, no rule cited, and no appeal path apart from a contact address.
+
+### 2.3 Internal appeal (Art. 20)
+
+- **« Contester cette décision »** in « Mes annonces » and in the e-mail, **for 6 months** after the
+  decision. A text, optionally a document (a registration certificate, an invoice).
+- Also open to a **reporter** whose report was dismissed.
+- Decided by **a different moderator** where possible (with one moderator: noted as such). Outcome
+  e-mailed, with reasons. The decision can be reversed (`REINSTATE` exists).
+- Stored in `moderation_appeal (id, subject_type, subject_id, appellant_id, text, created_at,
+  decided_by, decision, reasons, decided_at)`.
+
+### 2.4 Repeat offenders and misuse (Art. 23)
+
+- **Sellers**: 2 upheld removals for fraud, or 3 for any reason within 12 months → a **warning**
+  e-mail. The next one → a **suspension** (30 days, then permanent at the next). Always decided
+  by a moderator, never automatic; the queue suggests it. A statement of reasons as in §2.2.
+- **Reporters**: someone whose reports are mostly dismissed (≥ 10 in 90 days, < 10 % upheld) gets
+  a warning, then their reports go to the bottom of the queue for 90 days (Art. 23(2)). Not a ban.
+
+### 2.5 Trusted flaggers (Art. 22) and authorities (Art. 9)
+
+- **Readiness, nothing more**: a `trusted_flagger` flag on an account (an organisation designated
+  by a national Digital Services Coordinator, e.g. Arcom in France). Their notices go to the top of
+  the queue with a badge. No such organisation reports to us today, so this is a few hours of work
+  kept for when one appears.
+- **Orders from authorities** (removal orders, information orders): a documented manual
+  procedure and a single contact point (Art. 11/12), already partly covered by the contact page.
+  No code.
+
+### 2.6 The decision log and the transparency report (Art. 15, 24)
+
+- **One log**: `moderation_action` (listings) and `admin_user_action` (accounts) already exist.
+  Add: the **source** (`USER_NOTICE`, `TRUSTED_FLAGGER`, `AUTOMATED_DETECTION`, `OWN_INITIATIVE`,
+  `AUTHORITY_ORDER`), **whether automated means were involved**, the **report id(s)**, the **time
+  from notice to decision**, and the **appeal** and its outcome.
+- **Statements of reasons to the EU transparency database** (Art. 24(5)): an API exists. The
+  small-enterprise exemption (Art. 19) covers it, but check before launch (decision D10). If it
+  applies, a daily job sends each decision, without personal data.
+- **Yearly transparency report**: everything is computable from the log, by reason, by source,
+  by outcome: notices received, median time to decision, actions taken, appeals and their
+  outcomes, automated detection (flags, precision), suspensions. Exempt as a small enterprise,
+  but cheap to produce, and a trust signal: publish it as a page (decision D9).
+
+---
+
+## 3. One admin moderation queue
+
+Replaces « Signalements » and the review list with **« Modération »**: one list, one row per
+**listing** (or message, or account) that needs a decision, whatever brought it there.
+
+**A row**: the subject (thumbnail, title, price, seller), **why it is here** (chips: « 3
+signalements », « Score 72 », « Retenue avant publication », « Modifiée après validation »,
+« Contestation »), its age, and the priority.
+
+**The order**: held listings first (they cost an honest seller time), then trusted flaggers, then
+the score plus the number of reports, then the oldest first.
+
+**Filters**: source, reason, held only, appeals only, pro/private.
+
+**The detail panel**:
+- the listing as the public sees it, plus what changed since the last approval;
+- **the score and each reason**, with its evidence (the median and the comparables; the
+  matching photo shown beside ours with its listing and seller; the phrase found, highlighted);
+- **the reports**, with reason, note and reporter (and the reporter's record: how many of their
+  reports were upheld);
+- **the seller's history**: account age, « Pro vérifié » status, listings published, removed and
+  why, reports upheld, warnings and suspensions, other accounts sharing a phone or e-mail (S6);
+- **actions**: approve; refuse or remove (reason required; a note for the seller, plus an
+  internal note); dismiss the reports; warn; suspend the account; each one writes the log and
+  sends the statement of reasons (§2.2) and the reporter's outcome e-mail (§2.1).
+
+**Keyboard and bulk**: `A` approve, `R` refuse, `J`/`K` next/previous; bulk dismissal of reports
+on an approved listing. No bulk removals: every removal is decided one at a time.
+
+---
+
+## 4. Privacy and cost
+
+### 4.1 New data
+
+| Data | Purpose | Retention (proposal) |
+|---|---|---|
+| `listing_risk`: score, reasons, parameters | Moderation | With the listing; reasons kept in the decision log when a decision is made |
+| Perceptual hash per photo (8 bytes) | Detect copied photos | With the photo; for deleted listings, 90 days (so a scammer can't delete and republish) |
+| Normalised phone and e-mail (a keyed hash, not the clear value) | Detect accounts sharing them | While the account exists; **for a suspended account, 12 months after deletion** (ban evasion). Decision D4. |
+| Notices from people not signed in: name, e-mail, text | Art. 16 | 12 months after the decision, as the administration log |
+| Appeals: text, attachments | Art. 20 | 12 months after the decision |
+| Source and automation flags, times | Art. 15/17/24 | As the decision log |
+
+### 4.2 Privacy page
+
+- New lines in the retention table for each row above.
+- A section **« Détection des annonces suspectes »**: what is checked (price, copied photos,
+  wording, pace of publication, shared contact details, impossible values); that a person always
+  decides; that a listing can be held for checking; that the seller receives the reasons and can
+  contest them. The DSA and GDPR Art. 22 both require a human decision for anything with an
+  effect, so say so plainly.
+- Legal basis: **legitimate interest** (protecting buyers, the platform's integrity) and the DSA
+  **legal obligation** for notices, statements of reasons and appeals.
+
+### 4.3 Cost
+
+| Item | Cost |
+|---|---|
+| Perceptual hash | Computed in Java while the image variants are made (no library needed for dHash); a few ms per photo |
+| Photo comparison | Postgres: 64-bit hash in a `bigint`, a prefilter on 4 × 16-bit bands (indexed), then `bit_count(a # b)` (Postgres 14+). Fine to ~1 M photos, well inside the free tier's size. |
+| Text rules, scoring | Java, synchronous at publication; no external call |
+| E-mails | The existing outbox and Brevo's free tier (300/day). Each decision sends 1 to 3 e-mails. Watch the count if volumes grow (decision D8). |
+| EU transparency database | Free API |
+| **Total** | **€0**; no new service, no paid API |
+
+---
+
+## 5. Milestones and effort
+
+Effort in working days for one developer, tests and docs included.
+
+| Milestone | Content | Effort |
+|---|---|---|
+| **M1. Statements of reasons and acknowledgements** | E-mail plus « Mes annonces » text for every restriction (§2.2); acknowledgement and outcome e-mails to reporters (§2.1); source field in the log | 3–4 |
+| **M2. Notices and appeals** | Notices from people not signed in, with e-mail confirmation; the new reasons and the good-faith checkbox; « Contester » for sellers and reporters, the appeal table and screen; terms and privacy updates | 4–5 |
+| **M3. Detection v1** | S1, S3, S4, S5, S7, S8; `listing_risk`; flag-only (no holding yet); demo-data measurement and the fabricated scam set as tests | 4–5 |
+| **M4. One queue** | « Modération » replaces « Signalements » and the review list; detail panel with evidence and seller history; keyboard | 5–6 |
+| **M5. Photos and accounts, then holding** | S2 (perceptual hash, backfill of existing photos), S6 (hashed phone/e-mail), holding before publication with the 24 h / 72 h rule | 4–5 |
+| **M6. Repeat offenders, trusted flaggers, transparency** | Warnings and suggested suspensions; reporter misuse; trusted-flagger flag; transparency figures page; EU database job if D10 says so | 3–4 |
+| **Total** | | **23–29 days** |
+
+Order: M1 and M2 first (legal duties, and they are cheap), then M3 → M4 → M5 → M6. Holding
+comes only with M5, once demo measurement and a few weeks of flags show the false-positive rate.
+
+---
+
+## 6. Decisions needed
+
+1. **D1. Holding:** hold some listings before publication (§1.2), or flag only and never hold?
+2. **D2. Thresholds:** flag at 30, hold at 60, and the hold combinations, as proposed?
+3. **D3. Held-listing deadline:** decided within 24 h; online flagged after 72 h if nobody
+   decides. Is that right, or should a listing stay held until someone decides?
+4. **D4. Retention for ban evasion:** keep the keyed hash of a suspended account's phone/e-mail
+   12 months after its deletion? Or not at all?
+5. **D5. Acceptable false-positive rate on demo data** (the test's limit): ≤ 3 % flagged and
+   ≤ 0.5 % held?
+6. **D6. Notices from people not signed in:** accept them (my recommendation: the DSA expects it)
+   or keep reports to signed-in users?
+7. **D7. Target time to decision** shown in the queue and published: 48 hours?
+8. **D8. E-mail budget:** stay on Brevo's free 300/day and watch the count, or plan for a paid
+   tier if decisions plus notices exceed it?
+9. **D9. Publish a yearly transparency page**, even though small enterprises are exempt?
+10. **D10. Small-enterprise status:** confirm AutoX qualifies (fewer than 50 staff and turnover or
+    balance sheet ≤ €10 M). It decides the EU transparency database and Art. 19 exemptions.
+11. **D11. Repeat-offender ladder:** warning after 2 fraud removals or 3 of any kind in 12 months,
+    30-day suspension next, permanent after. Is that right?
+12. **D12. Milestone order:** M1–M2 (legal duties) before detection, as proposed?
+13. **D13. Scam wording:** maintained by us in the repo (proposed), or also editable by admins in
+    the back office?
