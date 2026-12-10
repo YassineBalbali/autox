@@ -26,6 +26,7 @@ const SIDEBAR: readonly SidebarItem[] = [
   { label: 'Entreprise', path: '/mon-compte/entreprise', dealerOnly: true },
   { label: 'Mot de passe', path: '/mon-compte/mot-de-passe' },
   { label: 'Sessions', path: '/mon-compte/sessions' },
+  { label: 'Décisions', path: '/mon-compte/decisions' },
   { label: 'Mes données', path: '/mon-compte/donnees' },
 ];
 
@@ -99,6 +100,10 @@ export function activeKey(url: string): string {
 
   if (path === '/mon-compte') {
     return `/mon-compte#${fragment === 'mes-informations' ? 'mes-informations' : 'identite'}`;
+  }
+  // One decision is under « Décisions ».
+  if (path.startsWith('/mon-compte/decisions/')) {
+    return '/mon-compte/decisions';
   }
   return path;
 }

@@ -110,6 +110,11 @@
                     <ng-container i18n="@@mineRemovedBy">Retirée par la modération :</ng-container>
                     {{ row.removal }}.
                   </p>
+                  @if (row.decisionId) {
+                    <a class="mine__decision" [routerLink]="['/mon-compte/decisions', row.decisionId]" i18n="@@mineDecisionLink"
+                      >Voir la décision et la contester</a
+                    >
+                  }
                 }
 
                 @if (rowFailure(); as failure) {

@@ -51,7 +51,7 @@ import { ContactAddress, InfoPage } from './info-page';
         offre de location que vous seriez prêt à tenir, des photos du véhicule.
       </p>
 
-      <h2>4. Ce que vous ne pouvez pas publier</h2>
+      <h2 id="interdits">4. Ce que vous ne pouvez pas publier</h2>
       <ul>
         <li>une annonce trompeuse, ou pour un véhicule qui n’existe pas ou ne vous appartient pas ;</li>
         <li>une tentative d’escroquerie, d’hameçonnage ou de paiement hors de tout cadre ;</li>
@@ -63,7 +63,7 @@ import { ContactAddress, InfoPage } from './info-page';
         <li>dans les messages : du démarchage en masse, des propos insultants ou une arnaque.</li>
       </ul>
 
-      <h2>5. Modération</h2>
+      <h2 id="moderation">5. Modération</h2>
       <p>
         Une annonce est en ligne dès sa publication, puis relue par un administrateur. Une annonce contraire à ces
         conditions est refusée ou retirée, avec un motif : suspicion de fraude, informations trompeuses, doublon,
@@ -74,7 +74,14 @@ import { ContactAddress, InfoPage } from './info-page';
         Chacun peut signaler une annonce (arnaque, annonce trompeuse, contenu inapproprié) avec le bouton « Signaler
         cette annonce », et un message reçu (arnaque, propos abusifs, démarchage). Un administrateur décide : il retire
         l’annonce ou masque le message, ou classe le signalement. Un compte qui enfreint ces conditions peut être
-        suspendu.
+        suspendu. Une page professionnelle contraire à ces conditions peut être masquée.
+      </p>
+      <p data-terms="statements">
+        Chaque décision qui restreint votre annonce, votre message, votre page professionnelle ou votre compte vous est
+        expliquée par e-mail et dans Mon compte, rubrique « Décisions » : ce que nous avons fait, pourquoi, ce qui y a
+        conduit, la règle appliquée et comment la contester. Une personne de l’équipe de modération prend chaque
+        décision. Quand vous signalez un contenu, nous vous confirmons la réception, puis nous vous disons ce qui a été
+        décidé.
       </p>
       <p>Pour contester une décision : <app-contact-address />.</p>
 

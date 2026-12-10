@@ -1,0 +1,49 @@
+<div class="stack">
+  <header>
+    <h1 class="page-title" i18n="@@decisionsTitle">Décisions de modération</h1>
+    <p class="lede" i18n="@@decisionsLede">
+      Chaque fois que l’équipe de modération restreint une de vos annonces, un de vos messages, votre page
+      professionnelle ou votre compte, elle vous explique pourquoi. Vous pouvez contester une décision pendant 6 mois.
+    </p>
+  </header>
+
+  @if (loadFailure()) {
+    <div class="panel stack">
+      <app-alert kind="error">{{ loadFailure() }}</app-alert>
+      <button class="btn btn--quiet" type="button" (click)="load()" i18n="@@retry">Réessayer</button>
+    </div>
+  } @else if (rows(); as decisions) {
+    @if (decisions.length === 0) {
+      <p class="panel decisions__empty" data-empty i18n="@@decisionsEmpty">
+        Aucune décision de modération ne vous concerne.
+      </p>
+    } @else {
+      <ul class="rows">
+        @for (decision of decisions; track decision.id) {
+          <li class="row">
+            <div class="row__main">
+              <div class="decisions__head">
+                <h2 class="row__title">{{ decision.title }}</h2>
+                @if (decision.reversed) {
+                  <span class="tag tag--accent" i18n="@@decisionReversed">Annulée</span>
+                }
+              </div>
+              @if (decision.subject) {
+                <p class="decisions__subject">{{ decision.subject }}</p>
+              }
+              <p class="meta">
+                @if (decision.reason) {
+                  {{ decision.reason }} ·
+                }
+                {{ decision.date }}
+              </p>
+            </div>
+            <a class="btn btn--quiet" [routerLink]="['/mon-compte/decisions', decision.id]" i18n="@@decisionOpen">
+              Voir la décision
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

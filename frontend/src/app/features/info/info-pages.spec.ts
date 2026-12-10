@@ -181,6 +181,16 @@ describe('Politique de confidentialité', () => {
     expect(erased).not.toContain('décisions de vérification');
   });
 
+  it('keeps statements of reasons a year after the decision, as the daily sweep does', async () => {
+    const root = await render(PrivacyPage);
+    const row = root.querySelector('[data-retention="statements"]')?.textContent?.replace(/\s+/g, ' ');
+
+    // DataRetentionSweeper.STATEMENTS; AccountDeletionService erases them with the account.
+    expect(row).toContain('Un an après la décision, puis effacées');
+    expect(row).toContain('avec votre compte');
+    expect(row).toContain('article 17');
+  });
+
   it('points to the CNIL', async () => {
     const root = await render(PrivacyPage);
 
@@ -211,5 +221,24 @@ describe('Cookies', () => {
 
     expect(page).toContain('ne dépose aucun cookie');
     expect(page).toContain('ni mesure d’audience');
+  });
+});
+
+describe('Conditions d’utilisation', () => {
+  it('says every restriction is explained, by a person, and that reports are acknowledged', async () => {
+    const root = await render(TermsPage);
+    const text = root.querySelector('[data-terms="statements"]')?.textContent?.replace(/\s+/g, ' ');
+
+    expect(text).toContain('rubrique « Décisions »');
+    expect(text).toContain('comment la contester');
+    expect(text).toContain('Une personne de l’équipe de modération prend chaque décision');
+    expect(text).toContain('nous vous confirmons la réception');
+  });
+
+  it('has the anchors the e-mails and decision pages link to', async () => {
+    const root = await render(TermsPage);
+
+    expect(root.querySelector('h2#interdits')).not.toBeNull();
+    expect(root.querySelector('h2#moderation')).not.toBeNull();
   });
 });

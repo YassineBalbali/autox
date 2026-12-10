@@ -3,7 +3,16 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
-import { ErrorCode, ListingQuota, ListingStatus, ListingSummary, ListingsSellerService } from '../../core/api';
+import {
+  ErrorCode,
+  ListingQuota,
+  ListingStatus,
+  ListingSummary,
+  ListingsSellerService,
+  ProfileService,
+  Restriction,
+  StatementOfReasons,
+} from '../../core/api';
 import { asApiError } from '../../core/errors/api-error';
 import { ErrorMessageService } from '../../core/errors/error-message.service';
 import { DEFAULT_MINOR_UNIT, ReferenceStore } from '../../core/reference/reference.store';
@@ -56,6 +65,8 @@ interface Row {
   readonly dateLine: string | null;
   /** Why a moderator took it down, in French. Null for every listing that was not. */
   readonly removal: string | null;
+  /** The statement of reasons the seller was sent for that removal, if it is still in force. */
+  readonly decisionId: string | null;
   readonly actions: readonly ListingAction[];
 }
 
@@ -77,6 +88,7 @@ interface Row {
 })
 export class MyListingsPage {
   private readonly api = inject(ListingsSellerService);
+  private readonly profile = inject(ProfileService);
   private readonly auth = inject(AuthService);
   private readonly errors = inject(ErrorMessageService);
   private readonly reference = inject(ReferenceStore);
@@ -118,6 +130,10 @@ export class MyListingsPage {
   /** A refused action: which row, why, and whether adding photos is the way out. */
   protected readonly rowFailure = signal<{ id: string; message: string; needsPhoto: boolean } | null>(null);
 
+  /** The seller's statements of reasons, fetched only once a removed listing is on screen. */
+  private readonly decisions = signal<readonly StatementOfReasons[]>([]);
+  private decisionsRequested = false;
+
   private readonly minorUnits = toSignal(this.reference.minorUnits(), {
     initialValue: {} as Readonly<Record<string, number>>,
   });
@@ -134,6 +150,7 @@ export class MyListingsPage {
         facts: factsOf(listing),
         dateLine: dateLineOf(listing),
         removal: listing.removalReason ? (MODERATION_REASON_LABELS[listing.removalReason] ?? null) : null,
+        decisionId: listing.removalReason ? decisionFor(this.decisions(), listing.id!) : null,
         actions: actionsFor(listing),
       })),
   );
@@ -172,11 +189,26 @@ export class MyListingsPage {
     this.fetch(this.page + 1, PAGE_SIZE, true);
   }
 
+  /** Once per visit: a failure only leaves the link out, the reason is printed anyway. */
+  private loadDecisions(): void {
+    if (this.decisionsRequested) {
+      return;
+    }
+    this.decisionsRequested = true;
+    this.profile.myDecisions().subscribe({
+      next: (statements) => this.decisions.set(statements),
+      error: () => undefined,
+    });
+  }
+
   private fetch(page: number, size: number, append: boolean): void {
     this.api.listOwn({ status: this.status(), page, size }).subscribe({
       next: (answer) => {
         const items = answer.items ?? [];
         this.listings.update((current) => (append ? [...current, ...items] : items));
+        if (items.some((listing) => listing.removalReason)) {
+          this.loadDecisions();
+        }
         this.total.set(answer.totalElements ?? items.length);
         this.hasMore.set(answer.hasNext ?? false);
         this.page = append ? page : Math.max(0, Math.ceil(items.length / PAGE_SIZE) - 1);
@@ -318,4 +350,14 @@ function dateLineOf(listing: ListingSummary): string | null {
     default:
       return updated ? `Modifiée le ${updated}` : null;
   }
+}
+
+const LISTING_RESTRICTIONS: readonly Restriction[] = [Restriction.LISTING_REJECTED, Restriction.LISTING_REMOVED];
+
+/** The newest statement in force on that listing — the list comes newest first. */
+export function decisionFor(statements: readonly StatementOfReasons[], listingId: string): string | null {
+  const statement = statements.find(
+    (s) => s.subjectId === listingId && !s.reversedAt && s.restriction && LISTING_RESTRICTIONS.includes(s.restriction),
+  );
+  return statement?.id ?? null;
 }

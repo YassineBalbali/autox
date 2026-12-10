@@ -159,6 +159,19 @@ import { ContactAddress, InfoPage } from './info-page';
                 adresse, ni le motif écrit à son sujet.
               </td>
             </tr>
+            <tr data-retention="statements">
+              <td>
+                <strong>Les décisions de modération qui vous concernent</strong> (annonce refusée ou retirée, message
+                masqué, page professionnelle masquée, compte suspendu) : ce qui a été fait, le motif, ce que le
+                modérateur vous a écrit, ce qui y a conduit (un signalement et sa date, ou un examen), la règle
+                appliquée.
+              </td>
+              <td>
+                Vous expliquer chaque décision et vous permettre de la contester (règlement sur les services
+                numériques, article 17).
+              </td>
+              <td>Un an après la décision, puis effacées ; avec votre compte s’il est supprimé avant.</td>
+            </tr>
             <tr>
               <td>
                 <strong>Les décisions de modération</strong> sur les annonces : la décision, son motif, la date.
@@ -270,7 +283,8 @@ import { ContactAddress, InfoPage } from './info-page';
             <tr>
               <td>Brevo (Sendinblue SAS)</td>
               <td>
-                Envoie les e-mails : vérification, mot de passe, nouveaux messages, alertes. Brevo remplace les liens
+                Envoie les e-mails : vérification, mot de passe, nouveaux messages, alertes, décisions de modération,
+                accusés de réception et suites de vos signalements. Brevo remplace les liens
                 des e-mails par des liens de suivi, et enregistre donc les clics.
               </td>
               <td>France.</td>

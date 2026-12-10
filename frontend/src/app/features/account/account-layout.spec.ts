@@ -83,7 +83,7 @@ describe('AccountLayout', () => {
   it('lists the account in one place', async () => {
     await render('/mon-compte');
 
-    expect(labels()).toEqual(['Identité', 'Mes informations', 'Mot de passe', 'Sessions', 'Mes données']);
+    expect(labels()).toEqual(['Identité', 'Mes informations', 'Mot de passe', 'Sessions', 'Décisions', 'Mes données']);
   });
 
   it('loads the profile once for the whole section', async () => {
@@ -132,6 +132,11 @@ describe('AccountLayout', () => {
     it('marks Identité at the top of the profile page', async () => {
       await render('/mon-compte');
       expect(active()).toBe('Identité');
+    });
+
+    it('marks Décisions on one decision as well as on the list', async () => {
+      await render('/mon-compte/decisions/0193f2c0-0000-7000-8000-000000000009');
+      expect(active()).toBe('Décisions');
     });
 
     it('marks exactly one entry, never two', async () => {

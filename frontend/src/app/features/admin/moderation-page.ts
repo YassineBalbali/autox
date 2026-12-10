@@ -281,15 +281,16 @@ export class ModerationPage {
 
   private requestFor(id: string, decision: ModerationDecision): Observable<ModeratedListing> {
     const note = decision.note ? { note: decision.note } : undefined;
+    const toSeller = decision.sellerMessage ? { sellerMessage: decision.sellerMessage } : {};
     switch (decision.action) {
       case ModerationActionType.APPROVE:
         return this.api.approve({ id, moderationNoteRequest: note });
       case ModerationActionType.REINSTATE:
         return this.api.reinstate({ id, moderationNoteRequest: note });
       case ModerationActionType.REJECT:
-        return this.api.reject({ id, moderationDecisionRequest: { reasonCode: decision.reasonCode!, ...note } });
+        return this.api.reject({ id, moderationDecisionRequest: { reasonCode: decision.reasonCode!, ...note, ...toSeller } });
       case ModerationActionType.REMOVE:
-        return this.api.remove({ id, moderationDecisionRequest: { reasonCode: decision.reasonCode!, ...note } });
+        return this.api.remove({ id, moderationDecisionRequest: { reasonCode: decision.reasonCode!, ...note, ...toSeller } });
     }
   }
 }

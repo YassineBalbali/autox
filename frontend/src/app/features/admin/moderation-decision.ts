@@ -17,6 +17,8 @@ export interface ModerationDecision {
   /** Present for REJECT and REMOVE. */
   readonly reasonCode?: ModerationReason;
   readonly note?: string;
+  /** For REJECT and REMOVE: what the seller reads in the statement of reasons, beside the reason. */
+  readonly sellerMessage?: string;
 }
 
 /**
@@ -47,7 +49,7 @@ export interface ModerationDecision {
           <app-select-field
             label="Motif"
             i18n-label="@@moderationReason"
-            hint="Le vendeur verra ce motif."
+            hint="Le vendeur verra ce motif, avec l’explication de la décision."
             i18n-hint="@@moderationReasonHint"
             [control]="refusal.controls.reason"
             [options]="reasonOptions"
@@ -62,6 +64,17 @@ export interface ModerationDecision {
             [rows]="3"
             [maxLength]="maxNote"
             [control]="refusal.controls.note"
+          />
+          <app-text-field
+            label="Message au vendeur"
+            i18n-label="@@moderationSellerMessage"
+            type="textarea"
+            hint="Envoyé au vendeur avec le motif, dans l’explication de la décision. N’y mettez rien d’interne."
+            i18n-hint="@@moderationSellerMessageHint"
+            [optional]="true"
+            [rows]="3"
+            [maxLength]="maxNote"
+            [control]="refusal.controls.sellerMessage"
           />
           <div class="form-actions">
             <button class="btn btn--danger" type="submit" data-action="confirm-refusal" [disabled]="busy()">
@@ -159,6 +172,7 @@ export class ModerationDecisionControls {
   protected readonly refusal = new FormGroup({
     reason: new FormControl('', { nonNullable: true, validators: [requiredText()] }),
     note: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(MAX_NOTE_LENGTH)] }),
+    sellerMessage: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(MAX_NOTE_LENGTH)] }),
   });
   protected readonly reinstatement = new FormGroup({
     note: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(MAX_NOTE_LENGTH)] }),
@@ -228,8 +242,13 @@ export class ModerationDecisionControls {
       this.refusal.markAllAsTouched();
       return;
     }
-    const { reason, note } = this.refusal.getRawValue();
-    this.decided.emit({ action, reasonCode: reason as ModerationReason, note: note.trim() || undefined });
+    const { reason, note, sellerMessage } = this.refusal.getRawValue();
+    this.decided.emit({
+      action,
+      reasonCode: reason as ModerationReason,
+      note: note.trim() || undefined,
+      sellerMessage: sellerMessage.trim() || undefined,
+    });
   }
 
   protected submitReinstatement(): void {

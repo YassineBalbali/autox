@@ -78,6 +78,12 @@
   font-weight: var(--fw-semibold);
 }
 
+.mine__decision {
+  display: inline-block;
+  margin-top: var(--s-1);
+  font-size: var(--t-sm);
+}
+
 .mine__title-line {
   display: flex;
   flex-wrap: wrap;

@@ -1,0 +1,75 @@
+<div class="stack">
+  <a class="decision__back" routerLink="/mon-compte/decisions" i18n="@@decisionBack">← Toutes les décisions</a>
+
+  @if (loadFailure()) {
+    <div class="panel stack">
+      <app-alert kind="error">{{ loadFailure() }}</app-alert>
+      <button class="btn btn--quiet" type="button" (click)="load()" i18n="@@retry">Réessayer</button>
+    </div>
+  } @else if (decision(); as decision) {
+    <header>
+      <h1 class="page-title">{{ title() }}</h1>
+      <p class="lede">
+        <ng-container i18n="@@decisionDecidedOn">Décision du</ng-container> {{ decidedOn() }}
+      </p>
+    </header>
+
+    @if (reversedOn()) {
+      <app-alert kind="success">
+        <ng-container i18n="@@decisionReversedOn">Cette décision a été annulée le</ng-container> {{ reversedOn() }}.
+      </app-alert>
+    }
+
+    <section class="panel">
+      <dl class="decision__parts">
+        <div class="decision__part" data-part="what">
+          <dt i18n="@@decisionWhat">Ce que nous avons fait</dt>
+          <dd>{{ decision.summary }}</dd>
+        </div>
+        <div class="decision__part" data-part="why">
+          <dt i18n="@@decisionWhy">Pourquoi</dt>
+          <dd>
+            @if (decision.reasonLabel) {
+              <ng-container i18n="@@decisionReason">Motif :</ng-container> {{ decision.reasonLabel }}.
+            }
+            @if (decision.facts) {
+              <p class="decision__facts">{{ decision.facts }}</p>
+            }
+          </dd>
+        </div>
+        <div class="decision__part" data-part="trigger">
+          <dt i18n="@@decisionTrigger">Ce qui a conduit à cette décision</dt>
+          <dd>{{ decision.trigger }}</dd>
+        </div>
+        <div class="decision__part" data-part="rule">
+          <dt i18n="@@decisionRule">La règle appliquée</dt>
+          <dd>
+            {{ decision.rule }}
+            <a routerLink="/conditions" fragment="interdits" i18n="@@decisionTerms">Lire les conditions d’utilisation</a>
+          </dd>
+        </div>
+        <div class="decision__part" data-part="contest">
+          <dt i18n="@@decisionContest">Contester la décision</dt>
+          <dd>
+            @if (contestable()) {
+              <ng-container i18n="@@decisionContestHow">
+                Vous pouvez contester cette décision jusqu’au {{ contestUntil() }} en écrivant à
+              </ng-container>
+              <app-contact-address />.
+            } @else if (decision.reversedAt) {
+              <ng-container i18n="@@decisionContestReversed">Cette décision a été annulée : il n’y a rien à contester.</ng-container>
+            } @else {
+              <ng-container i18n="@@decisionContestClosed">
+                Le délai de 6 mois pour contester cette décision est passé.
+              </ng-container>
+            }
+            <ng-container i18n="@@decisionContestOther">
+              Vous pouvez aussi vous adresser à un organisme de règlement extrajudiciaire des litiges certifié (article 21
+              du règlement sur les services numériques), ou saisir le juge.
+            </ng-container>
+          </dd>
+        </div>
+      </dl>
+    </section>
+  }
+</div>

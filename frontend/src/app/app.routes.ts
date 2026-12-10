@@ -178,6 +178,17 @@ export const routes: Routes = [
           import('./features/account/sessions-page').then((m) => m.SessionsPage),
       },
       {
+        // The moderation decisions about the person (DSA Art. 17), and each one in full.
+        path: 'decisions',
+        title: 'Décisions de modération · AutoX',
+        loadComponent: () => import('./features/account/decisions-page').then((m) => m.DecisionsPage),
+      },
+      {
+        path: 'decisions/:id',
+        title: 'Décision de modération · AutoX',
+        loadComponent: () => import('./features/account/decision-page').then((m) => m.DecisionPage),
+      },
+      {
         // A copy of the account's data, and deleting the account.
         path: 'donnees',
         title: 'Mes données · AutoX',

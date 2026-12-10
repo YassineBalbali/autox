@@ -1,0 +1,55 @@
+// The decisions list and one decision. The rows and panels are the shared patterns
+// (styles/_controls.scss); this is only what is particular to a decision.
+
+.decisions__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.decisions__subject {
+  margin: var(--s-0) 0 0;
+  color: var(--c-ink);
+  font-size: var(--t-sm);
+}
+
+.decisions__empty {
+  margin: 0;
+  color: var(--c-ink-soft);
+}
+
+// One decision: its five parts, one under the other, each with its heading.
+.decision__parts {
+  display: grid;
+  gap: var(--s-4);
+  margin: 0;
+}
+
+.decision__part {
+  dt {
+    margin: 0 0 var(--s-1);
+    color: var(--c-ink-faint);
+    font-size: var(--t-eyebrow);
+    font-weight: var(--fw-bold);
+    letter-spacing: var(--ls-eyebrow);
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--c-ink);
+    line-height: var(--lh-body);
+  }
+}
+
+.decision__facts {
+  margin: var(--s-2) 0 0;
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--c-surface-sunk);
+}
+
+.decision__back {
+  font-size: var(--t-sm);
+}

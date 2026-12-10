@@ -1,0 +1,155 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { describe, expect, it } from 'vitest';
+
+import { BASE_PATH, DecisionGround, DecisionSource, Restriction, StatementOfReasons } from '../../core/api';
+import { TOKEN_STORE } from '../../core/auth/token-store';
+import { DecisionPage } from './decision-page';
+import { DecisionsPage, RESTRICTION_LABELS } from './decisions-page';
+
+const BASE = 'http://api.test';
+const DECISIONS = `${BASE}/api/v1/me/decisions`;
+
+const STATEMENT: StatementOfReasons = {
+  id: 's1',
+  restriction: Restriction.LISTING_REMOVED,
+  subjectId: 'l1',
+  subjectLabel: 'Peugeot 208 1.2 PureTech',
+  summary: 'Votre annonce « Peugeot 208 1.2 PureTech » a été retirée du site.',
+  reasonCode: 'SUSPECTED_FRAUD',
+  reasonLabel: 'Suspicion de fraude',
+  facts: 'Le prix est très inférieur au marché et le paiement est demandé par mandat.',
+  trigger: 'Un signalement reçu le 2 décembre 2026. La décision a été prise par une personne.',
+  ground: DecisionGround.CONTRACTUAL,
+  rule: 'Article 4 des conditions d’utilisation : les annonces frauduleuses sont interdites.',
+  source: DecisionSource.USER_NOTICE,
+  automatedDetection: false,
+  automatedDecision: false,
+  decidedAt: '2026-12-03T10:00:00Z',
+  contestableUntil: '2099-06-03T10:00:00Z',
+};
+
+function configure(): HttpTestingController {
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideRouter([]),
+      { provide: BASE_PATH, useValue: BASE },
+      { provide: TOKEN_STORE, useValue: { read: () => null, write: () => undefined, clear: () => undefined } },
+    ],
+  });
+  return TestBed.inject(HttpTestingController);
+}
+
+const text = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim();
+
+describe('RESTRICTION_LABELS', () => {
+  it('names every kind of restriction', () => {
+    for (const restriction of Object.values(Restriction)) {
+      expect(RESTRICTION_LABELS[restriction]).toBeTruthy();
+    }
+  });
+});
+
+describe('DecisionsPage', () => {
+  let fixture: ComponentFixture<DecisionsPage>;
+  let backend: HttpTestingController;
+
+  async function render(decisions: StatementOfReasons[]): Promise<HTMLElement> {
+    backend = configure();
+    fixture = TestBed.createComponent(DecisionsPage);
+    await fixture.whenStable();
+    backend.expectOne(DECISIONS).flush(decisions);
+    await fixture.whenStable();
+    return fixture.nativeElement;
+  }
+
+  it('says so when no decision concerns the person', async () => {
+    const root = await render([]);
+
+    expect(text(root.querySelector('[data-empty]'))).toBe('Aucune décision de modération ne vous concerne.');
+  });
+
+  it('lists each decision in French, with what it was about and a link to it', async () => {
+    const root = await render([STATEMENT, { ...STATEMENT, id: 's0', restriction: Restriction.ACCOUNT_SUSPENDED, subjectLabel: undefined, reversedAt: '2026-12-04T10:00:00Z' }]);
+
+    const rows = Array.from(root.querySelectorAll('.row'));
+    expect(rows).toHaveLength(2);
+    expect(text(rows[0].querySelector('.row__title'))).toBe('Annonce retirée');
+    expect(text(rows[0])).toContain('Peugeot 208 1.2 PureTech');
+    expect(text(rows[0])).toContain('Suspicion de fraude');
+    expect(rows[0].querySelector('a')?.getAttribute('href')).toBe('/mon-compte/decisions/s1');
+    expect(rows[0].querySelector('.tag')).toBeNull();
+    expect(text(rows[1].querySelector('.row__title'))).toBe('Compte suspendu');
+    expect(text(rows[1].querySelector('.tag'))).toBe('Annulée');
+    expect(text(root)).not.toContain('LISTING_REMOVED');
+  });
+
+  it('offers to try again when the list cannot be loaded', async () => {
+    backend = configure();
+    fixture = TestBed.createComponent(DecisionsPage);
+    await fixture.whenStable();
+    backend.expectOne(DECISIONS).flush(null, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+
+    const retry = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    expect(retry.textContent?.trim()).toBe('Réessayer');
+    retry.click();
+    backend.expectOne(DECISIONS).flush([]);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[data-empty]')).not.toBeNull();
+  });
+});
+
+describe('DecisionPage', () => {
+  let backend: HttpTestingController;
+
+  async function render(statement: StatementOfReasons): Promise<HTMLElement> {
+    backend = configure();
+    const fixture = TestBed.createComponent(DecisionPage);
+    fixture.componentRef.setInput('id', statement.id);
+    await fixture.whenStable();
+    backend.expectOne(`${DECISIONS}/${statement.id}`).flush(statement);
+    await fixture.whenStable();
+    return fixture.nativeElement;
+  }
+
+  const part = (root: HTMLElement, name: string) => text(root.querySelector(`[data-part="${name}"] dd`));
+
+  it('prints the five parts of the statement as they were sent', async () => {
+    const root = await render(STATEMENT);
+
+    expect(text(root.querySelector('h1'))).toBe('Annonce retirée');
+    expect(text(root.querySelector('.lede'))).toBe('Décision du 3 décembre 2026');
+    expect(part(root, 'what')).toBe(STATEMENT.summary);
+    expect(part(root, 'why')).toBe(`Motif : Suspicion de fraude. ${STATEMENT.facts}`);
+    expect(part(root, 'trigger')).toBe(STATEMENT.trigger);
+    expect(part(root, 'rule')).toContain(STATEMENT.rule!);
+    expect(part(root, 'contest')).toContain('Vous pouvez contester cette décision jusqu’au 3 juin 2099');
+    expect(part(root, 'contest')).toContain('article 21');
+  });
+
+  it('says a reversed decision is cancelled and that there is nothing to contest', async () => {
+    const root = await render({ ...STATEMENT, reversedAt: '2026-12-05T09:00:00Z' });
+
+    expect(text(root.querySelector('app-alert'))).toContain('Cette décision a été annulée le 5 décembre 2026.');
+    expect(part(root, 'contest')).toContain('il n’y a rien à contester');
+  });
+
+  it('says when the 6 months to contest are over', async () => {
+    const root = await render({ ...STATEMENT, contestableUntil: '2020-01-01T00:00:00Z' });
+
+    expect(part(root, 'contest')).toContain('Le délai de 6 mois pour contester cette décision est passé.');
+  });
+
+  it('prints no facts paragraph when the moderator wrote none', async () => {
+    const root = await render({ ...STATEMENT, facts: undefined });
+
+    expect(part(root, 'why')).toBe('Motif : Suspicion de fraude.');
+    expect(root.querySelector('.decision__facts')).toBeNull();
+  });
+});

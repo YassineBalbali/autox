@@ -313,8 +313,9 @@ describe('ModerationCard', () => {
         'Autre motif',
       ]);
       // The moderator is told who reads what.
-      expect(text()).toContain('Le vendeur verra ce motif.');
+      expect(text()).toContain('Le vendeur verra ce motif, avec l’explication de la décision.');
       expect(text()).toContain('Visible des modérateurs uniquement.');
+      expect(text()).toContain('Envoyé au vendeur avec le motif');
     });
 
     it('refuses to go without a reason', async () => {
@@ -347,13 +348,32 @@ describe('ModerationCard', () => {
       ]);
     });
 
+    it('sends the message to the seller, trimmed, apart from the internal note', async () => {
+      await render(item([APPROVE, REJECT]));
+      await press('refuse');
+      await fill('Motif', ModerationReason.SUSPECTED_FRAUD);
+      await fill('Note interne', 'Même photos que l’annonce 4411.');
+      await fill('Message au vendeur', '  Le paiement par mandat n’est pas accepté.  ');
+      await press('confirm-refusal');
+
+      expect(decisions).toEqual([
+        {
+          action: REJECT,
+          reasonCode: ModerationReason.SUSPECTED_FRAUD,
+          note: 'Même photos que l’annonce 4411.',
+          sellerMessage: 'Le paiement par mandat n’est pas accepté.',
+        },
+      ]);
+    });
+
     it('requires a note for "autre motif", which says nothing alone', async () => {
       await render(item([APPROVE, REJECT]));
       await press('refuse');
-      expect(el().querySelector('.field__optional')).not.toBeNull();
+      const noteOptional = () => control('Note interne').closest('.field')?.querySelector('.field__optional') ?? null;
+      expect(noteOptional()).not.toBeNull();
 
       await fill('Motif', ModerationReason.OTHER);
-      expect(el().querySelector('.field__optional')).toBeNull();
+      expect(noteOptional()).toBeNull();
       await press('confirm-refusal');
       expect(errors()).toEqual(['Ce champ est obligatoire.']);
       expect(decisions).toEqual([]);

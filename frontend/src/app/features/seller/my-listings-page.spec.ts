@@ -13,15 +13,18 @@ import {
   ListingStatus,
   ListingSummary,
   ModerationReason,
+  Restriction,
+  StatementOfReasons,
 } from '../../core/api';
 import { TOKEN_STORE } from '../../core/auth/token-store';
 import { FlashService } from '../../core/ui/flash.service';
 import { NBSP } from '../../shared/format/number';
-import { MyListingsPage, statusOfSlug } from './my-listings-page';
+import { MyListingsPage, decisionFor, statusOfSlug } from './my-listings-page';
 
 const BASE = 'http://api.test';
 const MINE = `${BASE}/api/v1/listings/mine`;
 const QUOTA = `${BASE}/api/v1/listings/mine/quota`;
+const DECISIONS = `${BASE}/api/v1/me/decisions`;
 
 @Component({ template: '' })
 class Stub {}
@@ -253,10 +256,59 @@ describe('MyListingsPage', () => {
       expect(rowOf('r1').querySelector('.row__title a')).toBeNull();
     });
 
-    it('says nothing about moderation on any other listing', async () => {
+    it('says nothing about moderation on any other listing, and does not ask for the decisions', async () => {
       await show([online(), draft()]);
 
       expect(root.querySelector('.mine__removal')).toBeNull();
+      expect(open(DECISIONS)).toEqual([]);
+    });
+
+    it('links to the statement of reasons the seller was sent, to read and contest it', async () => {
+      await show([takenDown()]);
+      open(DECISIONS)[0].flush([
+        { id: 's2', restriction: Restriction.LISTING_REMOVED, subjectId: 'r1' },
+        { id: 's1', restriction: Restriction.LISTING_REJECTED, subjectId: 'r1' },
+      ] satisfies StatementOfReasons[]);
+      await settle();
+
+      const link = rowOf('r1').querySelector('.mine__decision') as HTMLAnchorElement;
+      expect(link.textContent?.trim()).toBe('Voir la décision et la contester');
+      expect(link.getAttribute('href')).toBe('/mon-compte/decisions/s2');
+    });
+
+    it('still prints the reason when the decisions cannot be fetched, without the link', async () => {
+      await show([takenDown()]);
+      open(DECISIONS)[0].flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+
+      expect(rowOf('r1').querySelector('.mine__removal')).not.toBeNull();
+      expect(rowOf('r1').querySelector('.mine__decision')).toBeNull();
+    });
+  });
+
+  describe('decisionFor', () => {
+    const listing = (over: Partial<StatementOfReasons>): StatementOfReasons => ({
+      id: 's',
+      restriction: Restriction.LISTING_REMOVED,
+      subjectId: 'l1',
+      ...over,
+    });
+
+    it('takes the newest statement in force on that listing', () => {
+      expect(decisionFor([listing({ id: 'new' }), listing({ id: 'old' })], 'l1')).toBe('new');
+    });
+
+    it('skips a reversed one, another listing, and other kinds of decision', () => {
+      expect(
+        decisionFor(
+          [
+            listing({ id: 'a', reversedAt: '2026-12-01T10:00:00Z' }),
+            listing({ id: 'b', subjectId: 'l2' }),
+            listing({ id: 'c', restriction: Restriction.MESSAGE_HIDDEN }),
+          ],
+          'l1',
+        ),
+      ).toBeNull();
     });
   });
 
