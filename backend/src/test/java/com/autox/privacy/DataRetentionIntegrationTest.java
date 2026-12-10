@@ -19,7 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 
-/** The daily retention sweep: deleted listings after 30 days, conversations a year after their last message, the administration log after a year. */
+/** The daily retention sweep: deleted listings after 30 days, conversations a year after their last message, the administration log after a year, a professional's « Pro vérifié » decisions six months after their account. */
 class DataRetentionIntegrationTest extends PrivacyTestSupport {
 
     @Autowired DataRetentionSweeper retention;
@@ -125,11 +125,48 @@ class DataRetentionIntegrationTest extends PrivacyTestSupport {
     }
 
     @Test
+    @DisplayName("a professional's « Pro vérifié » decisions are deleted six months after their account, not before, not while it exists")
+    void proDecisions() throws Exception {
+        UUID longGone = proWithDecisions("6 months 1 day");
+        UUID recentlyGone = proWithDecisions("5 months 28 days");
+        UUID active = proWithDecisions(null);
+
+        DataRetentionSweeper.Swept swept = retention.apply(Instant.now());
+
+        assertThat(swept.proDecisions()).isEqualTo(2);
+        assertThat(proDecisions(longGone)).isZero();
+        assertThat(proDecisions(recentlyGone)).isEqualTo(2);
+        assertThat(proDecisions(active)).isEqualTo(2);
+
+        assertThat(retention.apply(Instant.now()).proDecisions()).isZero();
+    }
+
+    @Test
+    @DisplayName("the database itself refuses to delete the decisions of an account deleted less than six months ago")
+    void proDecisionsGuardedByTheTrigger() throws Exception {
+        UUID recentlyGone = proWithDecisions("5 months 28 days");
+        UUID active = proWithDecisions(null);
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                        "DELETE FROM pro_verification_decision WHERE pro_user_id = ?", recentlyGone))
+                .hasMessageContaining("pro_verification_decision is append-only");
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                        "DELETE FROM pro_verification_decision WHERE pro_user_id = ?", active))
+                .hasMessageContaining("pro_verification_decision is append-only");
+        // Asked with a clock of its own, the job can't go further than the database lets it.
+        assertThatThrownBy(() -> retention.apply(Instant.now().plus(Duration.ofDays(200))))
+                .hasMessageContaining("pro_verification_decision is append-only");
+        assertThat(proDecisions(recentlyGone)).isEqualTo(2);
+        assertThat(proDecisions(active)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("the rules are the ones the privacy page states")
     void rules() {
         assertThat(DataRetentionSweeper.DELETED_LISTINGS).isEqualTo(Duration.ofDays(30));
         assertThat(DataRetentionSweeper.CONVERSATIONS).isEqualTo(Duration.ofDays(365));
         assertThat(DataRetentionSweeper.ADMIN_ACTIONS).isEqualTo(Duration.ofDays(365));
+        assertThat(DataRetentionSweeper.PRO_DECISIONS_AFTER_DELETION).isEqualTo(java.time.Period.ofMonths(6));
     }
 
     /** A suspension, made {@code age} ago. */
@@ -142,6 +179,29 @@ class DataRetentionIntegrationTest extends PrivacyTestSupport {
                         'SUSPENDED', now() - ?::interval)""",
                 id, UUID.randomUUID(), UUID.randomUUID(), age);
         return id;
+    }
+
+    /** A professional approved then sent back to the queue, whose account was deleted {@code deletedAgo} ago (null: not deleted). */
+    private UUID proWithDecisions(String deletedAgo) throws Exception {
+        UUID id = UUID.fromString(register(uniqueEmail("ret-pro"), UserRole.PROFESSIONNEL).at("/user/id").asText());
+        for (String decision : List.of("APPROVED", "PENDING")) {
+            jdbcTemplate.update("""
+                    INSERT INTO pro_verification_decision (id, pro_user_id, admin_id, admin_email, decision,
+                                                           company_name, registration_number, created_at)
+                    VALUES (?, ?, ?, ?, ?, 'Garage Rétention', '73282932000074', now() - interval '1 year')""",
+                    UUID.randomUUID(), id, decision.equals("PENDING") ? null : UUID.randomUUID(),
+                    decision.equals("PENDING") ? null : "admin@autox.test", decision);
+        }
+        if (deletedAgo != null) {
+            jdbcTemplate.update("UPDATE app_user SET status = 'DELETED', deleted_at = now() - ?::interval WHERE id = ?",
+                    deletedAgo, id);
+        }
+        return id;
+    }
+
+    private int proDecisions(UUID proUserId) {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM pro_verification_decision WHERE pro_user_id = ?",
+                Integer.class, proUserId);
     }
 
     private boolean adminActionExists(UUID id) {

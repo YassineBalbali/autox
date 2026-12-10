@@ -199,7 +199,7 @@ class ProVerificationIntegrationTest extends AbstractIntegrationTest {
         }
 
         @Test
-        @DisplayName("the log is append-only, and goes with the account")
+        @DisplayName("the log is append-only, and outlives the account: the retention job deletes it six months later")
         void log() throws Exception {
             JsonNode dealer = dealer("Garage Journal");
             decide(admin(), dealer, "approve", null).andExpect(status().isOk());
@@ -213,8 +213,13 @@ class ProVerificationIntegrationTest extends AbstractIntegrationTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"password\":\"" + PASSWORD + "\"}"))
                     .andExpect(status().is2xxSuccessful());
-            assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM pro_verification_decision WHERE pro_user_id = ?::uuid",
-                    Long.class, id(dealer))).isZero();
+            String sql = "SELECT count(*) FROM pro_verification_decision WHERE pro_user_id = ?::uuid";
+            assertThat(jdbcTemplate.queryForObject(sql, Long.class, id(dealer))).isOne();
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbcTemplate.update(
+                    "DELETE FROM pro_verification_decision")).hasMessageContaining("append-only");
+            assertThat(jdbcTemplate.queryForObject(
+                    "SELECT company_name FROM pro_verification_decision WHERE pro_user_id = ?::uuid",
+                    String.class, id(dealer))).isEqualTo("Garage Journal");
         }
     }
 

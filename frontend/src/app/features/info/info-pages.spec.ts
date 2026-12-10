@@ -168,6 +168,19 @@ describe('Politique de confidentialité', () => {
     expect(row).not.toContain('Sans limite');
   });
 
+  it('keeps « Pro vérifié » decisions 6 months after the account, as the daily sweep does', async () => {
+    const root = await render(PrivacyPage);
+    const row = root.querySelector('[data-retention="pro-verification"]')?.textContent?.replace(/\s+/g, ' ');
+    const kept = root.querySelector('[data-kept="pro-verification"]')?.textContent?.replace(/\s+/g, ' ');
+    const erased = root.querySelector('[data-deletion] li')?.textContent?.replace(/\s+/g, ' ');
+
+    // DataRetentionSweeper.PRO_DECISIONS_AFTER_DELETION, and the trigger in V34.
+    expect(row).toContain('puis 6 mois après sa suppression');
+    expect(row).toContain('article 30');
+    expect(kept).toContain('conservées 6 mois après la suppression, puis effacées automatiquement');
+    expect(erased).not.toContain('décisions de vérification');
+  });
+
   it('points to the CNIL', async () => {
     const root = await render(PrivacyPage);
 

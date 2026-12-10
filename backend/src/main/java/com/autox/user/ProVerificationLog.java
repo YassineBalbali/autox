@@ -12,7 +12,8 @@ import org.springframework.stereotype.Repository;
 /**
  * {@code pro_verification_decision}: every « Pro vérifié » decision, who made it, when, why, and on
  * which SIRET and company name. Append-only (a trigger says so). Kept while the account exists, so
- * that a badge on show can always be traced to the decision behind it.
+ * that a badge on show can always be traced to the decision behind it, and six months after it is
+ * deleted (DSA Art. 30); {@link com.autox.privacy.DataRetentionSweeper} deletes it then.
  */
 @Repository
 public class ProVerificationLog {

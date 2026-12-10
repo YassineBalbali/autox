@@ -155,8 +155,8 @@ public class AccountDeletionService {
                 // A random value nobody is told; one UUID, as BCrypt reads 72 bytes at most.
                 .addValue("hash", passwordEncoder.encode(UUID.randomUUID().toString()))
                 .addValue("name", DELETED_NAME));
-        // Once the account is a tombstone, which is what lets the log of « Pro vérifié » decisions go.
-        jdbc.update("DELETE FROM pro_verification_decision WHERE pro_user_id = :id", params);
+        // The log of « Pro vérifié » decisions stays: six months after the deletion (DSA Art. 30),
+        // then the retention job deletes it.
         jdbc.update("UPDATE pro_verification_decision SET admin_email = NULL WHERE admin_id = :id", params);
 
         log.warn("Account {} deleted at its owner's request: {} listing(s), {} stored object(s), {} message(s) erased",

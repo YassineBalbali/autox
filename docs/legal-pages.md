@@ -69,6 +69,7 @@ The privacy and cookies pages describe the code, and have to change with it:
 | Listings online 60 days; a deleted one erased with its photos 30 days later | `autox.listing.expiry-days`; `DataRetentionSweeper.DELETED_LISTINGS` |
 | Conversations erased a year after their last message, not under an open report | `DataRetentionSweeper.CONVERSATIONS` |
 | What deleting an account erases and keeps | `AccountDeletionService` |
+| « Pro vérifié » decisions: while the account exists, then 6 months after its deletion | `DataRetentionSweeper.PRO_DECISIONS_AFTER_DELETION`; the trigger on `pro_verification_decision` (V34) |
 | Photo metadata removed | `ListingImageService.rewriteStoredOriginal` |
 | Text of the smart search sent to Groq, not stored | `GroqSearchInterpreter`; `InterpretUsage` counts only |
 | The assistant (`/confidentialite#assistant`): what is sent to Groq (the message, the last four, each listing's catalogue make and model, year, mileage, price or monthly rent, fuel, gearbox and damage flag, the last search's criteria, the car described, the rules; no seller text), contact details removed first, no conversation stored, daily counts, hourly tokens erased after 48 hours, Groq in the US with Zero Data Retention | `AssistantPrompt.user`; `ContactMask`; `AssistantUsage` (`assistant_usage`, `assistant_token_hour`); the web's `Assistant` service holds the conversation in memory; ZDR is a setting of the Groq account, checked 29 November 2026 |
@@ -99,8 +100,9 @@ address, then queues one last e-mail to it (`ACCOUNT_DELETED`, through the outbo
 - **Records kept without personal data**: a moderation decision outlives its listing without its
   note; the administration log loses the addresses and a suspension's reason (its trigger allows
   only clearing those).
-- **« Pro vérifié » decisions** (`pro_verification_decision`) are deleted with the account: they
-  name the company and its SIRET. Decisions an administrator made keep the decision and lose the
+- **« Pro vérifié » decisions** (`pro_verification_decision`) outlive the account by six months
+  (owner's decision, December 2026: DSA Art. 30, traceability of traders), then the retention job
+  deletes them. They name the company and its SIRET, nothing about the person. Decisions an administrator made keep the decision and lose the
   administrator's address when that administrator's account is deleted. Both are the only changes
   the table's trigger allows.
 - **Signed out at once**: the refresh tokens are deleted, and the access token still in hand is
@@ -118,7 +120,9 @@ a message they wrote and a moderator hid, without its text), saved searches, ses
 with their photos; conversations whose last message is more than a year old, unless a message in
 them is under an open report; the text of deleted accounts' messages once no open report holds it;
 administration log entries (`admin_user_action`) more than a year old. Since V27 the log's trigger
-allows a delete only for an entry over 365 days old, so the bound holds whatever asks. Moderation
+allows a delete only for an entry over 365 days old, so the bound holds whatever asks.
+« Pro vérifié » decisions of accounts deleted more than six months ago (calendar months, UTC);
+since V34 that table's trigger allows a delete only then, or once the account row itself is gone. Moderation
 decisions on listings are not swept: they keep no personal data.
 A conversation now outlives its listing (`listing_id` set to null), and so does a moderation
 decision.

@@ -4,6 +4,8 @@ import com.autox.scheduling.ScheduledTaskCoordinator;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.Period;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,7 +17,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * How long deleted listings, conversations and the administration log are kept, applied once a day. The privacy page
+ * How long deleted listings, conversations, the administration log and the « Pro vérifié » decision log are kept, applied once a day. The privacy page
  * states these rules; a change here is a change there.
  *
  * <ul>
@@ -31,6 +33,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       is deleted {@link #ADMIN_ACTIONS} after each action: long enough to answer for a decision,
  *       not kept for ever. Moderation decisions on listings are not concerned: they carry no
  *       personal data and belong to the listing's history.</li>
+ *   <li><b>The « Pro vérifié » decision log</b> of a professional (pro_verification_decision: the
+ *       SIRET and company name checked, each decision) is kept while the account exists and
+ *       {@link #PRO_DECISIONS_AFTER_DELETION} after it is deleted, the traceability of traders the
+ *       DSA asks for (Art. 30), then deleted.</li>
  * </ul>
  */
 @Component
@@ -42,6 +48,8 @@ public class DataRetentionSweeper {
     static final Duration CONVERSATIONS = Duration.ofDays(365);
     /** Matches the bound in the trigger on admin_user_action (V27). */
     static final Duration ADMIN_ACTIONS = Duration.ofDays(365);
+    /** Matches the bound in the trigger on pro_verification_decision (V34). */
+    static final Period PRO_DECISIONS_AFTER_DELETION = Period.ofMonths(6);
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ListingPurge listings;
@@ -63,7 +71,8 @@ public class DataRetentionSweeper {
     }
 
     /** What one run erased. */
-    public record Swept(int listings, int objects, int conversations, int messagesErased, int adminActions) {
+    public record Swept(int listings, int objects, int conversations, int messagesErased, int adminActions,
+                        int proDecisions) {
     }
 
     /** One run, as of {@code now}, in one transaction. Called by {@link #sweep()}, and by tests with a clock of their own. */
@@ -76,6 +85,8 @@ public class DataRetentionSweeper {
                 .addValue("listingsBefore", Timestamp.from(now.minus(DELETED_LISTINGS)))
                 .addValue("conversationsBefore", Timestamp.from(now.minus(CONVERSATIONS)))
                 .addValue("adminActionsBefore", Timestamp.from(now.minus(ADMIN_ACTIONS)))
+                .addValue("proAccountsDeletedBefore", Timestamp.from(
+                        now.atOffset(ZoneOffset.UTC).minus(PRO_DECISIONS_AFTER_DELETION).toInstant()))
                 .addValue("now", Timestamp.from(now));
 
         ListingPurge.Purged purged = listings.purge(jdbc.queryForList(
@@ -98,12 +109,21 @@ public class DataRetentionSweeper {
         // The trigger on admin_user_action refuses a row younger than a year, whatever asks.
         int adminActions = jdbc.update("DELETE FROM admin_user_action WHERE created_at < :adminActionsBefore", params);
 
-        Swept swept = new Swept(purged.listings(), purged.objects(), conversations, erased, adminActions);
-        if (swept.listings() + swept.conversations() + swept.messagesErased() + swept.adminActions() > 0) {
+        // The trigger refuses a row whose account was deleted less than six months ago, whatever asks.
+        int proDecisions = jdbc.update("""
+                DELETE FROM pro_verification_decision d
+                 USING app_user u
+                 WHERE u.id = d.pro_user_id AND u.deleted_at < :proAccountsDeletedBefore
+                """, params);
+
+        Swept swept = new Swept(purged.listings(), purged.objects(), conversations, erased, adminActions, proDecisions);
+        if (swept.listings() + swept.conversations() + swept.messagesErased() + swept.adminActions()
+                + swept.proDecisions() > 0) {
             log.info("Retention: erased {} deleted listing(s) ({} stored object(s)), {} conversation(s), "
-                    + "the text of {} message(s) from deleted accounts, {} administration log entr(ies)",
+                    + "the text of {} message(s) from deleted accounts, {} administration log entr(ies), "
+                    + "{} « Pro vérifié » decision(s) of accounts deleted over six months ago",
                     swept.listings(), swept.objects(), swept.conversations(), swept.messagesErased(),
-                    swept.adminActions());
+                    swept.adminActions(), swept.proDecisions());
         }
         return swept;
     }

@@ -514,10 +514,10 @@ that SIRET and name) and what it does not (the vehicles, the service, the prices
 **Every decision is logged** in `pro_verification_decision`: the administrator, their address,
 the date, the decision, the reason, and the SIRET and name decided on. A return to the queue is a
 row with no administrator. The table is append-only (a trigger), not the administration log,
-which is purged after a year. It is kept while the account exists and deleted with it; an
+which is purged after a year. It is kept while the account exists and six months after its
+deletion (owner's decision, DSA Art. 30; V34), then the daily retention job deletes it; an
 administrator's deleted account clears their address in it. The user page in the administration
-shows the account's history. If DSA traceability later needs it kept for a time after the
-account goes, that is a change to the deletion, not to the table.
+shows the account's history.
 
 **The demo** approves its four dealers at start-up (`DemoData.verifyDealers`), without log rows:
 nobody looked them up, and they are invented.

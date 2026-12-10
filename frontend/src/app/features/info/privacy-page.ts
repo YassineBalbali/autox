@@ -60,8 +60,11 @@ import { ContactAddress, InfoPage } from './info-page';
                 avec l’adresse e-mail de l’administrateur, la date, le motif d’un refus, et le SIRET et la raison sociale
                 vérifiés à ce moment-là.
               </td>
-              <td>Pouvoir justifier un badge affiché ou refusé, et en retrouver l’auteur.</td>
-              <td>Tant que le compte existe ; effacées avec lui.</td>
+              <td>
+                Pouvoir justifier un badge affiché ou refusé, et en retrouver l’auteur ; garder la trace des
+                professionnels qui ont vendu sur AutoX (règlement sur les services numériques, article 30).
+              </td>
+              <td>Tant que le compte existe, puis 6 mois après sa suppression ; effacées ensuite.</td>
             </tr>
             <tr>
               <td>
@@ -314,8 +317,8 @@ import { ContactAddress, InfoPage } from './info-page';
       <h3>Quand vous supprimez votre compte</h3>
       <ul data-deletion>
         <li>
-          Sont effacés : votre profil (adresse e-mail, nom, téléphone, entreprise et décisions de vérification), vos
-          annonces et leurs photos, vos recherches enregistrées, vos sessions, vos signalements d’annonces.
+          Sont effacés : votre profil (adresse e-mail, nom, téléphone, entreprise), vos annonces et leurs photos, vos
+          recherches enregistrées, vos sessions, vos signalements d’annonces.
         </li>
         <li>
           Vos conversations restent pour les personnes avec qui vous avez échangé : vos messages y apparaissent sous
@@ -325,6 +328,12 @@ import { ContactAddress, InfoPage } from './info-page';
         <li>
           Les décisions de modération et le journal d’administration sont conservés, sans votre adresse ni votre nom ni
           les notes écrites à votre sujet ; le journal d’administration, un an après chaque action.
+        </li>
+        <li data-kept="pro-verification">
+          Compte professionnel : les décisions de vérification « Pro vérifié » (raison sociale et SIRET vérifiés,
+          dates, motif d’un refus) sont conservées 6 mois après la suppression, puis effacées automatiquement. La loi
+          nous demande de pouvoir identifier un professionnel qui a vendu sur AutoX (règlement sur les services
+          numériques, article 30).
         </li>
         <li>Un dernier e-mail confirme la suppression ; il est effacé 90 jours après l’envoi, comme les autres.</li>
       </ul>
