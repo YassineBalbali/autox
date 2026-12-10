@@ -337,8 +337,8 @@ refreshed keep their controls: `.btn--pill`, `.btn--light`, `.input--pill`, `.ey
 - **No new font.** The self-hosted Barlow Semi Condensed takes the heavy, tight display headings
   well, and a second family would cost a download and a third-party entry. A switch to another
   open-licensed face can still be made with the app.
-- **No photo in the hero.** A rounded white block with a soft blue glow. The road photo is kept
-  until the refresh is reviewed (`docs/third-party-assets.md`).
+- **No photo in the hero.** A rounded white block with a soft blue glow. Replaced in December
+  2026 by the photo hero: see « The home hero, with its photo » below.
 - **The header.** « Vendre » is the bar's filled « + Vendre » button rather than one of its
   entries. A visitor's round account button leads to signing in, and registering is one link
   further, on that page and in the phone's menu.
@@ -378,7 +378,8 @@ on a desktop (1440 px) and a phone (360 px): `docs/screenshots/refresh-phase2a/`
 **The refreshed shapes are now the defaults** (`_controls.scss`), rather than modifiers. Buttons
 and fields are 44 px pills, panels have the 24 px corner and a soft line, panel and page titles
 are heavy and tight, tags and row lists are rounded. The small radii grew (6, 12, 16 px), and
-`--shadow-raised` is `none`: nothing casts a shadow at rest. `.btn--pill` and `.input--pill`
+`--shadow-raised` is `none`: nothing casts a shadow at rest (one exception since December 2026:
+the home hero's search card, below). `.btn--pill` and `.input--pill`
 stay as names for the same thing. The back office sets `--h-pill` back to `--h-control`, so its
 tables and filter bars keep their density.
 
@@ -530,3 +531,32 @@ uses the name and town, as before. The privacy page says so.
 - The town on the dealer page can come from the dealer's listings: professionals do not pick a
   place on the company page. An address shown with a town from the listings could disagree with
   it; a postcode and town on the company page would settle it.
+
+## The home hero, with its photo (December 2026)
+
+The owner didn't like the frame inside a frame (the white block around the search card). Now:
+
+- **The road photo, edge to edge** under the header (`home-hero`), 480 to 560 px tall from a
+  tablet up (`clamp(30rem, 36vw, 35rem)`, more if the text needs it), 18 rem minimum on a phone.
+  It leaves the page container with `margin-inline: calc(50% - 50vw)`; body clips the
+  scrollbar's width (`overflow-x: clip`). No horizontal scroll at 360 px (measured).
+- **A dark gradient** (`rgb(10 14 22)`): from the left on a wide screen (84 % → 74 % at 55 % →
+  30 %, plus a little from the bottom), from the bottom on a phone (82 % → 70 % → 58 %).
+- **White text**: eyebrow, headline and intro. The headline's second half is `#d3d9e2`.
+- **AA, measured on the lightest pixel** behind each line of text, with the text hidden, at 360,
+  768, 1024, 1440 and 1920 px. The lightest is the snow on the peaks. Worst ratios: eyebrow
+  7.8:1, headline 8.3:1, its grey half 6.4:1, intro 4.9:1 (at 768). Every line passes 4.5:1,
+  not only the 3:1 large text needs. A first, lighter gradient failed on a phone (2.9:1).
+- **The search card straddles the bottom edge** from 768 px: 9 rem into the photo, about half its
+  height. It is the one card with a shadow at rest (`app-home-finder.raised`); the « Neuf » page's
+  card has none now (it had one, invisible on navy). On a phone the card starts 16 px under the
+  photo, with no overlap: the photo is short and the card long.
+- **The image**: `<picture>`, AVIF then WebP then JPEG, 960/1440/1920 w for the wide band and a
+  taller crop at 480/800/1110 w under 768 px (`sizes="100vw"`). `loading="eager"`,
+  `fetchpriority="high"`; nothing lazy above the fold. The car's make and plate are pixelated
+  (`docs/third-party-assets.md`).
+- **Weight of the home page** (production build, gzip, cache off, everything loaded once the page
+  settles, demo data): 538 → 622 KB at 1440 × 900 (the 1440 w AVIF, 83 KB); 437 → 472 KB at
+  360 × 780, 2× (the 800 w AVIF, 35 KB). Scripts and styles: 209 → 210 KB.
+
+Screenshots, before and after: `docs/screenshots/accueil-hero/`.

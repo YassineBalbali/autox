@@ -1,54 +1,125 @@
 @use '../../../styles/tokens' as t;
 
-// The refreshed hero: no photo, a large rounded block on the page, white with a soft blue glow
-// behind the headline, and the search panel under it.
+// The hero: the road photo from edge to edge under the header, a dark gradient on it so the
+// white text reads, and the search card straddling the photo's bottom edge on a wide screen.
+// No frame around any of it.
+//
+// Contrast (checked on the lightest pixels behind each line of text, the snow on the peaks, at
+// 1440 and 360 wide): see docs/frontend-decisions.md, « Home hero ».
+
+// How far the search card reaches up into the photo, on a wide screen.
+$overlap: 9rem;
+
 :host {
   display: block;
-  padding: var(--s-5) var(--s-4);
-  border-radius: var(--r-2xl);
-  background:
-    radial-gradient(48rem 20rem at 10% 0%, var(--c-accent-soft), transparent 70%),
-    var(--c-surface);
-  border: var(--divider);
+  // Up against the header: main's own top padding is taken back.
+  margin-top: calc(-1 * var(--s-5));
 
   @media (min-width: t.$bp-md) {
-    padding: var(--s-7) var(--s-6);
+    margin-top: calc(-1 * var(--s-6));
   }
 }
 
-.hero {
+// Edge to edge out of the page container: 100vw counts the scrollbar, which body clips.
+.hero__band {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: var(--s-5);
-  max-width: var(--w-page);
-  margin: 0 auto;
+  justify-content: flex-end;
+  min-height: 18rem;
+  margin-inline: calc(50% - 50vw);
+  padding: var(--s-7) var(--gutter) var(--s-6);
+  overflow: hidden;
+  background: #1b2430; // under the photo while it loads
+
+  @media (min-width: t.$bp-md) {
+    justify-content: flex-start;
+    min-height: clamp(30rem, 36vw, 35rem);
+    padding-top: clamp(var(--s-7), 6vw, 6rem);
+    padding-bottom: calc(#{$overlap} + var(--s-6));
+  }
+
+  // The gradient: darkest behind the text (left, and the bottom on a phone), lighter where the
+  // road and the mountains show.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(to top, rgb(10 14 22 / 82%) 0%, rgb(10 14 22 / 70%) 60%, rgb(10 14 22 / 58%) 100%);
+
+    @media (min-width: t.$bp-md) {
+      background:
+        linear-gradient(90deg, rgb(10 14 22 / 84%) 0%, rgb(10 14 22 / 74%) 55%, rgb(10 14 22 / 30%) 100%),
+        linear-gradient(to top, rgb(10 14 22 / 35%) 0%, transparent 40%);
+    }
+  }
 }
 
+.hero__photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+.hero__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  // The road and the car sit low and to the right.
+  object-position: 70% 60%;
+}
+
+// The text lines up with the page container, whatever the window's width.
 .hero__headline {
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
-  max-width: 46rem;
+  width: 100%;
+  max-width: calc(var(--w-page) - 2 * var(--gutter));
+  margin-inline: auto;
+  color: #fff;
+
+  > * {
+    max-width: 40rem;
+  }
 }
 
-// Large, very bold, tight: the refresh's display heading, white then grey as on a dark card.
+.hero__eyebrow {
+  color: #fff;
+}
+
 .hero__title {
   margin: 0;
-  color: var(--c-ink);
+  color: #fff;
   font-size: var(--t-display);
   font-weight: var(--fw-heavy);
   letter-spacing: var(--ls-display);
   line-height: 1.02;
+  text-wrap: balance;
 }
 
+// The second half: a light grey, not white, still AA on the darkest-made photo.
 .hero__soft {
-  color: var(--c-ink-faint);
+  color: #d3d9e2;
 }
 
 .hero__lede {
-  max-width: 38rem;
   margin: 0;
-  color: var(--c-ink-soft);
+  color: rgb(255 255 255 / 92%);
   font-size: var(--t-md);
   line-height: var(--lh-body);
+}
+
+// Under the photo on a phone; across its bottom edge from a tablet up.
+.hero__finder {
+  position: relative;
+  margin-top: var(--s-4);
+
+  @media (min-width: t.$bp-md) {
+    margin-top: calc(-1 * #{$overlap});
+  }
 }

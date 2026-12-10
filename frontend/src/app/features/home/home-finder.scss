@@ -4,9 +4,15 @@
   display: block;
 }
 
+:host(.raised) .finder {
+  box-shadow: 0 2px 6px rgb(11 31 58 / 6%), 0 24px 56px -16px rgb(11 31 58 / 30%);
+}
+
 // ---- the search panel ---------------------------------------------------------
 
-// The refreshed panel: white, rounded 24px, a soft border, generous padding.
+// The refreshed panel: white, rounded 24px, a soft border, generous padding. No shadow at rest,
+// except on the home page (`raised`), where it sits across the hero photo's bottom edge: the one
+// place the refresh allows one.
 .finder {
   display: flex;
   flex-direction: column;
@@ -15,7 +21,6 @@
   background: var(--c-surface);
   border: var(--divider);
   border-radius: var(--r-2xl);
-  box-shadow: var(--shadow-card-hover);
 
   @media (min-width: t.$bp-md) {
     padding: var(--s-5);

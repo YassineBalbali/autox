@@ -1,12 +1,60 @@
-<!-- ===== Hero: a large headline and the search panel, on the page's light grey ===== -->
+<!-- ===== Hero: the road photo edge to edge, the headline on it, the search card across its bottom edge ===== -->
 <section class="hero" aria-labelledby="hero-title">
-  <div class="hero__headline">
-    <p class="eyebrow">Voitures d’occasion et neuves</p>
-    <h1 id="hero-title" class="hero__title" i18n="@@homeTitle">L’occasion, <span class="hero__soft">en toute clarté</span></h1>
-    <p class="hero__lede" i18n="@@homeLede">
-      Des voitures de particuliers et de professionnels, avec le prix, l’année et le kilométrage bien en vue.
-    </p>
+  <div class="hero__band">
+    <!-- Decorative, so no alternative text. Above the fold: loaded first, never lazily. A phone
+         gets a taller crop of the same photo; each in AVIF, then WebP, then JPEG. -->
+    <picture class="hero__photo">
+      <source
+        media="(max-width: 767.98px)"
+        type="image/avif"
+        sizes="100vw"
+        srcset="images/hero/road-tall-480.avif 480w, images/hero/road-tall-800.avif 800w, images/hero/road-tall-1110.avif 1110w"
+      />
+      <source
+        media="(max-width: 767.98px)"
+        type="image/webp"
+        sizes="100vw"
+        srcset="images/hero/road-tall-480.webp 480w, images/hero/road-tall-800.webp 800w, images/hero/road-tall-1110.webp 1110w"
+      />
+      <source
+        media="(max-width: 767.98px)"
+        sizes="100vw"
+        srcset="images/hero/road-tall-480.jpg 480w, images/hero/road-tall-800.jpg 800w, images/hero/road-tall-1110.jpg 1110w"
+      />
+      <source
+        type="image/avif"
+        sizes="100vw"
+        srcset="images/hero/road-wide-960.avif 960w, images/hero/road-wide-1440.avif 1440w, images/hero/road-wide-1920.avif 1920w"
+      />
+      <source
+        type="image/webp"
+        sizes="100vw"
+        srcset="images/hero/road-wide-960.webp 960w, images/hero/road-wide-1440.webp 1440w, images/hero/road-wide-1920.webp 1920w"
+      />
+      <img
+        class="hero__img"
+        src="images/hero/road-wide-1440.jpg"
+        sizes="100vw"
+        srcset="images/hero/road-wide-960.jpg 960w, images/hero/road-wide-1440.jpg 1440w, images/hero/road-wide-1920.jpg 1920w"
+        width="1920"
+        height="800"
+        alt=""
+        fetchpriority="high"
+        loading="eager"
+        decoding="async"
+      />
+    </picture>
+
+    <div class="hero__headline">
+      <p class="eyebrow hero__eyebrow">Voitures d’occasion et neuves</p>
+      <h1 id="hero-title" class="hero__title" i18n="@@homeTitle">L’occasion, <span class="hero__soft">en toute clarté</span></h1>
+      <p class="hero__lede" i18n="@@homeLede">
+        Des voitures de particuliers et de professionnels, avec le prix, l’année et le kilométrage bien en vue.
+      </p>
+    </div>
   </div>
 
-  <app-home-finder />
+  <div class="hero__finder">
+    <app-home-finder class="raised" />
+  </div>
 </section>

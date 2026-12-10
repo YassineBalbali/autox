@@ -6,13 +6,11 @@ for the assets copied into the repository.
 
 ## Home page photo
 
-**Not used since the v1.2 refresh, phase 1 (December 2026):** the home page's hero has no photo now.
-The files are kept until the refresh is reviewed, in case a photo comes back; remove them and this
-entry if not.
+**In use again since December 2026**: the hero's full-width background, under a dark gradient.
 
 | | |
 |---|---|
-| Files | `frontend/public/images/hero-road-1920.jpg` (1920 × 800), `hero-road-1280.jpg` (1280 × 855) |
+| Files | `frontend/public/images/hero/road-wide-{960,1440,1920}.{avif,webp,jpg}` (a 2.4:1 band, desktop and tablet), `road-tall-{480,800,1110}.{avif,webp,jpg}` (a 1110 × 855 crop around the road, phones) |
 | Subject | A highway curving towards snow-capped mountains near Banff, Canada, a car on the road, in daylight |
 | Author | Ezra Jeffrey |
 | Original | Unsplash, photo `TKC0896qVDg` (https://unsplash.com/photos/TKC0896qVDg), 2016 |
@@ -24,22 +22,23 @@ given because it is right to, not because it is required.
 
 **Changed from the original**, all of which CC0 permits:
 
-- **The car's number plate is pixelated**, in both files. It was legible in the original,
-  and a real person's plate has no business in the middle of the home page.
-- The 1920 file is cropped to a 1920 × 800 band — the road, the forest and the peaks — since
-  the hero shows a wide strip of the photo and the cropped sky was never seen. The 1280
-  file, used on narrower screens where the hero is taller, is the full frame.
-- Both were re-encoded as JPEG (quality 0.78) with no metadata, which also removed the
-  camera's EXIF data.
+- **The car's number plate is pixelated.** It was legible in the original, and a real person's
+  plate has no business in the middle of the home page.
+- **The car's make is pixelated too** (December 2026): the badge on the tailgate and the model's
+  lettering. The home page shows no brand. The other cars are too small to identify.
+- The wide files come from a 1920 × 800 band — the road, the forest and the peaks; the tall ones
+  from the full frame, cropped around the road and the car.
+- Re-encoded with no metadata (which also removed the camera's EXIF data): AVIF quality 50, WebP
+  72, progressive JPEG 78. The two earlier JPEGs (`hero-road-1920.jpg`, `hero-road-1280.jpg`),
+  which still showed the make, are removed.
 
 Taken from Commons rather than Unsplash for the licence. Photos uploaded to Unsplash
 before mid-2017 were published under CC0, and Commons keeps that licence on record with each
 file. Unsplash's later licence also permits this use, but it is Unsplash's own and is
 recorded nowhere outside Unsplash. If the photo is replaced, keep to CC0 or an equally
-plain licence, check it for legible plates and faces, and update this section.
+plain licence, check it for legible plates, makes and faces, and update this section.
 
-The photo is decorative (`alt=""`) and shown under a navy gradient behind the headline.
-It replaced an earlier CC0 photo (Nabeel Syed, a city street at dusk), judged too dark.
+The photo is decorative (`alt=""`).
 
 ## Icons — Lucide
 
