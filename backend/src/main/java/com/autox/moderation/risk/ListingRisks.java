@@ -45,6 +45,11 @@ public class ListingRisks {
         return found;
     }
 
+    /** Erases a listing's score: its seller deleted it. */
+    public void forget(UUID listingId) {
+        jdbc.update("DELETE FROM listing_risk WHERE listing_id = :id", new MapSqlParameterSource("id", listingId));
+    }
+
     private List<ListingRiskView.Reason> reasons(String body) {
         JsonNode rows;
         try {

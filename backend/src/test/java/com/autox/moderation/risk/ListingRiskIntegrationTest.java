@@ -189,6 +189,13 @@ class ListingRiskIntegrationTest extends AbstractIntegrationTest {
                                 "Paiement par mandat cash, véhicule se trouve en Belgique, appelez le 0612345678."))))
                 .andExpect(status().isOk());
         assertThat(storedScore(id)).isEqualTo(55);
+
+        // Deleted by its seller: what detection found goes with it.
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/listings/" + id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(seller)))
+                .andExpect(status().is2xxSuccessful());
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM listing_risk WHERE listing_id = ?::uuid",
+                Integer.class, id)).isZero();
     }
 
     @Test

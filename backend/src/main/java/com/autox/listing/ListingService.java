@@ -1,5 +1,6 @@
 package com.autox.listing;
 
+import com.autox.moderation.risk.ListingRisks;
 import com.autox.moderation.risk.ListingToScore;
 import org.springframework.context.ApplicationEventPublisher;
 import com.autox.api.error.ApiException;
@@ -76,6 +77,7 @@ public class ListingService {
     private final ModerationActionRepository moderationActions;
     private final EmailVerificationService emailVerification;
     private final ApplicationEventPublisher events;
+    private final ListingRisks risks;
 
     public ListingService(ListingRepository listings,
                           ListingPriceHistoryRepository priceHistory,
@@ -94,7 +96,8 @@ public class ListingService {
                           ListingQuotaPolicy quotaPolicy,
                           ModerationActionRepository moderationActions,
                           EmailVerificationService emailVerification,
-                          ApplicationEventPublisher events) {
+                          ApplicationEventPublisher events,
+                          ListingRisks risks) {
         this.listings = listings;
         this.priceHistory = priceHistory;
         this.users = users;
@@ -113,6 +116,7 @@ public class ListingService {
         this.moderationActions = moderationActions;
         this.emailVerification = emailVerification;
         this.events = events;
+        this.risks = risks;
     }
 
     /**
@@ -503,6 +507,8 @@ public class ListingService {
             listing.setStatus(ListingStatus.REMOVED);
         }
         listing.setDeletedAt(now);
+        // What detection found goes with the listing (the privacy page says so).
+        risks.forget(listing.getId());
 
         log.info("Listing {} soft-deleted by {}", listing.getId(), callerId);
     }
