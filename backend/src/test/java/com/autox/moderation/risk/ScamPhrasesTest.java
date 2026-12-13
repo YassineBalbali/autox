@@ -59,6 +59,9 @@ class ScamPhrasesTest {
         var found = ScamPhrases.find("Je suis à l'étranger. Paiement par Western Union. Western Union encore.");
         assertThat(found).extracting(ScamPhrases.Found::rule)
                 .containsExactly(Rule.OFF_PLATFORM_PAYMENT, Rule.SHIPPED_FROM_ABROAD);
-        assertThat(found.get(0).phrase()).isEqualTo("western union");
+        assertThat(found.get(0).phrase()).isEqualTo("Western Union");
+        // Matched without accents, shown as the seller wrote it.
+        assertThat(ScamPhrases.find("Je suis  actuellement à l’étranger.").get(0).phrase())
+                .isEqualTo("Je suis actuellement à l’étranger");
     }
 }

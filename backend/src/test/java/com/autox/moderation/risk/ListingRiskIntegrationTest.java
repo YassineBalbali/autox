@@ -215,7 +215,7 @@ class ListingRiskIntegrationTest extends AbstractIntegrationTest {
         assertThat(risk.get("flagged").asBoolean()).isTrue();
         assertThat(risk.get("reasons").get(0).get("code").asText()).isEqualTo("S3");
         assertThat(risk.get("reasons").get(0).get("text").asText())
-                .isEqualTo("Formulation d’arnaque, paiement hors de tout cadre : « western union »");
+                .isEqualTo("Formulation d’arnaque, paiement hors de tout cadre : « Western Union »");
         assertThat(risk.get("reasons").get(2).get("text").asText())
                 .isEqualTo("Coordonnées dans le texte : « WhatsApp »");
         assertThat(page.get("items").get(1).get("risk").get("flagged").asBoolean()).isFalse();
