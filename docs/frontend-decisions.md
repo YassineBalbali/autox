@@ -646,3 +646,41 @@ labels); it had wrapped onto two rows since « Professionnels » was added.
 **Fixed on the way**: the terms link in the decision page and in the report e-mails pointed to
 `/conditions`, which does not exist; it is `/conditions-generales`.
 
+
+## Detection v1: trust & safety M3 (December 2026)
+
+API and web. Migration **V37** (`V37__listing_risk.sql`), applied by Flyway at start-up. The plan
+is `docs/trust-safety-plan.md` §1; the measured figures are in §1.5. Screenshots:
+`docs/screenshots/moderation-m3/` (1440 and 360 px; a local API with the demo data and three
+fabricated listings, nothing in production).
+
+**The score** (`ListingRiskScorer`): S1, S3, S4, S5, S7, S8 as the plan's table, summed, at most
+100, stored in `listing_risk` with its reasons (codes and what they found) and the rules'
+`version`. Scored after a listing is published, renewed or edited while published
+(`ListingToScore`, `RiskScoring`), in a transaction of its own after the seller's commits: a
+failure is logged and the seller never sees it. **Flag only**: a score of 30 or more changes the
+queue's order, nothing else; nothing is held (M5).
+
+- **The sentences are written when read** (`RiskWording`), from the stored codes: a better
+  sentence applies to every listing already scored. The scam phrase is quoted as the seller
+  wrote it, though matched without accents.
+- **S5's burst is the seller's**: when it fires, the seller's other listings of the last 24 hours
+  are scored again, or only the third listing of a burst would be flagged.
+- **S7's « before the model » and « power off the version »** need `vehicle_model.year_from` and a
+  version's power; the demo catalogue has neither, so on the demo data only the mileage checks run.
+
+**What the moderator sees**, in the current review list (the unified queue is M4):
+
+- **On the card**, before the listing: « Signalée par la détection : à vérifier », the score, one
+  line per reason (code, sentence, weight), when it was computed, and that a person decides.
+  Below 30, the reasons found are shown, quieter (« Indices relevés »); nothing when nothing was
+  found. The decisions offered are the usual ones.
+- **In the list layout**: a « Suspecte · 65 » badge, its reasons in the tooltip.
+- **The queue opens « Suspectes d’abord »** (`ModerationSort.RISK`: flagged first, highest score
+  first, then the others oldest first); « Plus anciennes d’abord » is still there. A
+  « Détection » filter keeps the flagged listings or the others (`?detection=suspectes|autres`,
+  API `flagged`).
+
+**Privacy**: a « Détection des annonces suspectes » section and its retention row. A seller's
+delete is a soft delete, so the score is erased then (`ListingRisks.forget`), as the page says;
+an account's deletion purges the listings and the score with them.

@@ -1,8 +1,9 @@
 # Trust & safety: a proposal
 
-Status: **approved, December 2026** (decisions in §6). **M1 and M2 are built** (V35, V36; what
-was built is in `docs/frontend-decisions.md`, « Statements of reasons » and « Notices and
-appeals »). M3–M6 are not.
+Status: **approved, December 2026** (decisions in §6). **M1, M2 and M3 are built** (V35, V36,
+V37; what was built is in `docs/frontend-decisions.md`, « Statements of reasons », « Notices and
+appeals » and « Detection v1 »; M3's measured figures are in §1.5). M4–M6 are not. What must be
+true before a real launch is in `docs/launch-checklist.md`.
 
 The goal: catch suspicious listings early, from our own data, and handle reports and decisions in
 the way the DSA expects, with one queue for moderators. Every flag goes to a person.
@@ -101,6 +102,42 @@ account. Everything else is published and flagged, which is how listings are han
   Monthly figures: the share of flags upheld (precision) per signal, and listings removed after
   a user report that the score had *not* flagged (misses). Then retune the weights. These figures
   go in the transparency report too (§2.6).
+
+### 1.5 Measured (M3, December 2026)
+
+`ListingRiskMeasurementTest` publishes the whole demo set (337 listings: the 152 of the catalogue,
+the 150 of the market sample, 15 new cars, 8 damaged, 12 leasing offers) and then 30 fabricated
+scams, each a copy of a market-sample car (so S1 has its comparables) with its own text, price
+and seller. It fails above 3 % of the demo set flagged, or below 80 % of the scams caught.
+
+| Signal | Demo set: fires on | Scams: fires on | of which caught |
+|---|---|---|---|
+| S1 price | 0 | 23 | 22 |
+| S3 wording | 0 | 17 | 15 |
+| S4 contact | 0 | 8 | 7 |
+| S5 burst | 0 | 3 | 3 |
+| S7 impossible values | 0 | 1 | 1 |
+| S8 history | 0 | 3 | 3 |
+| **Flagged (≥ 30)** | **0 of 337 (0 %)** | | **26 of 30 (86.7 %)**; 24 at their own publication |
+
+Six scams score 60 or more (what M5 would hold).
+
+- **Missed, by design**: one signal alone stays under 30. A price at 58 % with a plain text; a
+  wording alone at 62 % of the market; a link and a phone at the market price; an English text
+  (« Western Union », « the car is in Germany »: the rules are French).
+- **Two rules changed while writing the set**, and the figures are after them: « véhicule
+  importé, se trouve en Allemagne » was missed (the rule wanted « véhicule se trouve »; it now
+  allows two words between), and only the third listing of a burst was flagged (the first two
+  were scored before it; when S5 fires, the seller's other listings of the last 24 hours are now
+  scored again).
+- **What this proves, and what not** (§1.4 holds): the scams were written by us, so the figure
+  says the rules work as written. The demo set has no honest low price, no seller writing a
+  phone number, no new private seller with three cars; real data will.
+- **The demo accounts are dated a year back in the measurement**, and each listing's publication
+  as the seed dates it: the seed runs in minutes what sellers did over months, and S5 would
+  otherwise read every demo seller as a new account publishing dozens of listings in a day.
+  Published by the seed itself (minutes-old accounts), the demo listings are scored at
+  publication; they are approved, not in the queue.
 
 ---
 
