@@ -393,6 +393,13 @@ textarea.input {
   color: var(--c-danger);
 }
 
+// Something to check before deciding: what detection flagged.
+.tag--warn {
+  border-color: var(--c-warn);
+  background: var(--c-warn-soft);
+  color: var(--c-warn);
+}
+
 // A count waiting for attention: unread conversations, unread messages. The accent,
 // because it is the one thing on screen asking to be acted on.
 .count-badge {

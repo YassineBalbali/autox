@@ -21,6 +21,9 @@
     </app-alert>
   }
 
+  <!-- Before the listing: a flag is why it is at the front of the queue. -->
+  <app-risk-reasons [risk]="item().risk" />
+
   <div class="card__body">
     <div class="card__photos">
       @if (images().length) {

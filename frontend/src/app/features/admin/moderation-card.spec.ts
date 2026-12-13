@@ -11,6 +11,7 @@ import {
   ModerationActionType,
   ModerationReason,
   ModerationStatus,
+  RiskSignal,
   UserRole,
   VehicleCondition,
 } from '../../core/api';
@@ -234,6 +235,58 @@ describe('ModerationCard', () => {
       await render(item([APPROVE]));
 
       expect(el().querySelector('[data-note=edited]')).toBeNull();
+    });
+
+    it('says why detection flagged it, reason by reason, before the listing', async () => {
+      await render(
+        item([APPROVE, REJECT, REMOVE], {
+          risk: {
+            score: 65,
+            flagged: true,
+            computedAt: '2026-12-13T09:00:00Z',
+            reasons: [
+              { signal: RiskSignal.PRICE_BELOW_MARKET, code: 'S1', weight: 25, text: 'Prix à 52 % de la médiane de 9 annonces comparables (16 400 €)' },
+              { signal: RiskSignal.SCAM_WORDING, code: 'S3', weight: 20, text: 'Formulation d’arnaque, paiement hors de tout cadre : « mandat cash »' },
+              { signal: RiskSignal.CONTACT_IN_TEXT, code: 'S4', weight: 15, text: 'Coordonnées dans le texte : un numéro de téléphone' },
+            ],
+          },
+        }),
+      );
+
+      const risk = el().querySelector('[data-risk]')!;
+      expect(risk.getAttribute('data-flagged')).toBe('true');
+      expect(risk.textContent).toContain('Signalée par la détection : à vérifier');
+      expect(risk.querySelector('[data-risk-score]')?.textContent).toContain('65 / 100');
+      expect(Array.from(risk.querySelectorAll('[data-risk-reason]')).map((line) => line.getAttribute('data-code'))).toEqual([
+        'S1',
+        'S3',
+        'S4',
+      ]);
+      expect(risk.textContent).toContain('Prix à 52 % de la médiane de 9 annonces comparables (16 400 €)');
+      expect(risk.textContent).toContain('Une personne décide toujours');
+      // Before the listing itself: it is why the listing is at the front of the queue.
+      expect(risk.compareDocumentPosition(el().querySelector('.card__body')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // And it decides nothing: the moderator's choices are the usual ones.
+      expect(actions()).toEqual(['Approuver', 'Refuser']);
+    });
+
+    it('shows what was found under the flag, quieter, and nothing when nothing was found', async () => {
+      await render(
+        item([APPROVE], {
+          risk: {
+            score: 15,
+            flagged: false,
+            reasons: [{ signal: RiskSignal.CONTACT_IN_TEXT, code: 'S4', weight: 15, text: 'Coordonnées dans le texte : un lien' }],
+          },
+        }),
+      );
+      expect(el().querySelector('[data-risk]')?.getAttribute('data-flagged')).toBe('false');
+      expect(el().querySelector('[data-risk]')?.textContent).toContain('Indices relevés par la détection');
+
+      await render(item([APPROVE], { risk: { score: 0, flagged: false, reasons: [] } }));
+      expect(el().querySelector('[data-risk]')).toBeNull();
+      await render(item([APPROVE]));
+      expect(el().querySelector('[data-risk]')).toBeNull();
     });
 
     it('still prints a line whose reason code this build does not know', async () => {

@@ -204,6 +204,30 @@ describe('Politique de confidentialité', () => {
     expect(appeals).toContain('article 20');
   });
 
+  it('says what detection reads, that a person decides, and that its score goes with the listing', async () => {
+    const root = await render(PrivacyPage);
+    const checks = Array.from(root.querySelectorAll('[data-detection] li strong')).map((item) => item.textContent?.trim());
+    const human = root.querySelector('[data-detection-human]')?.textContent?.replace(/\s+/g, ' ');
+    const row = root.querySelector('[data-retention="detection"]')?.textContent?.replace(/\s+/g, ' ');
+
+    // The six signals of ListingRiskScorer: S1, S3, S4, S5, S7, S8.
+    expect(checks).toEqual([
+      'Le prix',
+      'Le texte',
+      'Des coordonnées écrites dans l’annonce',
+      'Le rythme de publication',
+      'Des valeurs impossibles',
+      'L’historique du vendeur sur AutoX',
+    ]);
+    // Flag only (M3): nothing is held, nothing is decided by the score.
+    expect(human).toContain('Une personne décide toujours.');
+    expect(human).toContain('ne retire, ne bloque ni ne retarde aucune annonce');
+    expect(human).toContain('intérêt légitime');
+    // listing_risk: replaced at each scoring, deleted with the listing (ON DELETE CASCADE).
+    expect(row).toContain('effacé avec elle');
+    expect(root.querySelector('#detection')).not.toBeNull();
+  });
+
   it('points to the CNIL', async () => {
     const root = await render(PrivacyPage);
 

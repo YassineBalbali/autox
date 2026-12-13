@@ -89,6 +89,16 @@
       </select>
     </label>
 
+    <label class="filters__field">
+      <span class="field__label">Détection</span>
+      <select class="input" data-filter="flagged" (change)="choose('flagged', detections, $any($event.target).value)">
+        <option value="" [selected]="query().flagged === null">Toutes</option>
+        @for (choice of detections; track choice.slug) {
+          <option [value]="choice.slug" [selected]="choice.value === query().flagged">{{ choice.label }}</option>
+        }
+      </select>
+    </label>
+
     <fieldset class="filters__field filters__price">
       <legend class="field__label">Prix (€)</legend>
       <input

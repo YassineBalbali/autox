@@ -7,6 +7,7 @@ import { ModerationLayout } from './moderation-layout';
 import {
   Choice,
   DAMAGE_CHOICES,
+  FLAGGED_CHOICES,
   EMPTY_QUERY,
   ModerationQuery,
   OFFER_CHOICES,
@@ -53,6 +54,7 @@ export class ModerationFilters {
   protected readonly damages = DAMAGE_CHOICES;
   protected readonly offers = OFFER_CHOICES;
   protected readonly origins = ORIGIN_CHOICES;
+  protected readonly detections = FLAGGED_CHOICES;
   protected readonly sorts = SORT_CHOICES;
 
   /** What is in the search box, which runs ahead of the URL while typing. */

@@ -14,9 +14,10 @@ import { ModerationListRequestParams, ModerationSort, ModerationView, OfferType,
  * | `etat`       | `endommage`, `sain`                                       |
  * | `offre`      | `vente`, `leasing`                                        |
  * | `origine`    | `reelle`, `demo`                                          |
+ * | `detection`  | `suspectes`, `autres`                                     |
  * | `prix-min`   | whole euros                                               |
  * | `prix-max`   | whole euros                                               |
- * | `tri`        | `anciens`, `recents`, `prix-croissant`, `prix-decroissant` |
+ * | `tri`        | `suspectes`, `anciens`, `recents`, `prix-croissant`, `prix-decroissant` |
  *
  * Anything else, or a value this page does not know, reads as not set: an old or mistyped link
  * opens the list, not an error.
@@ -28,6 +29,8 @@ export interface ModerationQuery {
   readonly damaged: boolean | null;
   readonly offer: OfferType | null;
   readonly demo: boolean | null;
+  /** Flagged by detection (a score of 30 or more), or not. */
+  readonly flagged: boolean | null;
   /** Whole euros. */
   readonly priceMin: number | null;
   readonly priceMax: number | null;
@@ -42,6 +45,7 @@ export const EMPTY_QUERY: ModerationQuery = {
   damaged: null,
   offer: null,
   demo: null,
+  flagged: null,
   priceMin: null,
   priceMax: null,
   sort: null,
@@ -74,16 +78,25 @@ export const ORIGIN_CHOICES: readonly Choice<boolean>[] = [
   { slug: 'demo', value: true, label: 'Démo' },
 ];
 
+export const FLAGGED_CHOICES: readonly Choice<boolean>[] = [
+  { slug: 'suspectes', value: true, label: 'Suspectes' },
+  { slug: 'autres', value: false, label: 'Non suspectes' },
+];
+
 export const SORT_CHOICES: readonly Choice<ModerationSort>[] = [
+  { slug: 'suspectes', value: ModerationSort.RISK, label: 'Suspectes d’abord' },
   { slug: 'anciens', value: ModerationSort.OLDEST, label: 'Plus anciennes d’abord' },
   { slug: 'recents', value: ModerationSort.NEWEST, label: 'Plus récentes d’abord' },
   { slug: 'prix-croissant', value: ModerationSort.PRICE_ASC, label: 'Prix croissant' },
   { slug: 'prix-decroissant', value: ModerationSort.PRICE_DESC, label: 'Prix décroissant' },
 ];
 
-/** The queue is worked from the front; the two other lists show what changed last. */
+/**
+ * The queue is worked from the front: what detection flagged first, then the oldest. The two other
+ * lists show what changed last.
+ */
 export function defaultSort(view: ModerationView): ModerationSort {
-  return view === ModerationView.PENDING ? ModerationSort.OLDEST : ModerationSort.NEWEST;
+  return view === ModerationView.PENDING ? ModerationSort.RISK : ModerationSort.NEWEST;
 }
 
 /** The query a URL describes. */
@@ -95,6 +108,7 @@ export function queryFromParams(params: Params): ModerationQuery {
     damaged: valueOf(DAMAGE_CHOICES, params['etat']),
     offer: valueOf(OFFER_CHOICES, params['offre']),
     demo: valueOf(ORIGIN_CHOICES, params['origine']),
+    flagged: valueOf(FLAGGED_CHOICES, params['detection']),
     priceMin: euros(params['prix-min']),
     priceMax: euros(params['prix-max']),
     sort: valueOf(SORT_CHOICES, params['tri']),
@@ -113,6 +127,7 @@ export function paramsFromQuery(query: ModerationQuery, view: ModerationView): P
     etat: slugOf(DAMAGE_CHOICES, query.damaged),
     offre: slugOf(OFFER_CHOICES, query.offer),
     origine: slugOf(ORIGIN_CHOICES, query.demo),
+    detection: slugOf(FLAGGED_CHOICES, query.flagged),
     'prix-min': query.priceMin,
     'prix-max': query.priceMax,
     tri: query.sort === null || query.sort === defaultSort(view) ? null : slugOf(SORT_CHOICES, query.sort),
@@ -138,6 +153,7 @@ export function requestFromQuery(
     damaged: query.damaged ?? undefined,
     offer: query.offer ?? undefined,
     demo: query.demo ?? undefined,
+    flagged: query.flagged ?? undefined,
     priceMin: low === null ? undefined : low * scale,
     priceMax: high === null ? undefined : high * scale,
     sort: query.sort ?? defaultSort(view),
@@ -152,6 +168,7 @@ export function activeFilters(query: ModerationQuery): number {
     query.damaged,
     query.offer,
     query.demo,
+    query.flagged,
     query.priceMin,
     query.priceMax,
   ].filter((value) => value !== null && value !== '').length;

@@ -51,8 +51,12 @@ const DATE_OF: Readonly<Record<ModerationView, { label: string; field: 'createdA
           }
           <span class="meta mrow__email">{{ seller().email }}</span>
         </p>
-        @if (item().editedSinceReview || listing().damage || leasing() || item().demo) {
+        @if (flagged() || item().editedSinceReview || listing().damage || leasing() || item().demo) {
           <p class="mrow__badges">
+            @if (flagged()) {
+              <!-- The reasons are on the card; here, why it is at the top. -->
+              <span class="tag tag--warn" data-badge="flagged" [attr.title]="riskSummary()">Suspecte · {{ item().risk!.score }}</span>
+            }
             @if (item().editedSinceReview) {
               <span class="tag" data-badge="edited">Modifiée</span>
             }
@@ -118,6 +122,10 @@ export class ModerationRow {
   protected readonly seller = computed(() => this.item().seller ?? {});
   protected readonly online = computed(() => this.listing().status === ListingStatus.ACTIVE);
   protected readonly leasing = computed(() => !!this.listing().leasing);
+  protected readonly flagged = computed(() => this.item().risk?.flagged === true);
+  protected readonly riskSummary = computed(() =>
+    (this.item().risk?.reasons ?? []).map((reason) => `${reason.code} : ${reason.text}`).join('\n'),
+  );
   protected readonly monthly = computed(() => {
     const payment = this.listing().leasing?.monthlyPayment;
     return payment === undefined ? null : formatPrice(payment, this.listing().currencyCode ?? 'EUR', this.minorUnit());

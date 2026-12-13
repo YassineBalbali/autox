@@ -14,6 +14,7 @@ import { Alert } from '../../shared/ui/alert';
 import { galleryImages, specificationRows } from '../listing/listing-view';
 import { STATUS_LABELS } from '../seller/listing-status';
 import { ModerationDecision, ModerationDecisionControls } from './moderation-decision';
+import { RiskReasons } from './risk-reasons';
 
 /** One line of the trail, ready to print. */
 interface TrailLine {
@@ -37,7 +38,7 @@ interface TrailLine {
  */
 @Component({
   selector: 'app-moderation-card',
-  imports: [RouterLink, DamageNotice, LeasingOffer, PhotoGallery, Price, SpecLine, Alert, ModerationDecisionControls],
+  imports: [RouterLink, DamageNotice, LeasingOffer, PhotoGallery, Price, SpecLine, Alert, ModerationDecisionControls, RiskReasons],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './moderation-card.html',
   styleUrl: './moderation-card.scss',

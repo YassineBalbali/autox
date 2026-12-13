@@ -195,8 +195,8 @@ describe('ModerationPage, finding a listing', () => {
 
     it('opens each list in its own order, and says so in the order chosen', async () => {
       await visit('/admin/moderation');
-      expect(last().request.params.get('sort')).toBe('OLDEST');
-      expect((root.querySelector('[data-filter=sort]') as HTMLSelectElement).value).toBe('anciens');
+      expect(last().request.params.get('sort')).toBe('RISK');
+      expect((root.querySelector('[data-filter=sort]') as HTMLSelectElement).value).toBe('suspectes');
 
       await visit('/admin/moderation?vue=retirees');
       expect(last().request.params.get('sort')).toBe('NEWEST');
@@ -280,6 +280,8 @@ describe('ModerationPage, finding a listing', () => {
       ['offer', 'leasing', { offre: 'leasing' }, { offer: 'LEASING' }],
       ['origin', 'demo', { origine: 'demo' }, { demo: 'true' }],
       ['origin', 'reelle', { origine: 'reelle' }, { demo: 'false' }],
+      ['flagged', 'suspectes', { detection: 'suspectes' }, { flagged: 'true' }],
+      ['flagged', 'autres', { detection: 'autres' }, { flagged: 'false' }],
       ['price-min', '8000', { 'prix-min': '8000' }, { priceMin: '800000' }],
       ['price-max', ' 15000 ', { 'prix-max': '15000' }, { priceMax: '1500000' }],
       ['sort', 'prix-decroissant', { tri: 'prix-decroissant' }, { sort: 'PRICE_DESC' }],
@@ -380,7 +382,15 @@ describe('ModerationPage, finding a listing', () => {
     it('shows a listing on one line: photo, title, vehicle, price, seller and type, badges, status and date', async () => {
       localStorage.setItem(LAYOUT_KEY, 'liste');
       await show([
-        item('a', { demo: true, editedSinceReview: true }, { damage: { types: ['BODYWORK'], description: 'Choc' } }),
+        item(
+          'a',
+          {
+            demo: true,
+            editedSinceReview: true,
+            risk: { score: 45, flagged: true, reasons: [{ code: 'S1', weight: 25, text: 'Prix à 50 % de la médiane' }] },
+          },
+          { damage: { types: ['BODYWORK'], description: 'Choc' } },
+        ),
         item('b', {}, { leasing: { type: 'LLD', monthlyPayment: 16900 } }),
       ]);
       const a = row('a');
@@ -396,11 +406,14 @@ describe('ModerationPage, finding a listing', () => {
       expect(seller).toContain('Professionnel');
       expect(seller).toContain('contact@bellevue.test');
       expect(Array.from(a.querySelectorAll('[data-badge]')).map((badge) => badge.getAttribute('data-badge'))).toEqual([
+        'flagged',
         'edited',
         'damaged',
         'demo',
       ]);
       expect(Array.from(b.querySelectorAll('[data-badge]')).map((badge) => badge.getAttribute('data-badge'))).toEqual(['leasing']);
+      expect(a.querySelector('[data-badge=flagged]')?.textContent?.trim()).toBe('Suspecte · 45');
+      expect(a.querySelector('[data-badge=flagged]')?.getAttribute('title')).toBe('S1 : Prix à 50 % de la médiane');
       expect(a.querySelector('[data-tag=status]')?.textContent?.trim()).toBe('En ligne');
       expect(a.querySelector('.mrow__date')?.textContent?.trim()).toMatch(/^Déposée le 20 oct/);
     });

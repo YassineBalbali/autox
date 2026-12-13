@@ -18,6 +18,7 @@ const FULL = {
   etat: 'endommage',
   offre: 'leasing',
   origine: 'demo',
+  detection: 'suspectes',
   'prix-min': '5000',
   'prix-max': '20000',
   tri: 'prix-decroissant',
@@ -33,22 +34,26 @@ describe('moderation query', () => {
       damaged: true,
       offer: OfferType.LEASING,
       demo: true,
+      flagged: true,
       priceMin: 5000,
       priceMax: 20000,
       sort: ModerationSort.PRICE_DESC,
     });
-    expect(queryFromParams({ vendeur: 'particulier', etat: 'sain', offre: 'vente', origine: 'reelle', tri: 'anciens' })).toMatchObject({
+    expect(
+      queryFromParams({ vendeur: 'particulier', etat: 'sain', offre: 'vente', origine: 'reelle', detection: 'autres', tri: 'anciens' }),
+    ).toMatchObject({
       sellerRole: UserRole.PARTICULIER,
       damaged: false,
       offer: OfferType.SALE,
       demo: false,
+      flagged: false,
       sort: ModerationSort.OLDEST,
     });
   });
 
   it('reads a value it does not know as not set, rather than failing', () => {
     expect(
-      queryFromParams({ vendeur: 'ADMIN', etat: 'oui', offre: 'location', origine: '1', tri: 'cheapest', 'prix-min': '-5', 'prix-max': '12,5' }),
+      queryFromParams({ vendeur: 'ADMIN', etat: 'oui', offre: 'location', origine: '1', detection: 'oui', tri: 'cheapest', 'prix-min': '-5', 'prix-max': '12,5' }),
     ).toEqual(EMPTY_QUERY);
     expect(queryFromParams({ q: ['a', 'b'] })).toEqual(EMPTY_QUERY);
     expect(queryFromParams({ q: 'x'.repeat(150) }).q).toHaveLength(100);
@@ -60,13 +65,15 @@ describe('moderation query', () => {
   });
 
   it('leaves a list’s own order out of the address', () => {
-    expect(defaultSort(ModerationView.PENDING)).toBe(ModerationSort.OLDEST);
+    // The queue: what detection flagged first, then the oldest.
+    expect(defaultSort(ModerationView.PENDING)).toBe(ModerationSort.RISK);
     expect(defaultSort(ModerationView.LIVE)).toBe(ModerationSort.NEWEST);
     expect(defaultSort(ModerationView.REMOVED)).toBe(ModerationSort.NEWEST);
 
-    const oldest = { ...EMPTY_QUERY, sort: ModerationSort.OLDEST };
-    expect(paramsFromQuery(oldest, ModerationView.PENDING)['tri']).toBeNull();
-    expect(paramsFromQuery(oldest, ModerationView.LIVE)['tri']).toBe('anciens');
+    const risk = { ...EMPTY_QUERY, sort: ModerationSort.RISK };
+    expect(paramsFromQuery(risk, ModerationView.PENDING)['tri']).toBeNull();
+    expect(paramsFromQuery(risk, ModerationView.LIVE)['tri']).toBe('suspectes');
+    expect(paramsFromQuery({ ...EMPTY_QUERY, sort: ModerationSort.OLDEST }, ModerationView.PENDING)['tri']).toBe('anciens');
   });
 
   it('asks the API in its own terms: enums, minor units, and the list’s order when none is chosen', () => {
@@ -78,6 +85,7 @@ describe('moderation query', () => {
       damaged: true,
       offer: OfferType.LEASING,
       demo: true,
+      flagged: true,
       priceMin: 500_000,
       priceMax: 2_000_000,
       sort: ModerationSort.PRICE_DESC,
@@ -90,9 +98,10 @@ describe('moderation query', () => {
       damaged: undefined,
       offer: undefined,
       demo: undefined,
+      flagged: undefined,
       priceMin: undefined,
       priceMax: undefined,
-      sort: ModerationSort.OLDEST,
+      sort: ModerationSort.RISK,
     });
     // A currency without decimals.
     expect(requestFromQuery({ ...EMPTY_QUERY, priceMin: 5000 }, ModerationView.LIVE, 0).priceMin).toBe(5000);
@@ -111,7 +120,7 @@ describe('moderation query', () => {
 
   it('counts the filters, the search and the order apart', () => {
     expect(activeFilters(EMPTY_QUERY)).toBe(0);
-    expect(activeFilters(queryFromParams(FULL))).toBe(7);
+    expect(activeFilters(queryFromParams(FULL))).toBe(8);
     expect(activeFilters({ ...EMPTY_QUERY, q: 'golf', sort: ModerationSort.PRICE_ASC })).toBe(0);
     expect(activeFilters({ ...EMPTY_QUERY, damaged: false, demo: false })).toBe(2);
     expect(isNarrowed({ ...EMPTY_QUERY, q: 'golf' })).toBe(true);

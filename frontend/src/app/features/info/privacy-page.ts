@@ -194,6 +194,14 @@ import { ContactAddress, InfoPage } from './info-page';
               </td>
               <td>Un an après la décision, puis effacées ; avec votre compte s’il est supprimé avant.</td>
             </tr>
+            <tr data-retention="detection">
+              <td>
+                <strong>La détection des annonces suspectes</strong> : pour chaque annonce publiée, un score et ce
+                qui l’a fait monter (<a routerLink="/confidentialite" fragment="detection">ci-dessous</a>).
+              </td>
+              <td>Montrer en premier aux modérateurs les annonces qui ressemblent à une arnaque.</td>
+              <td>Remplacé à chaque modification de l’annonce ; effacé avec elle.</td>
+            </tr>
             <tr>
               <td>
                 <strong>Les décisions de modération</strong> sur les annonces : la décision, son motif, la date.
@@ -253,6 +261,28 @@ import { ContactAddress, InfoPage } from './info-page';
           répondu.
         </li>
       </ul>
+
+      <h2 id="detection">Détection des annonces suspectes</h2>
+      <p>
+        Quand une annonce est publiée, renouvelée ou modifiée, AutoX la compare à des signes connus d’arnaque et
+        calcule un score. Une annonce dont le score est élevé est montrée en premier aux modérateurs, avec ce qui a
+        été relevé. Ce qui est regardé :
+      </p>
+      <ul data-detection>
+        <li><strong>Le prix</strong>, comparé à celui des annonces semblables (même modèle, années et kilométrage proches) ;</li>
+        <li><strong>Le texte</strong> : des formules typiques des arnaques (paiement par mandat ou coupon, véhicule à l’étranger livré par transporteur, départ précipité) ;</li>
+        <li><strong>Des coordonnées écrites dans l’annonce</strong> : numéro de téléphone, adresse e-mail, lien, WhatsApp ;</li>
+        <li><strong>Le rythme de publication</strong> : un compte tout récent qui publie plusieurs annonces en une journée ;</li>
+        <li><strong>Des valeurs impossibles</strong> : kilométrage, année, état ou puissance qui ne peuvent pas être vrais ensemble ;</li>
+        <li><strong>L’historique du vendeur sur AutoX</strong> : une annonce déjà retirée pour fraude, ou des signalements confirmés.</li>
+      </ul>
+      <p data-detection-human>
+        <strong>Une personne décide toujours.</strong> Le score ne retire, ne bloque ni ne retarde aucune annonce, et
+        rien n’est décidé automatiquement à votre sujet : il change seulement l’ordre dans lequel les modérateurs
+        examinent les annonces. Si une annonce est ensuite refusée ou retirée, vous en recevez les motifs et pouvez
+        contester la décision. Aucune donnée ne quitte AutoX pour ce calcul. Base : l’intérêt légitime de protéger
+        les acheteurs et les vendeurs contre la fraude.
+      </p>
 
       <h2>Ce qui est public</h2>
       <p>
