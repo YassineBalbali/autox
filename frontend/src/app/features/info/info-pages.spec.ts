@@ -191,6 +191,19 @@ describe('Politique de confidentialité', () => {
     expect(row).toContain('article 17');
   });
 
+  it('keeps notices without an account and appeals a year after the decision, as the daily sweep does', async () => {
+    const root = await render(PrivacyPage);
+    const notices = root.querySelector('[data-retention="notices"]')?.textContent?.replace(/\s+/g, ' ');
+    const appeals = root.querySelector('[data-retention="appeals"]')?.textContent?.replace(/\s+/g, ' ');
+
+    // DataRetentionSweeper.NOTICES, .APPEALS, and the unconfirmed notices past their 24 hours.
+    expect(notices).toContain('24 heures, puis effacé');
+    expect(notices).toContain('un an après la décision');
+    expect(notices).toContain('déclaration de bonne foi');
+    expect(appeals).toContain('Un an après la réponse, puis effacées');
+    expect(appeals).toContain('article 20');
+  });
+
   it('points to the CNIL', async () => {
     const root = await render(PrivacyPage);
 
@@ -233,6 +246,24 @@ describe('Conditions d’utilisation', () => {
     expect(text).toContain('comment la contester');
     expect(text).toContain('Une personne de l’équipe de modération prend chaque décision');
     expect(text).toContain('nous vous confirmons la réception');
+  });
+
+  it('says how to contest a decision, once, within 6 months, before someone else, and what undoing it does', async () => {
+    const root = await render(TermsPage);
+    const text = root.querySelector('[data-terms="appeals"]')?.textContent?.replace(/\s+/g, ' ');
+
+    expect(text).toContain('pendant 6 mois, une fois');
+    expect(text).toContain('Un autre membre de l’équipe que celui qui a décidé');
+    expect(text).toContain('l’annonce revient en ligne');
+    expect(text).toContain('article 21');
+  });
+
+  it('says a listing can be reported without an account, confirmed by e-mail, in good faith', async () => {
+    const root = await render(TermsPage);
+    const text = root.querySelector('#moderation')?.nextElementSibling?.nextElementSibling?.textContent?.replace(/\s+/g, ' ');
+
+    expect(text).toContain('même sans compte');
+    expect(text).toContain('déclaration de bonne foi');
   });
 
   it('has the anchors the e-mails and decision pages link to', async () => {

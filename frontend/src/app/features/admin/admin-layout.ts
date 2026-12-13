@@ -18,7 +18,7 @@ const THIS_PAGE: IsActiveMatchOptions = {
 const THIS_SECTION: IsActiveMatchOptions = { ...THIS_PAGE, paths: 'subset' };
 
 /** What a tab's badge counts. */
-type Waiting = 'listings' | 'reports' | 'pros';
+type Waiting = 'listings' | 'reports' | 'appeals' | 'pros';
 
 export interface AdminNavItem {
   readonly label: string;
@@ -40,6 +40,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { label: 'Tableau de bord', short: 'Tableau', icon: 'gauge', path: '' },
   { label: 'Modération', hint: 'Annonces', icon: 'shield-check', path: 'moderation', waiting: 'listings' },
   { label: 'Signalements', hint: 'Annonces et messages', icon: 'flag', path: 'moderation/messages', waiting: 'reports' },
+  { label: 'Contestations', short: 'Recours', hint: 'Décisions contestées', icon: 'history', path: 'contestations', waiting: 'appeals' },
   { label: 'Professionnels', short: 'Pros', hint: 'Pro vérifié', icon: 'badge-check', path: 'professionnels', waiting: 'pros' },
   { label: 'Utilisateurs', icon: 'users', path: 'utilisateurs', section: true },
 ];
@@ -53,7 +54,7 @@ const BADGE_MAX = 99;
  * The back office's frame: a sidebar down the left edge of the window from 1024px, a tab bar
  * fixed to the foot of the screen below that, and the page.
  *
- * <p>The tab bar's badges are the queue and the open reports, counted by the two lists' own
+ * <p>The tab bar's badges are the queue, the open reports, the appeals and the pros, counted by the lists' own
  * endpoints. They are fetched again on moving to another admin page, not on every change of
  * filter or page within one.
  */
@@ -138,11 +139,13 @@ export class AdminLayout {
           reports: this.api.openReports({ page: 0, size: 1 }),
           listingReports: this.api.openListingReports({ page: 0, size: 1 }),
           pros: this.api.proList({ status: ProVerificationStatus.PENDING, page: 0, size: 1 }),
+          appeals: this.api.openAppeals({ page: 0, size: 1 }),
         }).pipe(
           map((answer): Counts => ({
             listings: answer.listings.totalElements ?? 0,
             // One page, one badge: reported listings and reported messages wait in the same place.
             reports: (answer.reports.totalElements ?? 0) + (answer.listingReports.totalElements ?? 0),
+            appeals: answer.appeals.totalElements ?? 0,
             pros: answer.pros.totalElements ?? 0,
           })),
           catchError(() => of(null)),
@@ -177,6 +180,8 @@ export class AdminLayout {
         return countFr(count, 'annonce à vérifier', 'annonces à vérifier');
       case 'pros':
         return countFr(count, 'professionnel à vérifier', 'professionnels à vérifier');
+      case 'appeals':
+        return countFr(count, 'contestation en attente', 'contestations en attente');
       default:
         return countFr(count, 'signalement ouvert', 'signalements ouverts');
     }

@@ -96,6 +96,24 @@
       "note": "Le kilométrage est faux",
       "canReport": true,
       "placeholder": "Expliquez ce qui ne va pas (obligatoire)"
+    },
+    {
+      "reason": "ILLEGAL_CONTENT",
+      "note": "",
+      "canReport": false,
+      "placeholder": "Expliquez pourquoi ce contenu est illicite (obligatoire)"
+    },
+    {
+      "reason": "ILLEGAL_CONTENT",
+      "note": "Plaques d’un autre véhicule",
+      "canReport": true,
+      "placeholder": "Expliquez pourquoi ce contenu est illicite (obligatoire)"
+    },
+    {
+      "reason": "COUNTERFEIT",
+      "note": "",
+      "canReport": true,
+      "placeholder": "Précisions (facultatif)"
     }
   ],
   "messageReportReasons": [
@@ -117,6 +135,18 @@
     }
   ],
   "listingReportReasons": [
+    {
+      "reason": "ILLEGAL_CONTENT",
+      "label": "Contenu illicite"
+    },
+    {
+      "reason": "COUNTERFEIT",
+      "label": "Contrefaçon"
+    },
+    {
+      "reason": "STOLEN_VEHICLE",
+      "label": "Véhicule volé"
+    },
     {
       "reason": "SCAM",
       "label": "Arnaque"

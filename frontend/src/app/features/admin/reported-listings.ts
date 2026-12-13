@@ -59,7 +59,12 @@ const PAGE_SIZE = 10;
                 <header class="report-card__head">
                   <h3 class="report-card__reason" [id]="'signalement-annonce-' + item.reportId">{{ reasonLabel(item) }}</h3>
                   <p class="meta">
-                    Signalée par <strong>{{ item.reporter.displayName }}</strong> le
+                    @if (item.reporter; as reporter) {
+                      Signalée par <strong>{{ reporter.displayName }}</strong> le
+                    } @else {
+                      Signalée sans compte par <strong data-notifier>{{ item.notifierName }}</strong>
+                      ({{ item.notifierEmail }}, adresse confirmée) le
+                    }
                     <time [attr.datetime]="item.reportedAt">{{ sentAtFull(item.reportedAt) }}</time>
                     @if (item.openOnListing > 1) {
                       · <strong data-others>{{ item.openOnListing }} signalements</strong> sur cette annonce
@@ -75,6 +80,10 @@ const PAGE_SIZE = 10;
                     <app-seller-badge [role]="item.seller.role" />
                   </p>
                 </header>
+
+                @if (item.goodFaith) {
+                  <p class="meta" data-good-faith>Déclaration de bonne foi : oui</p>
+                }
 
                 @if (item.note) {
                   <blockquote class="report-card__note">

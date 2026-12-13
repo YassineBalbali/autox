@@ -53,3 +53,19 @@
 .decision__back {
   font-size: var(--t-sm);
 }
+
+// Contesting: the form, then the answer's status in its place.
+.decision__contest-intro,
+.decision__contest-other {
+  margin: 0 0 var(--s-2);
+}
+
+.decision__contest {
+  margin-bottom: var(--s-3);
+}
+
+.decision__contest-other {
+  margin: var(--s-3) 0 0;
+  color: var(--c-ink-soft);
+  font-size: var(--t-sm);
+}

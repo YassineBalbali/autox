@@ -159,6 +159,28 @@ import { ContactAddress, InfoPage } from './info-page';
                 adresse, ni le motif écrit à son sujet.
               </td>
             </tr>
+            <tr data-retention="notices">
+              <td>
+                <strong>Un signalement fait sans compte</strong> : votre nom, votre adresse e-mail, l’annonce, le motif,
+                la précision éventuelle et votre déclaration de bonne foi.
+              </td>
+              <td>
+                Traiter le signalement et vous dire ce qui a été décidé (règlement sur les services numériques,
+                article 16).
+              </td>
+              <td>
+                Tant que l’adresse n’est pas confirmée : 24 heures, puis effacé. Confirmé : un an après la décision,
+                puis effacé.
+              </td>
+            </tr>
+            <tr data-retention="appeals">
+              <td>
+                <strong>Vos contestations</strong> : votre texte, la décision contestée, la réponse et ses motifs, qui
+                a décidé.
+              </td>
+              <td>Réexaminer la décision (règlement sur les services numériques, article 20).</td>
+              <td>Un an après la réponse, puis effacées ; avec votre compte s’il est supprimé avant.</td>
+            </tr>
             <tr data-retention="statements">
               <td>
                 <strong>Les décisions de modération qui vous concernent</strong> (annonce refusée ou retirée, message

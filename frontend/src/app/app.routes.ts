@@ -147,6 +147,23 @@ export const routes: Routes = [
       import('./features/saved-searches/unsubscribe-page').then((m) => m.UnsubscribePage),
   },
 
+  {
+    // The link in a notice's confirmation e-mail (someone not signed in reported a listing).
+    // No sign-in: the token is the authority. Has to match ListingReportService on the backend.
+    path: 'signalement/confirmer',
+    title: 'Signalement · AutoX',
+    loadComponent: () =>
+      import('./features/moderation/notice-confirm-page').then((m) => m.NoticeConfirmPage),
+  },
+  {
+    // « Contester cette décision » in a report's outcome e-mail: the reporter contests a
+    // dismissal. No sign-in. Has to match ReportNotices on the backend.
+    path: 'signalement/contester',
+    title: 'Contester une décision · AutoX',
+    loadComponent: () =>
+      import('./features/moderation/report-appeal-page').then((m) => m.ReportAppealPage),
+  },
+
   // ---- the account section -----------------------------------------------
   //
   // A routed layout with the screens as children. The sidebar is rendered once and stays
@@ -300,6 +317,12 @@ export const routes: Routes = [
         title: 'Messages signalés · AutoX',
         loadComponent: () =>
           import('./features/admin/reported-messages-page').then((m) => m.ReportedMessagesPage),
+      },
+      {
+        // Appeals against moderation decisions (DSA Art. 20), oldest first.
+        path: 'contestations',
+        title: 'Contestations · AutoX',
+        loadComponent: () => import('./features/admin/admin-appeals-page').then((m) => m.AdminAppealsPage),
       },
       {
         // « Pro vérifié par AutoX »: the queue, and the decided. `?statut=` and `?page=`.

@@ -63,9 +63,9 @@
             </section>
           }
 
-          <!-- Under the description, where a reader who doubts it is. Signed in, and not the seller. -->
+          <!-- Under the description, where a reader who doubts it is. Anyone but the seller (DSA Art. 16). -->
           @if (canReport() && item.id) {
-            <app-report-listing class="listing__report" [listingId]="item.id" />
+            <app-report-listing class="listing__report" [listingId]="item.id" [signedIn]="signedIn()" />
           }
 
           @if (specification().length) {

@@ -45,17 +45,44 @@
           <dt i18n="@@decisionRule">La règle appliquée</dt>
           <dd>
             {{ decision.rule }}
-            <a routerLink="/conditions" fragment="interdits" i18n="@@decisionTerms">Lire les conditions d’utilisation</a>
+            <a routerLink="/conditions-generales" fragment="interdits" i18n="@@decisionTerms">Lire les conditions d’utilisation</a>
           </dd>
         </div>
         <div class="decision__part" data-part="contest">
           <dt i18n="@@decisionContest">Contester la décision</dt>
           <dd>
-            @if (contestable()) {
-              <ng-container i18n="@@decisionContestHow">
-                Vous pouvez contester cette décision jusqu’au {{ contestUntil() }} en écrivant à
-              </ng-container>
-              <app-contact-address />.
+            @if (appeal(); as sent) {
+              <app-appeal-status [appeal]="sent" />
+            } @else if (contestable()) {
+              <p class="decision__contest-intro" i18n="@@decisionContestHowForm">
+                Vous pouvez contester cette décision jusqu’au {{ contestUntil() }}, une fois. Un autre modérateur que
+                celui qui l’a prise la réexamine, et vous recevez sa réponse par e-mail.
+              </p>
+              <form class="stack decision__contest" (ngSubmit)="contest()">
+                <div class="field">
+                  <label class="field__label" for="appeal-text" i18n="@@decisionContestLabel">
+                    Pourquoi cette décision devrait-elle être revue ?
+                  </label>
+                  <textarea
+                    id="appeal-text"
+                    name="text"
+                    class="input"
+                    rows="6"
+                    [maxlength]="appealMax"
+                    [(ngModel)]="appealText"
+                    [disabled]="sending()"
+                  ></textarea>
+                  <p class="meta">{{ appealText().length }} / {{ appealMax }}</p>
+                </div>
+                @if (sendFailure()) {
+                  <app-alert kind="error">{{ sendFailure() }}</app-alert>
+                }
+                <div class="form-actions">
+                  <button class="btn btn--primary" type="submit" data-action="contest" [disabled]="!canSend()" i18n="@@decisionContestSend">
+                    Contester
+                  </button>
+                </div>
+              </form>
             } @else if (decision.reversedAt) {
               <ng-container i18n="@@decisionContestReversed">Cette décision a été annulée : il n’y a rien à contester.</ng-container>
             } @else {
@@ -63,10 +90,10 @@
                 Le délai de 6 mois pour contester cette décision est passé.
               </ng-container>
             }
-            <ng-container i18n="@@decisionContestOther">
+            <p class="decision__contest-other" i18n="@@decisionContestOther">
               Vous pouvez aussi vous adresser à un organisme de règlement extrajudiciaire des litiges certifié (article 21
               du règlement sur les services numériques), ou saisir le juge.
-            </ng-container>
+            </p>
           </dd>
         </div>
       </dl>

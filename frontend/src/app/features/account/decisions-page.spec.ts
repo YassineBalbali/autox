@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 
-import { BASE_PATH, DecisionGround, DecisionSource, Restriction, StatementOfReasons } from '../../core/api';
+import { AppealStatus, BASE_PATH, DecisionGround, DecisionSource, Restriction, StatementOfReasons } from '../../core/api';
 import { TOKEN_STORE } from '../../core/auth/token-store';
 import { DecisionPage } from './decision-page';
 import { DecisionsPage, RESTRICTION_LABELS } from './decisions-page';
@@ -107,10 +107,11 @@ describe('DecisionsPage', () => {
 
 describe('DecisionPage', () => {
   let backend: HttpTestingController;
+  let fixture: ComponentFixture<DecisionPage>;
 
   async function render(statement: StatementOfReasons): Promise<HTMLElement> {
     backend = configure();
-    const fixture = TestBed.createComponent(DecisionPage);
+    fixture = TestBed.createComponent(DecisionPage);
     fixture.componentRef.setInput('id', statement.id);
     await fixture.whenStable();
     backend.expectOne(`${DECISIONS}/${statement.id}`).flush(statement);
@@ -151,5 +152,69 @@ describe('DecisionPage', () => {
 
     expect(part(root, 'why')).toBe('Motif : Suspicion de fraude.');
     expect(root.querySelector('.decision__facts')).toBeNull();
+  });
+
+  /** Types into the appeal's text box as a person would. */
+  async function type(root: HTMLElement, value: string): Promise<void> {
+    const box = root.querySelector('#appeal-text') as HTMLTextAreaElement;
+    box.value = value;
+    box.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  }
+
+  const sendButton = (root: HTMLElement) => root.querySelector('[data-action="contest"]') as HTMLButtonElement;
+
+  it('contests through the form, then shows the appeal as under review', async () => {
+    const root = await render(STATEMENT);
+
+    expect(sendButton(root).disabled).toBe(true);
+    await type(root, 'Le prix est bas car la voiture a de la grêle, c’est écrit dans l’annonce.');
+    expect(sendButton(root).disabled).toBe(false);
+    sendButton(root).click();
+    await fixture.whenStable();
+
+    const call = backend.expectOne(`${DECISIONS}/s1/appeal`);
+    expect(call.request.method).toBe('POST');
+    expect(call.request.body).toEqual({ text: 'Le prix est bas car la voiture a de la grêle, c’est écrit dans l’annonce.' });
+    call.flush({ status: AppealStatus.PENDING, submittedAt: '2026-12-04T08:00:00Z' });
+    await fixture.whenStable();
+
+    expect(root.querySelector('#appeal-text')).toBeNull();
+    expect(root.querySelector('[data-appeal="PENDING"]')).not.toBeNull();
+    expect(part(root, 'contest')).toContain('En cours d’examen');
+    expect(part(root, 'contest')).toContain('contestation envoyée le 4 décembre 2026');
+  });
+
+  it('keeps the text and says why when the appeal is refused', async () => {
+    const root = await render(STATEMENT);
+    await type(root, 'Je conteste cette décision.');
+    sendButton(root).click();
+    await fixture.whenStable();
+
+    backend
+      .expectOne(`${DECISIONS}/s1/appeal`)
+      .flush({ status: 409, title: 'Conflict', detail: 'Cette décision a déjà été contestée.' }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+
+    expect((root.querySelector('#appeal-text') as HTMLTextAreaElement).value).toBe('Je conteste cette décision.');
+    expect(root.querySelector('[data-part="contest"] app-alert')).not.toBeNull();
+  });
+
+  it('shows the answer and the reasons once the appeal is decided, with no form', async () => {
+    const root = await render({
+      ...STATEMENT,
+      reversedAt: '2026-12-06T09:00:00Z',
+      appeal: {
+        status: AppealStatus.REVERSED,
+        submittedAt: '2026-12-04T08:00:00Z',
+        decidedAt: '2026-12-06T09:00:00Z',
+        reasons: 'Les photos montrent bien les impacts de grêle.',
+      },
+    });
+
+    expect(root.querySelector('#appeal-text')).toBeNull();
+    expect(part(root, 'contest')).toContain('Décision annulée');
+    expect(part(root, 'contest')).toContain('Décidé le 6 décembre 2026.');
+    expect(part(root, 'contest')).toContain('Les photos montrent bien les impacts de grêle.');
   });
 });

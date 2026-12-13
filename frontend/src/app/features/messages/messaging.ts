@@ -25,14 +25,24 @@ export function canSendMessage(body: string): boolean {
   return body.trim().length > 0 && body.length <= MESSAGE_MAX_LENGTH;
 }
 
-/** Whether a report can be sent: a reason, and a note when the reason is "other". */
+/**
+ * Whether a report can be sent: a reason, and a note when the reason says too little alone:
+ * « Autre », or « Contenu illicite », which has to say why (DSA Art. 16(2)(a)).
+ */
 export function canSubmitReport(reason: string | null, note: string): boolean {
-  return !!reason && (reason !== 'OTHER' || note.trim().length > 0);
+  return !!reason && (!noteRequired(reason) || note.trim().length > 0);
 }
 
-/** The note field's placeholder, which says when the note is required. */
+/** The note field's placeholder, which says when the note is required, and what it must say. */
 export function reportNotePlaceholder(reason: string | null): string {
+  if (reason === 'ILLEGAL_CONTENT') {
+    return WORDS.reportNoteIllegal;
+  }
   return reason === 'OTHER' ? WORDS.reportNoteRequired : WORDS.reportNoteOptional;
+}
+
+function noteRequired(reason: string): boolean {
+  return reason === 'OTHER' || reason === 'ILLEGAL_CONTENT';
 }
 
 /** The first line of a message to a listing's seller, or to a dealer from their page. */

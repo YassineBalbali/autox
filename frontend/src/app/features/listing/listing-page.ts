@@ -98,11 +98,12 @@ export class ListingPage {
    * Decided from the page's own listing and session; of the contact block only its open
    * state is read, which is a plain signal and safe while that block is still being created.
    */
-  /** Signed in, and not the seller: who may report the listing. */
+  /** Anyone but the seller may report the listing; signed out, as a notice to confirm by e-mail. */
   protected readonly canReport = computed(() => {
     const me = this.auth.user()?.id;
-    return !!me && me !== this.listing()?.seller?.id;
+    return !me || me !== this.listing()?.seller?.id;
   });
+  protected readonly signedIn = computed(() => !!this.auth.user()?.id);
 
   protected readonly barShown = computed(() => {
     const own = !!this.auth.user()?.id && this.auth.user()?.id === this.listing()?.seller?.id;

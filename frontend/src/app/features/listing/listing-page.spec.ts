@@ -715,13 +715,46 @@ describe('ListingPage', () => {
     };
     const send = () => root.querySelector('[data-action="send-report"]') as HTMLButtonElement;
 
-    it('is not offered to a visitor who is not signed in, nor to the seller', async () => {
-      await as(null);
-      expect(button()).toBeNull();
-      expect(open(REPORT)).toHaveLength(0);
+    const tickGoodFaith = async () => {
+      (root.querySelector('[data-field="good-faith"]') as HTMLInputElement).click();
+      await settle();
+    };
+    const fill = async (field: string, value: string) => {
+      const input = root.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      await settle();
+    };
 
+    it('is not offered to the seller', async () => {
       await as('s-1');
       expect(button()).toBeNull();
+    });
+
+    it('takes a notice from a visitor who is not signed in, and asks them to confirm it by e-mail', async () => {
+      await as(null);
+      expect(open(REPORT)).toHaveLength(0);
+      button()!.click();
+      await settle();
+
+      await choose('Arnaque');
+      await tickGoodFaith();
+      expect(send().disabled).toBe(true);
+      await fill('name', 'Jeanne Petit');
+      await fill('email', 'pas-une-adresse');
+      expect(send().disabled).toBe(true);
+      await fill('email', 'jeanne@example.fr');
+      expect(send().disabled).toBe(false);
+      send().click();
+      await settle();
+
+      const request = open(`${DETAIL}/notice`)[0];
+      expect(request.request.headers.has('Authorization')).toBe(false);
+      expect(request.request.body).toEqual({ name: 'Jeanne Petit', email: 'jeanne@example.fr', reason: 'SCAM', goodFaith: true });
+      request.flush(null, { status: 202, statusText: 'Accepted' });
+      await settle();
+
+      expect(root.querySelector('[data-notice-sent]')?.textContent).toContain('jeanne@example.fr');
     });
 
     it('takes a reason and an optional note, required for « Autre », and thanks the visitor', async () => {
@@ -732,13 +765,15 @@ describe('ListingPage', () => {
       await choose('Autre');
       expect(send().disabled).toBe(true);
       await choose('Arnaque');
+      expect(send().disabled).toBe(true);
+      await tickGoodFaith();
       expect(send().disabled).toBe(false);
       await type('Demande un acompte par virement.');
       send().click();
       await settle();
 
       const request = open(REPORT).find((candidate) => candidate.request.method === 'POST')!;
-      expect(request.request.body).toEqual({ reason: 'SCAM', note: 'Demande un acompte par virement.' });
+      expect(request.request.body).toEqual({ reason: 'SCAM', goodFaith: true, note: 'Demande un acompte par virement.' });
       request.flush(null, { status: 204, statusText: 'No Content' });
       await settle();
 
@@ -758,6 +793,7 @@ describe('ListingPage', () => {
       button()!.click();
       await settle();
       await choose('Annonce trompeuse');
+      await tickGoodFaith();
       send().click();
       await settle();
 

@@ -1,0 +1,34 @@
+// An appeal: how long it has waited first, then what was decided, then what the person says.
+
+.appeal-card__age {
+  margin: 0;
+  color: var(--c-ink-soft);
+  font-size: var(--t-sm);
+  font-weight: var(--fw-bold);
+}
+
+.appeal-card__age--late {
+  color: var(--c-danger);
+}
+
+.appeal-card__facts {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+
+  dt {
+    color: var(--c-ink-faint);
+    font-size: var(--t-eyebrow);
+    font-weight: var(--fw-bold);
+    letter-spacing: var(--ls-eyebrow);
+    text-transform: uppercase;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.appeal-card__details {
+  white-space: pre-wrap;
+}

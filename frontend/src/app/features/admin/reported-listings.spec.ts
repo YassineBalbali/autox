@@ -24,6 +24,7 @@ function report(id: string, overrides: Partial<ReportedListing> = {}): ReportedL
     seller: { id: 's-1', displayName: 'Garage Bellevue', role: UserRole.PROFESSIONNEL },
     reporter: { id: 'u-1', displayName: 'Camille R.', role: UserRole.PARTICULIER },
     openOnListing: 1,
+    goodFaith: true,
     ...overrides,
   };
 }
@@ -107,5 +108,22 @@ describe('ReportedListings', () => {
     expect(root.querySelector('[data-action="remove-listing"]')).toBeNull();
     expect(root.querySelector('[data-action="dismiss-listing"]')).not.toBeNull();
     expect(root.querySelector('[data-report="listing"] a')).toBeNull();
+  });
+
+  it('names the author of a notice made without an account, with the address they confirmed', async () => {
+    await show([
+      report('r1', { reporter: undefined, notifierName: 'Jeanne Petit', notifierEmail: 'jeanne@example.fr' }),
+    ]);
+
+    const head = root.querySelector('[data-report="listing"] .report-card__head')?.textContent?.replace(/\s+/g, ' ');
+    expect(root.querySelector('[data-notifier]')?.textContent?.trim()).toBe('Jeanne Petit');
+    expect(head).toContain('Signalée sans compte par Jeanne Petit (jeanne@example.fr, adresse confirmée)');
+    expect(root.querySelector('[data-good-faith]')?.textContent).toContain('bonne foi');
+  });
+
+  it('says nothing of good faith on a report made before the declaration existed', async () => {
+    await show([report('r1', { goodFaith: false })]);
+
+    expect(root.querySelector('[data-good-faith]')).toBeNull();
   });
 });

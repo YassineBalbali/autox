@@ -71,8 +71,11 @@ import { ContactAddress, InfoPage } from './info-page';
         modifiée après avoir été acceptée est relue de nouveau.
       </p>
       <p>
-        Chacun peut signaler une annonce (arnaque, annonce trompeuse, contenu inapproprié) avec le bouton « Signaler
-        cette annonce », et un message reçu (arnaque, propos abusifs, démarchage). Un administrateur décide : il retire
+        Chacun peut signaler une annonce (contenu illicite, contrefaçon, véhicule volé, arnaque, annonce trompeuse,
+        contenu inapproprié) avec le bouton « Signaler cette annonce », même sans compte : nous demandons alors votre nom
+        et votre adresse e-mail, et le signalement nous parvient quand vous cliquez sur le lien envoyé à cette adresse.
+        Chaque signalement comporte une déclaration de bonne foi. On peut aussi signaler un message reçu (arnaque,
+        propos abusifs, démarchage). Un administrateur décide : il retire
         l’annonce ou masque le message, ou classe le signalement. Un compte qui enfreint ces conditions peut être
         suspendu. Une page professionnelle contraire à ces conditions peut être masquée.
       </p>
@@ -83,7 +86,15 @@ import { ContactAddress, InfoPage } from './info-page';
         décision. Quand vous signalez un contenu, nous vous confirmons la réception, puis nous vous disons ce qui a été
         décidé.
       </p>
-      <p>Pour contester une décision : <app-contact-address />.</p>
+      <p data-terms="appeals">
+        Vous pouvez contester une décision pendant 6 mois, une fois : depuis Mon compte, rubrique « Décisions », pour
+        une décision qui vous concerne ; avec le lien reçu par e-mail, si vous avez fait un signalement que nous avons
+        classé. Un autre membre de l’équipe que celui qui a décidé réexamine la décision, et nous vous écrivons ce qu’il
+        a décidé et pourquoi. Une décision annulée est défaite : l’annonce revient en ligne, le message est de nouveau
+        visible, le compte est réactivé. Vous pouvez aussi vous adresser à un organisme de règlement extrajudiciaire
+        des litiges certifié (article 21 du règlement sur les services numériques), ou saisir le juge. Pour toute
+        question : <app-contact-address />.
+      </p>
 
       <h2>6. Suppression du compte</h2>
       <p>
