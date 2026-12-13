@@ -1,4 +1,5 @@
-import 'package:autox_api/autox_api.dart' show Restriction, StatementOfReasons;
+import 'package:autox_api/autox_api.dart'
+    show AppealRequest, AppealStatus, AppealSummary, Restriction, StatementOfReasons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -12,6 +13,7 @@ import '../../core/widgets/states.dart';
 import '../../core/widgets/surfaces.dart';
 import 'account_locations.dart';
 import 'account_providers.dart';
+import 'widgets/form_parts.dart' show FormError;
 
 /// The person's statements of reasons (DSA Art. 17), newest first: `GET /me/decisions`.
 final myDecisionsProvider = FutureProvider.autoDispose<List<StatementOfReasons>>((ref) async {
@@ -152,16 +154,6 @@ class _Statement extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final why = [if (decision.reasonLabel != null) 'Motif : ${decision.reasonLabel}.', ?decision.facts].join('\n\n');
-    final String contest;
-    if (contestable(decision, now)) {
-      contest =
-          'Vous pouvez contester cette décision jusqu’au ${decisionDay(decision.contestableUntil)}, en écrivant à '
-          'l’adresse indiquée dans l’e-mail qui vous l’a annoncée ou dans les conditions d’utilisation.';
-    } else if (decision.reversedAt != null) {
-      contest = 'Cette décision a été annulée : il n’y a rien à contester.';
-    } else {
-      contest = 'Le délai de 6 mois pour contester cette décision est passé.';
-    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s2, AppSpace.gutter, AppSpace.s6),
       children: [
@@ -179,12 +171,7 @@ class _Statement extends StatelessWidget {
               if (why.isNotEmpty) _Part('Pourquoi', why),
               _Part('Ce qui a conduit à cette décision', decision.trigger ?? ''),
               _Part('La règle appliquée', decision.rule ?? ''),
-              _Part(
-                'Contester la décision',
-                '$contest Vous pouvez aussi vous adresser à un organisme de règlement extrajudiciaire des litiges '
-                    'certifié (article 21 du règlement sur les services numériques), ou saisir le juge.',
-                last: true,
-              ),
+              _Contest(decision, now: now),
             ],
           ),
         ),
@@ -193,18 +180,188 @@ class _Statement extends StatelessWidget {
   }
 }
 
+/// The longest appeal the API takes, and the shortest that says something.
+const appealMaxLength = 4000;
+const appealMinLength = 10;
+
+/// "Contester la décision" (DSA Art. 20): the form while the decision can be contested, then
+/// where the appeal stands — the web's decision page.
+class _Contest extends ConsumerStatefulWidget {
+  const _Contest(this.decision, {required this.now});
+
+  final StatementOfReasons decision;
+  final DateTime now;
+
+  @override
+  ConsumerState<_Contest> createState() => _ContestState();
+}
+
+class _ContestState extends ConsumerState<_Contest> {
+  final _text = TextEditingController();
+  AppealSummary? _sent;
+  bool _sending = false;
+  String? _failure;
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  bool get _canSend => !_sending && _text.text.trim().length >= appealMinLength;
+
+  Future<void> _send() async {
+    final id = widget.decision.id;
+    if (!_canSend || id == null) {
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _failure = null;
+    });
+    try {
+      final response = await ref
+          .read(profileApiProvider)
+          .contestDecision(
+            id: id,
+            appealRequest: AppealRequest(text: _text.text.trim()),
+          );
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _sent = response.data;
+        });
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _failure = ApiFailure.from(error).message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final decision = widget.decision;
+    final appeal = _sent ?? decision.appeal;
+    final Widget body;
+    if (appeal != null) {
+      body = AppealStatusNote(appeal);
+    } else if (contestable(decision, widget.now)) {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Vous pouvez contester cette décision jusqu’au ${decisionDay(decision.contestableUntil)}, une fois. '
+            'Un autre modérateur que celui qui l’a prise la réexamine, et vous recevez sa réponse par e-mail.',
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: AppSpace.s3),
+          TextField(
+            key: const Key('appeal-text'),
+            controller: _text,
+            enabled: !_sending,
+            minLines: 4,
+            maxLines: 8,
+            maxLength: appealMaxLength,
+            decoration: const InputDecoration(
+              labelText: 'Pourquoi cette décision devrait-elle être revue ?',
+              alignLabelWithHint: true,
+              border: OutlineInputBorder(),
+            ),
+          ),
+          if (_failure != null) ...[const SizedBox(height: AppSpace.s2), FormError(_failure)],
+          const SizedBox(height: AppSpace.s2),
+          FilledButton(onPressed: _canSend ? _send : null, child: Text(_sending ? 'Envoi…' : 'Contester')),
+        ],
+      );
+    } else {
+      body = Text(
+        decision.reversedAt != null
+            ? 'Cette décision a été annulée : il n’y a rien à contester.'
+            : 'Le délai de 6 mois pour contester cette décision est passé.',
+        style: theme.textTheme.bodyMedium,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text('Contester la décision', style: theme.textTheme.titleSmall)),
+        const SizedBox(height: AppSpace.s1),
+        body,
+        const SizedBox(height: AppSpace.s3),
+        Text(
+          'Vous pouvez aussi vous adresser à un organisme de règlement extrajudiciaire des litiges certifié '
+          '(article 21 du règlement sur les services numériques), ou saisir le juge.',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+/// Where an appeal stands, for the person who made it: sent and waiting, or decided with the
+/// moderator's reasons.
+class AppealStatusNote extends StatelessWidget {
+  const AppealStatusNote(this.appeal, {super.key});
+
+  final AppealSummary appeal;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final pending = appeal.status == AppealStatus.PENDING;
+    return Container(
+      key: Key('appeal-${appeal.status.name}'),
+      padding: const EdgeInsets.all(AppSpace.s3),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(appealStatusLabels[appeal.status.name] ?? '', style: theme.textTheme.titleSmall),
+          Text('Contestation envoyée le ${decisionDay(appeal.submittedAt)}', style: theme.textTheme.bodySmall),
+          const SizedBox(height: AppSpace.s2),
+          if (pending)
+            Text(
+              'Un autre modérateur que celui qui a pris la décision la réexamine. Vous recevrez sa réponse par e-mail.',
+              style: theme.textTheme.bodyMedium,
+            )
+          else ...[
+            Text('Décidé le ${decisionDay(appeal.decidedAt)}.', style: theme.textTheme.bodyMedium),
+            if (appeal.reasons != null) ...[
+              const SizedBox(height: AppSpace.s1),
+              Text(appeal.reasons!, style: theme.textTheme.bodyMedium),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _Part extends StatelessWidget {
-  const _Part(this.title, this.body, {this.last = false});
+  const _Part(this.title, this.body);
 
   final String title;
   final String body;
-  final bool last;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: EdgeInsets.only(bottom: last ? 0 : AppSpace.s4),
+      padding: const EdgeInsets.only(bottom: AppSpace.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

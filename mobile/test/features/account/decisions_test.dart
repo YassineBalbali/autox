@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:autox/core/auth/auth_state.dart';
 import 'package:autox/core/auth/token_store.dart';
 import 'package:autox/features/account/account_locations.dart';
@@ -128,5 +130,49 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(OutlinedButton, 'Réessayer'), findsOneWidget);
+  });
+
+  testWidgets('contests through the form, then shows the appeal as under review', (tester) async {
+    http.handlers['/api/v1/me/decisions/s1'] = (_) => const FakeResponse.json(200, _statement);
+    http.handlers['/api/v1/me/decisions/s1/appeal'] = (_) =>
+        const FakeResponse.json(200, {'status': 'PENDING', 'submittedAt': '2026-12-04T08:00:00Z'});
+    await pumpApp(tester, http, location: '/compte/decisions/s1', tokens: MemoryTokenStore('refresh-stored'));
+    await tester.pumpAndSettle();
+
+    final send = find.widgetWithText(FilledButton, 'Contester');
+    await tester.ensureVisible(send);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(send).onPressed, isNull);
+    await tester.enterText(find.byKey(const Key('appeal-text')), 'La voiture a de la grêle, d’où le prix.');
+    await tester.pump();
+    expect(tester.widget<FilledButton>(send).onPressed, isNotNull);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+
+    final call = http.to('/api/v1/me/decisions/s1/appeal').single;
+    expect(call.method, 'POST');
+    expect(jsonDecode(call.data as String), {'text': 'La voiture a de la grêle, d’où le prix.'});
+    expect(find.byKey(const Key('appeal-text')), findsNothing);
+    expect(find.text('En cours d’examen'), findsOneWidget);
+    expect(find.text('Contestation envoyée le 4 décembre 2026'), findsOneWidget);
+  });
+
+  testWidgets('a decided appeal shows the answer and its reasons, with no form', (tester) async {
+    http.handlers['/api/v1/me/decisions/s1'] = (_) => const FakeResponse.json(200, {
+      ..._statement,
+      'appeal': {
+        'status': 'UPHELD',
+        'submittedAt': '2026-12-04T08:00:00Z',
+        'decidedAt': '2026-12-06T09:00:00Z',
+        'reasons': 'Le paiement par mandat est interdit.',
+      },
+    });
+    await pumpApp(tester, http, location: '/compte/decisions/s1', tokens: MemoryTokenStore('refresh-stored'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('appeal-text')), findsNothing);
+    expect(find.text('Décision maintenue'), findsOneWidget);
+    expect(find.text('Décidé le 6 décembre 2026.'), findsOneWidget);
+    expect(find.text('Le paiement par mandat est interdit.'), findsOneWidget);
   });
 }

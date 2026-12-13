@@ -29,7 +29,8 @@ final listingReportedProvider = FutureProvider.autoDispose.family<bool, String>(
 /// "Signaler cette annonce", under the description — the web's `app-report-listing`. A listing is
 /// reported once per person: the button gives way to a line saying so, whether the report was made
 /// now or on an earlier visit. Not offered to its seller. Signed out, the button signs in first and
-/// comes back here with the form open (the web shows it to signed-in visitors only).
+/// comes back here with the form open (the web also takes a notice without an account, confirmed
+/// by e-mail; the app keeps to signed-in reports).
 class ReportListing extends ConsumerStatefulWidget {
   const ReportListing({super.key, required this.listing, this.openOnArrival = false});
 
@@ -89,6 +90,7 @@ class _ReportListingState extends ConsumerState<ReportListing> {
       title: 'Signaler cette annonce',
       reasons: listingReportReasons,
       noteMaxLength: listingReportNoteMaxLength,
+      goodFaith: true,
       hint: 'L’annonce reste en ligne jusqu’à la décision d’un modérateur. Le vendeur ne sait pas qui l’a signalée.',
       send: (reason, note) async {
         try {
@@ -96,7 +98,7 @@ class _ReportListingState extends ConsumerState<ReportListing> {
               .read(listingsApiProvider)
               .reportListing(
                 listingId: _id,
-                reportListingRequest: ReportListingRequest(reason: reason, note: note),
+                reportListingRequest: ReportListingRequest(reason: reason, note: note, goodFaith: true),
               );
           return ReportOutcome.reported;
         } on Object catch (error) {

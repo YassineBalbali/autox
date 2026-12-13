@@ -34,6 +34,9 @@ void main() {
   Future<void> report(WidgetTester tester, String reason) async {
     await tester.tap(find.text(reason));
     await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('good-faith')));
+    await tester.tap(find.byKey(const Key('good-faith')));
+    await tester.pump();
     await tester.tap(_submit());
     await tester.pumpAndSettle();
   }
@@ -44,14 +47,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Signaler cette annonce'), findsWidgets);
-    for (final reason in ['Arnaque', 'Annonce trompeuse', 'Contenu inapproprié', 'Autre']) {
+    for (final reason in [
+      'Contenu illicite',
+      'Contrefaçon',
+      'Véhicule volé',
+      'Arnaque',
+      'Annonce trompeuse',
+      'Contenu inapproprié',
+      'Autre',
+    ]) {
       expect(find.text(reason), findsOneWidget, reason: reason);
     }
+    expect(tester.widget<FilledButton>(_submit()).onPressed, isNull);
+    await tester.tap(find.text('Annonce trompeuse'));
+    await tester.pump();
+    // The good-faith declaration comes before « Signaler ».
     expect(tester.widget<FilledButton>(_submit()).onPressed, isNull);
     await report(tester, 'Annonce trompeuse');
 
     expect(messaging.reports[_report], [
-      {'reason': 'MISLEADING'},
+      {'reason': 'MISLEADING', 'goodFaith': true},
     ]);
     expect(find.text('Merci : l’annonce a été signalée aux modérateurs.'), findsOneWidget);
     expect(_open(), findsNothing);

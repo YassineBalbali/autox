@@ -21,12 +21,19 @@ String _word(String key) => messagingTexts[key]!;
 /// Whether a message can be sent: something besides spaces, and no longer than the API takes.
 bool canSendMessage(String body) => body.trim().isNotEmpty && body.length <= messageMaxLength;
 
-/// Whether a report can be sent: a reason, and a note when the reason is "other".
-bool canSubmitReport(String? reason, String note) => reason != null && (reason != 'OTHER' || note.trim().isNotEmpty);
+/// Whether a report can be sent: a reason, and a note when the reason says too little alone:
+/// "Autre", or "Contenu illicite", which has to say why (DSA Art. 16(2)(a)).
+bool canSubmitReport(String? reason, String note) =>
+    reason != null && (!_noteRequired(reason) || note.trim().isNotEmpty);
 
-/// The note field's hint, which says when the note is required.
-String reportNotePlaceholder(String? reason) =>
-    reason == 'OTHER' ? _word('reportNoteRequired') : _word('reportNoteOptional');
+bool _noteRequired(String reason) => reason == 'OTHER' || reason == 'ILLEGAL_CONTENT';
+
+/// The note field's hint, which says when the note is required, and what it must say.
+String reportNotePlaceholder(String? reason) => switch (reason) {
+  'ILLEGAL_CONTENT' => _word('reportNoteIllegal'),
+  'OTHER' => _word('reportNoteRequired'),
+  _ => _word('reportNoteOptional'),
+};
 
 /// The reasons offered when reporting a message, and a listing, in the web's order.
 List<(MessageReportReason, String)> get messageReportReasons => [

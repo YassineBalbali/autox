@@ -15,8 +15,9 @@ enum ReportOutcome {
   alreadyReported,
 }
 
-/// The web's report form, as a bottom sheet: a reason, a note ("Autre" requires one), what will
-/// happen, and "Signaler". [send] makes the request and returns how it ended, or throws an
+/// The web's report form, as a bottom sheet: a reason, a note ("Autre" requires one), the
+/// good-faith declaration where [goodFaith] asks for it (a listing), what will happen, and
+/// "Signaler". [send] makes the request and returns how it ended, or throws an
 /// [ApiFailure] to show. The sheet closes with the outcome; dismissed, with null.
 class ReportSheet<R extends Enum> extends StatefulWidget {
   const ReportSheet({
@@ -26,6 +27,7 @@ class ReportSheet<R extends Enum> extends StatefulWidget {
     required this.noteMaxLength,
     required this.hint,
     required this.send,
+    this.goodFaith = false,
   });
 
   final String title;
@@ -33,6 +35,9 @@ class ReportSheet<R extends Enum> extends StatefulWidget {
   final int noteMaxLength;
   final String hint;
   final Future<ReportOutcome> Function(R reason, String? note) send;
+
+  /// Whether the sender must declare the report made in good faith before sending (DSA Art. 16(2)(d)).
+  final bool goodFaith;
 
   /// Opens the sheet over [context].
   static Future<ReportOutcome?> open<R extends Enum>(
@@ -42,12 +47,19 @@ class ReportSheet<R extends Enum> extends StatefulWidget {
     required int noteMaxLength,
     required String hint,
     required Future<ReportOutcome> Function(R reason, String? note) send,
+    bool goodFaith = false,
   }) => showModalBottomSheet<ReportOutcome>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) =>
-        ReportSheet<R>(title: title, reasons: reasons, noteMaxLength: noteMaxLength, hint: hint, send: send),
+    builder: (_) => ReportSheet<R>(
+      title: title,
+      reasons: reasons,
+      noteMaxLength: noteMaxLength,
+      hint: hint,
+      send: send,
+      goodFaith: goodFaith,
+    ),
   );
 
   @override
@@ -58,6 +70,7 @@ class _ReportSheetState<R extends Enum> extends State<ReportSheet<R>> {
   final _note = TextEditingController();
   R? _reason;
   bool _sending = false;
+  bool _declared = false;
   String? _failure;
 
   @override
@@ -72,7 +85,7 @@ class _ReportSheetState<R extends Enum> extends State<ReportSheet<R>> {
     super.dispose();
   }
 
-  bool get _canSubmit => canSubmitReport(_reason?.name, _note.text) && !_sending;
+  bool get _canSubmit => canSubmitReport(_reason?.name, _note.text) && (!widget.goodFaith || _declared) && !_sending;
 
   Future<void> _submit() async {
     final reason = _reason;
@@ -144,6 +157,18 @@ class _ReportSheetState<R extends Enum> extends State<ReportSheet<R>> {
                   border: const OutlineInputBorder(),
                 ),
               ),
+              if (widget.goodFaith)
+                CheckboxListTile(
+                  key: const Key('good-faith'),
+                  value: _declared,
+                  onChanged: _sending ? null : (value) => setState(() => _declared = value ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Je déclare de bonne foi que les informations de ce signalement sont exactes et complètes.',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
               Text(widget.hint, style: theme.textTheme.bodySmall),
               if (_failure != null) ...[const SizedBox(height: AppSpace.s2), FormError(_failure)],
               const SizedBox(height: AppSpace.s3),
