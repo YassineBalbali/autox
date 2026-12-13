@@ -1,6 +1,7 @@
 package com.autox.listing.dto;
 
 import com.autox.listing.ModerationActionType;
+import com.autox.moderation.risk.ListingRiskView;
 import com.autox.user.AppUser;
 import com.autox.user.UserRole;
 import com.autox.user.UserStatus;
@@ -27,6 +28,8 @@ import java.util.UUID;
  *                       content. The trail then ends in a decision that no longer stands,
  *                       and this is what says why.
  * @param demo           true when the demo seed created this listing
+ * @param risk           what detection found, with its reasons; null when the listing has not
+ *                       been scored (not published since detection was added)
  */
 public record ModeratedListing(
         ListingResponse listing,
@@ -34,7 +37,8 @@ public record ModeratedListing(
         Set<ModerationActionType> allowedActions,
         List<ModerationEntry> trail,
         boolean editedSinceReview,
-        boolean demo) {
+        boolean demo,
+        ListingRiskView risk) {
 
     /** The seller, as an administrator may see them. */
     public record ModeratedSeller(

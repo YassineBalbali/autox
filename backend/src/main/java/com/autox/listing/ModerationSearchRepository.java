@@ -1,5 +1,6 @@
 package com.autox.listing;
 
+import com.autox.moderation.risk.ListingRiskScorer;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
@@ -37,6 +38,14 @@ class ModerationSearchRepository {
 
     /** Words beyond these are ignored: nobody types more, and each is four index lookups. */
     static final int MAX_WORDS = 6;
+
+    /** Flagged by detection (V37, {@link ListingRiskScorer#FLAG_AT}). */
+    static final String FLAGGED = "EXISTS (SELECT 1 FROM listing_risk r WHERE r.listing_id = l.id AND r.score >= "
+            + ListingRiskScorer.FLAG_AT + ")";
+
+    /** The flagged listings' score; 0 for the others, so that they keep their date order. */
+    static final String FLAGGED_SCORE = "coalesce((SELECT r.score FROM listing_risk r WHERE r.listing_id = l.id"
+            + " AND r.score >= " + ListingRiskScorer.FLAG_AT + "), 0)";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -118,6 +127,9 @@ class ModerationSearchRepository {
                     : "FALSE";
             where.append(filter.demo() ? " AND " : " AND NOT ").append(demo);
         }
+        if (filter.flagged() != null) {
+            where.append(filter.flagged() ? " AND " : " AND NOT ").append(FLAGGED);
+        }
         if (filter.priceMin() != null) {
             where.append(" AND l.price_amount >= :priceMin");
             parameters.addValue("priceMin", filter.priceMin());
@@ -137,6 +149,7 @@ class ModerationSearchRepository {
             case REMOVED -> "l.updated_at";
         };
         return switch (sort) {
+            case RISK -> FLAGGED_SCORE + " DESC, " + date + " ASC NULLS LAST, l.id ASC";
             case OLDEST -> date + " ASC NULLS LAST, l.id ASC";
             case NEWEST -> date + " DESC NULLS LAST, l.id DESC";
             case PRICE_ASC -> "l.price_amount ASC, l.id ASC";

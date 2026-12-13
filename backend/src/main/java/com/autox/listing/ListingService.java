@@ -1,5 +1,7 @@
 package com.autox.listing;
 
+import com.autox.moderation.risk.ListingToScore;
+import org.springframework.context.ApplicationEventPublisher;
 import com.autox.api.error.ApiException;
 import com.autox.auth.verification.EmailVerificationService;
 import com.autox.catalog.VehicleFeature;
@@ -73,6 +75,7 @@ public class ListingService {
     private final ListingQuotaPolicy quotaPolicy;
     private final ModerationActionRepository moderationActions;
     private final EmailVerificationService emailVerification;
+    private final ApplicationEventPublisher events;
 
     public ListingService(ListingRepository listings,
                           ListingPriceHistoryRepository priceHistory,
@@ -90,7 +93,8 @@ public class ListingService {
                           com.autox.storage.ObjectStorage storage,
                           ListingQuotaPolicy quotaPolicy,
                           ModerationActionRepository moderationActions,
-                          EmailVerificationService emailVerification) {
+                          EmailVerificationService emailVerification,
+                          ApplicationEventPublisher events) {
         this.listings = listings;
         this.priceHistory = priceHistory;
         this.users = users;
@@ -108,6 +112,7 @@ public class ListingService {
         this.quotaPolicy = quotaPolicy;
         this.moderationActions = moderationActions;
         this.emailVerification = emailVerification;
+        this.events = events;
     }
 
     /**
@@ -379,6 +384,10 @@ public class ListingService {
         if (!contentBefore.equals(contentOf(listing)) && listing.contentChanged()) {
             log.info("Listing {} was edited after approval and is back in the moderation queue", listing.getId());
         }
+        if (listing.getStatus() == ListingStatus.ACTIVE || listing.getStatus() == ListingStatus.PAUSED) {
+            // What a buyer reads may have changed: detection reads it again, once this commits.
+            events.publishEvent(new ListingToScore(listing.getId()));
+        }
         return respond(listing);
     }
 
@@ -410,6 +419,7 @@ public class ListingService {
         }
 
         log.info("Listing {} published until {}", listing.getId(), listing.getExpiresAt());
+        events.publishEvent(new ListingToScore(listing.getId()));
         return respond(listing);
     }
 
@@ -475,6 +485,7 @@ public class ListingService {
         // Measured from now, not from the old expiry, so renewing early is not punished
         // and renewing late does not back-date the window.
         listing.setExpiresAt(Instant.now().plus(properties.expiry()));
+        events.publishEvent(new ListingToScore(listing.getId()));
         return respond(listing);
     }
 

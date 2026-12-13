@@ -14,6 +14,7 @@ import com.autox.user.UserRole;
  * @param demo       the demo seed's listings only, or real ones only
  * @param priceMin   the cash price at least this, in minor units
  * @param priceMax   the cash price at most this, in minor units
+ * @param flagged    the listings detection flagged only, or the others only
  * @param sort       the order; null for the list's own
  */
 public record ModerationFilter(
@@ -25,5 +26,6 @@ public record ModerationFilter(
         Boolean demo,
         Long priceMin,
         Long priceMax,
+        Boolean flagged,
         ModerationSort sort) {
 }

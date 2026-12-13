@@ -26,6 +26,16 @@ public final class ContactMask {
     private ContactMask() {
     }
 
+    /** Whether the text holds an e-mail address, by the same rule as the mask. */
+    public static boolean containsEmail(String text) {
+        return text != null && EMAIL.matcher(text).find();
+    }
+
+    /** Whether the text holds a phone number, by the same rule as the mask. */
+    public static boolean containsPhone(String text) {
+        return text != null && PHONE.matcher(text).find();
+    }
+
     /** A seller's text with each address and number replaced; null stays null. */
     public static String strip(String text) {
         return text == null ? null : mask(text).text();

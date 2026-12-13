@@ -10,7 +10,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(enumAsRef = true)
 public enum ModerationSort {
 
-    /** Oldest first: how a queue is worked. The queue's default. */
+    /**
+     * The listings detection flagged first, the highest score first, then the others oldest
+     * first: how the queue is worked since detection v1. The queue's default.
+     */
+    RISK,
+
+    /** Oldest first. */
     OLDEST,
 
     /** Newest first. The default of the two other lists. */
@@ -22,6 +28,6 @@ public enum ModerationSort {
 
     /** What a list is read in when nothing is asked. */
     static ModerationSort defaultFor(ModerationView view) {
-        return view == ModerationView.PENDING ? OLDEST : NEWEST;
+        return view == ModerationView.PENDING ? RISK : NEWEST;
     }
 }

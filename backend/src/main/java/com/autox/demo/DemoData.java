@@ -778,7 +778,56 @@ class DemoData {
     private UUID seedListing(DemoCatalogue.Vehicle vehicle, UUID sellerId, UUID[] catalogueIds,
                              String description, DamageDeclaration damage, LeasingDeclaration offer,
                              String alsoAs) {
-        CreateListingRequest request = new CreateListingRequest(
+        CreateListingRequest request = request(vehicle, catalogueIds, description, damage, offer);
+
+        UUID listingId = listings.create(sellerId, request).id();
+        ledger.record(DemoLedger.LISTING, listingId);
+        if (alsoAs != null) {
+            ledger.record(alsoAs, listingId);
+        }
+
+        // The real three-step upload, with the seeder standing in for the browser: ask for
+        // a slot, put the bytes where the slot says, confirm. That is what produces the
+        // three variants the results page actually displays.
+        //
+        // Three per listing — a side view each way and a closer one — because a gallery
+        // with one picture has no thumbnails, no arrows and nothing to enlarge to.
+        for (int view = 0; view < PHOTOS_PER_LISTING; view++) {
+            byte[] photo = photoFor(vehicle, view);
+            ImageUploadTicket ticket = imageService.requestUpload(sellerId, false, listingId,
+                    new ImageUploadRequest(vehicle.makeSlug() + "-" + vehicle.modelSlug() + "-" + (view + 1) + ".jpg",
+                            "image/jpeg", (long) photo.length));
+            String key = images.findByIdAndListing(ticket.imageId(), listingId).orElseThrow().getStorageKey();
+            storage.write(key, photo, "image/jpeg");
+            imageService.confirmUpload(sellerId, false, listingId, ticket.imageId());
+        }
+
+        // Drawn in its own body type already: nothing for correctListings to redraw.
+        ledger.record(DemoLedger.DRAWING, listingId);
+
+        listings.publish(sellerId, false, listingId);
+
+        // The one direct write, and it is why this is a seeder and not a script against the
+        // API: every listing published in the same second would make "plus récentes" an
+        // arbitrary order. Spreading the dates is the only way to see sorting work.
+        //
+        // And already moderated, approved by the system: the queue is for what visitors
+        // publish. No moderation_action row, for the reason given on approvePending.
+        jdbc.update("""
+                UPDATE listing SET moderation_status = 'APPROVED',
+                                   published_at = now() - make_interval(days => ?)
+                 WHERE id = ?""",
+                vehicle.publishedDaysAgo(), listingId);
+        return listingId;
+    }
+
+    /**
+     * What the seed asks {@link ListingService#create} for, for one demo car. Package-private so
+     * that a measurement over the demo set (ListingRiskMeasurementTest) reads the same listings.
+     */
+    static CreateListingRequest request(DemoCatalogue.Vehicle vehicle, UUID[] catalogueIds, String description,
+                                        DamageDeclaration damage, LeasingDeclaration offer) {
+        return new CreateListingRequest(
                 vehicle.title(),
                 description,
                 vehicle.priceEuros() * 100,
@@ -825,46 +874,6 @@ class DemoData {
                 DemoDetails.features(vehicle),
                 damage,
                 offer);
-
-        UUID listingId = listings.create(sellerId, request).id();
-        ledger.record(DemoLedger.LISTING, listingId);
-        if (alsoAs != null) {
-            ledger.record(alsoAs, listingId);
-        }
-
-        // The real three-step upload, with the seeder standing in for the browser: ask for
-        // a slot, put the bytes where the slot says, confirm. That is what produces the
-        // three variants the results page actually displays.
-        //
-        // Three per listing — a side view each way and a closer one — because a gallery
-        // with one picture has no thumbnails, no arrows and nothing to enlarge to.
-        for (int view = 0; view < PHOTOS_PER_LISTING; view++) {
-            byte[] photo = photoFor(vehicle, view);
-            ImageUploadTicket ticket = imageService.requestUpload(sellerId, false, listingId,
-                    new ImageUploadRequest(vehicle.makeSlug() + "-" + vehicle.modelSlug() + "-" + (view + 1) + ".jpg",
-                            "image/jpeg", (long) photo.length));
-            String key = images.findByIdAndListing(ticket.imageId(), listingId).orElseThrow().getStorageKey();
-            storage.write(key, photo, "image/jpeg");
-            imageService.confirmUpload(sellerId, false, listingId, ticket.imageId());
-        }
-
-        // Drawn in its own body type already: nothing for correctListings to redraw.
-        ledger.record(DemoLedger.DRAWING, listingId);
-
-        listings.publish(sellerId, false, listingId);
-
-        // The one direct write, and it is why this is a seeder and not a script against the
-        // API: every listing published in the same second would make "plus récentes" an
-        // arbitrary order. Spreading the dates is the only way to see sorting work.
-        //
-        // And already moderated, approved by the system: the queue is for what visitors
-        // publish. No moderation_action row, for the reason given on approvePending.
-        jdbc.update("""
-                UPDATE listing SET moderation_status = 'APPROVED',
-                                   published_at = now() - make_interval(days => ?)
-                 WHERE id = ?""",
-                vehicle.publishedDaysAgo(), listingId);
-        return listingId;
     }
 
     static final int PHOTOS_PER_LISTING = 3;

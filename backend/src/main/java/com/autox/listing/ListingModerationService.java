@@ -9,6 +9,8 @@ import com.autox.moderation.DecisionSource;
 import com.autox.moderation.ReportNotices;
 import com.autox.moderation.Restriction;
 import com.autox.moderation.Statements;
+import com.autox.moderation.risk.ListingRiskView;
+import com.autox.moderation.risk.ListingRisks;
 import com.autox.storage.ObjectStorage;
 import com.autox.user.AppUser;
 import com.autox.user.AppUserRepository;
@@ -84,6 +86,7 @@ public class ListingModerationService {
     private final ModerationSearchRepository search;
     private final Statements statements;
     private final ReportNotices reports;
+    private final ListingRisks risks;
 
     public ListingModerationService(ListingRepository listings,
                                     ListingImageRepository images,
@@ -93,7 +96,8 @@ public class ListingModerationService {
                                     ObjectStorage storage,
                                     ModerationSearchRepository search,
                                     Statements statements,
-                                    ReportNotices reports) {
+                                    ReportNotices reports,
+                                    ListingRisks risks) {
         this.listings = listings;
         this.images = images;
         this.actions = actions;
@@ -103,6 +107,7 @@ public class ListingModerationService {
         this.search = search;
         this.statements = statements;
         this.reports = reports;
+        this.risks = risks;
     }
 
     // --- reads ------------------------------------------------------------
@@ -123,6 +128,7 @@ public class ListingModerationService {
         Map<UUID, List<ListingImage>> photos = new HashMap<>();
         Map<UUID, List<ModerationAction>> trails = new HashMap<>();
         Set<UUID> demo = Set.of();
+        Map<UUID, ListingRiskView> risk = Map.of();
         if (!ids.isEmpty()) {
             listings.findAllById(ids).forEach(listing -> byId.put(listing.getId(), listing));
             images.findReadyByListings(ids).forEach(image ->
@@ -130,16 +136,19 @@ public class ListingModerationService {
             actions.findTrails(ids).forEach(action ->
                     trails.computeIfAbsent(action.getListing().getId(), key -> new ArrayList<>()).add(action));
             demo = search.demo(ids);
+            risk = risks.find(ids);
         }
 
         Set<UUID> seeded = demo;
+        Map<UUID, ListingRiskView> scored = risk;
         List<ModeratedListing> rows = ids.stream()
                 .map(byId::get)
                 .filter(Objects::nonNull)
                 .map(listing -> view(listing,
                         photos.getOrDefault(listing.getId(), List.of()),
                         trails.getOrDefault(listing.getId(), List.of()),
-                        seeded.contains(listing.getId())))
+                        seeded.contains(listing.getId()),
+                        scored.get(listing.getId())))
                 .toList();
         return new PageImpl<>(rows, PageRequest.of(page, size), found.total());
     }
@@ -346,11 +355,11 @@ public class ListingModerationService {
     private ModeratedListing view(Listing listing) {
         List<UUID> id = List.of(listing.getId());
         return view(listing, images.findReadyByListings(id), actions.findTrails(id),
-                search.demo(id).contains(listing.getId()));
+                search.demo(id).contains(listing.getId()), risks.find(id).get(listing.getId()));
     }
 
     private ModeratedListing view(Listing listing, List<ListingImage> photos, List<ModerationAction> trail,
-                                  boolean demo) {
+                                  boolean demo, ListingRiskView risk) {
         List<ImageResponse> gallery = photos.stream()
                 .map(image -> ImageResponse.from(image, storage::readUrl))
                 .toList();
@@ -360,6 +369,7 @@ public class ListingModerationService {
                 allowedActions(listing),
                 trail.stream().map(ModerationEntry::from).toList(),
                 editedSinceReview(listing, trail),
-                demo);
+                demo,
+                risk);
     }
 }

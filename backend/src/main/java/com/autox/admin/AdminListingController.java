@@ -60,7 +60,9 @@ public class AdminListingController {
 
     /**
      * One of the three moderation lists, a page at a time, searched and filtered. {@code PENDING}
-     * is the queue: online and not yet reviewed, oldest first unless another order is asked.
+     * is the queue: online and not yet reviewed, the listings detection flagged first (highest
+     * score first), then the others oldest first, unless another order is asked. {@code flagged}
+     * keeps only the flagged ones, or only the others.
      *
      * <p>{@code q} finds each of its words in the listing's title, make, model and version, or
      * in its seller's display name and e-mail, whatever the case and accents. Prices are in
@@ -79,11 +81,12 @@ public class AdminListingController {
             @RequestParam(required = false) Boolean demo,
             @RequestParam(required = false) @Min(0) Long priceMin,
             @RequestParam(required = false) @Min(0) Long priceMax,
+            @RequestParam(required = false) Boolean flagged,
             @RequestParam(required = false) ModerationSort sort) {
         if (priceMin != null && priceMax != null && priceMin > priceMax) {
             throw ApiException.validationFailed("priceMin cannot be above priceMax.");
         }
-        ModerationFilter filter = new ModerationFilter(q, make, sellerRole, damaged, offer, demo, priceMin, priceMax, sort);
+        ModerationFilter filter = new ModerationFilter(q, make, sellerRole, damaged, offer, demo, priceMin, priceMax, flagged, sort);
         return PageResponse.of(moderation.list(view, filter, page, size), listing -> listing);
     }
 

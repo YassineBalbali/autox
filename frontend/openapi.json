@@ -3515,7 +3515,7 @@
           "Admin"
         ],
         "summary": "One of the three moderation lists, a page at a time, searched and filtered",
-        "description": "One of the three moderation lists, a page at a time, searched and filtered. <code>PENDING</code>\n is the queue: online and not yet reviewed, oldest first unless another order is asked.\n\n <p><code>q</code> finds each of its words in the listing's title, make, model and version, or\n in its seller's display name and e-mail, whatever the case and accents. Prices are in\n minor units, as everywhere in the API.",
+        "description": "One of the three moderation lists, a page at a time, searched and filtered. <code>PENDING</code>\n is the queue: online and not yet reviewed, the listings detection flagged first (highest\n score first), then the others oldest first, unless another order is asked. <code>flagged</code>\n keeps only the flagged ones, or only the others.\n\n <p><code>q</code> finds each of its words in the listing's title, make, model and version, or\n in its seller's display name and e-mail, whatever the case and accents. Prices are in\n minor units, as everywhere in the API.",
         "operationId": "moderationList",
         "parameters": [
           {
@@ -3620,6 +3620,14 @@
               "type": "integer",
               "format": "int64",
               "minimum": 0
+            }
+          },
+          {
+            "name": "flagged",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -7322,6 +7330,10 @@
           "demo": {
             "type": "boolean",
             "description": "true when the demo seed created this listing"
+          },
+          "risk": {
+            "$ref": "#/components/schemas/ListingRiskView",
+            "description": "what detection found, with its reasons; null when the listing has not\n                       been scored (not published since detection was added)"
           }
         }
       },
@@ -9586,6 +9598,7 @@
         "type": "string",
         "description": "The orders a moderation list can be read in. A list's date is the one that matters to it: when\n the listing was created for the queue, put online for \"en ligne\", and last changed — which is\n when it was taken down — for \"retirées\".",
         "enum": [
+          "RISK",
           "OLDEST",
           "NEWEST",
           "PRICE_ASC",
@@ -11630,6 +11643,68 @@
             "type": "boolean"
           }
         }
+      },
+      "ListingRiskReason": {
+        "type": "object",
+        "description": "One reason.",
+        "properties": {
+          "signal": {
+            "$ref": "#/components/schemas/RiskSignal",
+            "description": "the signal that found it"
+          },
+          "code": {
+            "type": "string",
+            "description": "the plan's number for it: « S1 »"
+          },
+          "weight": {
+            "type": "integer",
+            "format": "int32",
+            "description": "what it adds to the score"
+          },
+          "text": {
+            "type": "string",
+            "description": "the moderator's sentence: « Prix à 41 % de la médiane de 12 annonces comparables (12 900 €) »"
+          }
+        }
+      },
+      "ListingRiskView": {
+        "type": "object",
+        "description": "A listing's risk as a moderator reads it: the score, whether it is flagged, and each reason in\n a sentence that says what was found and what it was compared with.",
+        "properties": {
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "description": "the sum of the reasons' weights, at most 100"
+          },
+          "flagged": {
+            "type": "boolean",
+            "description": "true from a score of 30: the listing is read first in the queue"
+          },
+          "reasons": {
+            "type": "array",
+            "description": "strongest first; empty when nothing was found",
+            "items": {
+              "$ref": "#/components/schemas/ListingRiskReason"
+            }
+          },
+          "computedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "when the listing was last scored"
+          }
+        }
+      },
+      "RiskSignal": {
+        "type": "string",
+        "description": "The signals of detection v1 (docs/trust-safety-plan.md §1.1), each with its weight. S2 (copied\n photos) and S6 (contact details shared across accounts) come later.",
+        "enum": [
+          "PRICE_BELOW_MARKET",
+          "SCAM_WORDING",
+          "CONTACT_IN_TEXT",
+          "BURST_PUBLISHING",
+          "IMPOSSIBLE_VALUES",
+          "SELLER_HISTORY"
+        ]
       }
     },
     "securitySchemes": {

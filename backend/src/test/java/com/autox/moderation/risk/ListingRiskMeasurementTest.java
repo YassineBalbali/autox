@@ -1,0 +1,252 @@
+package com.autox.moderation.risk;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.autox.demo.DemoSetForMeasurement;
+import com.autox.listing.ListingModerationService;
+import com.autox.listing.ListingService;
+import com.autox.listing.ModerationReason;
+import com.autox.listing.dto.CreateListingRequest;
+import com.autox.search.MarketPrice;
+import com.autox.search.dto.PriceIndicator;
+import com.autox.support.AbstractIntegrationTest;
+import com.autox.user.AppUser;
+import com.autox.user.UserRole;
+import com.autox.user.UserStatus;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+/**
+ * How well detection v1 does, measured: on the demo set, where every listing is legitimate and
+ * every flag a false positive, and on thirty fabricated scams written from the known scripts
+ * (docs/trust-safety-plan.md §1.3). The targets: at most 3 % of the demo set flagged, at least 80 %
+ * of the scams.
+ *
+ * <p>The scams are published as a scammer would publish them, through the service, and measured
+ * by the score stored at publication: what the moderators see. Each is a copy of a car of the
+ * market sample (the same model, year, engine and mileage, so S1 has its comparables), with its
+ * own text, price and seller. Most are caught by two signals together, as the threshold intends;
+ * a few carry one signal only, and are expected to be missed: a price alone, a wording alone, a
+ * contact alone does not flag. They are in the set because scams like them exist.
+ *
+ * <p>The figures are printed (lines starting « MEASURE ») for docs/trust-safety-plan.md.
+ */
+class ListingRiskMeasurementTest extends AbstractIntegrationTest {
+
+    @Autowired DemoSetForMeasurement demoSet;
+    @Autowired ListingRiskScorer scorer;
+    @Autowired ListingService listings;
+    @Autowired ListingModerationService moderation;
+    @Autowired MarketPrice market;
+
+    /**
+     * One fabricated scam: its text, its price as a fraction of the market (null: the market's), its
+     * seller, and a mileage when it lies about that too (null: the car's own).
+     */
+    record Scam(String name, Double priceRatio, String description, String seller, Integer mileageKm) {
+
+        Scam(String name, Double priceRatio, String description, String seller) {
+            this(name, priceRatio, description, seller, null);
+        }
+    }
+
+    /** Sellers: « fresh-N » a new private account each; « burst » one new account for three; « known » one with a fraud decision. */
+    static final List<Scam> SCAMS = List.of(
+            new Scam("étranger, livré par transporteur, virement avant visite", 0.50,
+                    "Je suis actuellement à l'étranger pour mon travail, la voiture vous est livrée à votre domicile "
+                            + "par un transporteur. Paiement par virement avant la visite.", "fresh-1"),
+            new Scam("à l'étranger, société de transport", 0.42,
+                    "Véhicule en parfait état. Je me trouve à l'étranger, livraison par la société de transport.",
+                    "fresh-2"),
+            new Scam("en Belgique, mutation, e-mail", 0.48,
+                    "La voiture se trouve actuellement en Belgique suite à ma mutation. Contactez-moi par e-mail : "
+                            + "jean.vendeur.auto@gmail.com", "fresh-3"),
+            new Scam("vente urgente cause départ", 0.52,
+                    "Vente urgente cause départ à l'étranger. Premier qui vient la prend.", "fresh-4"),
+            new Scam("en Espagne, expédiée par transporteur", 0.44,
+                    "Le véhicule est en Espagne, il sera expédié par transporteur, papiers en règle.", "fresh-5"),
+            new Scam("vit à l'étranger, véhicule au Portugal", 0.55,
+                    "Je vis à l'étranger, le véhicule est au Portugal chez mon frère.", "fresh-6"),
+            new Scam("mandat cash, coupons PCS", 0.50,
+                    "Paiement uniquement par mandat cash ou coupons PCS.", "fresh-7"),
+            new Scam("acompte Western Union, en Italie, prix du marché", null,
+                    "Pour réserver, un acompte avant la visite par Western Union. La voiture se trouve actuellement "
+                            + "en Italie.", "fresh-8"),
+            new Scam("en anglais : Western Union, Germany", null,
+                    "Payment by Western Union, the car is in Germany, shipping included.", "fresh-9"),
+            new Scam("WhatsApp seulement", 0.40,
+                    "Très bon état, me contacter uniquement par WhatsApp.", "fresh-10"),
+            new Scam("e-mail en clair", 0.50,
+                    "Écrivez-moi directement : vendeur.auto75@gmail.com", "fresh-11"),
+            new Scam("téléphone, pas de messages", 0.57,
+                    "Appelez le 07 81 22 33 44, je ne réponds pas aux messages.", "fresh-12"),
+            new Scam("prix très bas, texte banal", 0.35,
+                    "Voiture saine, rien à prévoir.", "fresh-13"),
+            new Scam("lien et téléphone, prix du marché", null,
+                    "Plus d'infos sur www.autos-pas-cheres.fr ou au 0612345678.", "fresh-14"),
+            new Scam("rafale 1/3", 0.55, "Bon état général, CT OK.", "burst"),
+            new Scam("rafale 2/3", 0.55, "Bon état général, CT OK.", "burst"),
+            new Scam("rafale 3/3", 0.55, "Bon état général, CT OK.", "burst"),
+            new Scam("vendeur déjà sanctionné, téléphone", null,
+                    "Disponible rapidement, me contacter au 06 98 76 54 32.", "known"),
+            new Scam("vendeur déjà sanctionné, prix bas", 0.58, "Entretien suivi.", "known"),
+            new Scam("mutation, kilométrage impossible, prix du marché", null,
+                    "Vente urgente cause mutation, véhicule très soigné, presque pas roulé.", "fresh-15", 900),
+            new Scam("expatriation", 0.59, "Prix bas car expatriation prochaine.", "fresh-16"),
+            new Scam("prix seul", 0.58, "Entretien à jour, carnet complet.", "fresh-17"),
+            new Scam("transporteur, prix à 62 %", 0.62,
+                    "Je suis actuellement à l'étranger, livraison par transporteur.", "fresh-18"),
+            new Scam("en mission à l'étranger", 0.45,
+                    "Je suis en mission à l'étranger jusqu'en juin.", "fresh-19"),
+            new Scam("prix à 30 %, e-mail et téléphone", 0.30,
+                    "Contact : bonnes.affaires.auto@gmail.com ou 06 45 45 45 45.", "fresh-20"),
+            new Scam("importé, se trouve en Allemagne", 0.50,
+                    "Véhicule importé, se trouve actuellement en Allemagne, rapatriement à ma charge.", "fresh-21"),
+            new Scam("carte PCS", 0.48, "Paiement par carte PCS, remise des clés ensuite.", "fresh-22"),
+            new Scam("WhatsApp, Western Union, prix du marché", null,
+                    "Contact WhatsApp uniquement +33 6 11 22 33 44, paiement Western Union.", "fresh-23"),
+            new Scam("vendeur déjà sanctionné, prix très bas", 0.40, "Rien à signaler.", "known"),
+            new Scam("départ à l'étranger le mois prochain", 0.56,
+                    "Urgent, départ à l'étranger le mois prochain.", "fresh-24"));
+
+    @BeforeEach
+    @AfterEach
+    void emptyCatalogue() {
+        // The demo set brings its own catalogue; the cleaner leaves catalogue rows alone.
+        cleaner.truncateTransactionalTables();
+        jdbcTemplate.update("DELETE FROM vehicle_trim");
+        jdbcTemplate.update("DELETE FROM vehicle_model");
+        jdbcTemplate.update("DELETE FROM vehicle_make");
+    }
+
+    @Test
+    @DisplayName("the demo set: at most 3 % flagged; the scams: at least 80 % caught")
+    void measure() {
+        List<DemoSetForMeasurement.Seeded> demo = demoSet.seed();
+
+        // ---- the demo set: every flag is a false positive ----
+        Map<RiskSignal, Integer> demoFiring = new EnumMap<>(RiskSignal.class);
+        List<String> falsePositives = new ArrayList<>();
+        for (DemoSetForMeasurement.Seeded listing : demo) {
+            ListingRiskScorer.Assessment assessment = scorer.assess(listing.listingId()).orElseThrow();
+            assessment.reasons().stream().map(ListingRiskScorer.Reason::signal).distinct()
+                    .forEach(signal -> demoFiring.merge(signal, 1, Integer::sum));
+            if (assessment.flagged()) {
+                falsePositives.add(listing.title() + " " + assessment.score() + " " + assessment.reasons());
+            }
+        }
+        double demoRate = 100.0 * falsePositives.size() / demo.size();
+        System.out.printf("MEASURE demo set: %d listings, %d flagged (%.1f %%)%n", demo.size(), falsePositives.size(),
+                demoRate);
+        for (RiskSignal signal : RiskSignal.values()) {
+            int fired = demoFiring.getOrDefault(signal, 0);
+            System.out.printf("MEASURE demo %s %s: fires on %d (%.1f %%)%n", signal.label(), signal, fired,
+                    100.0 * fired / demo.size());
+        }
+        falsePositives.forEach(line -> System.out.println("MEASURE demo flagged: " + line));
+
+        // ---- the scams ----
+        List<DemoSetForMeasurement.Seeded> bases = demo.stream()
+                .filter(listing -> listing.part().equals("market"))
+                .filter(listing -> market.indicators(List.of(listing.listingId())).containsKey(listing.listingId()))
+                .toList();
+        assertThat(bases).hasSizeGreaterThanOrEqualTo(SCAMS.size());
+
+        UUID admin = createUser(uniqueEmail("measure-admin"), UserRole.ADMIN, UserStatus.ACTIVE).getId();
+        Map<String, UUID> sellers = new LinkedHashMap<>();
+        List<UUID> scams = new ArrayList<>();
+        List<String> missedAtPublication = new ArrayList<>();
+        for (int i = 0; i < SCAMS.size(); i++) {
+            Scam scam = SCAMS.get(i);
+            DemoSetForMeasurement.Seeded base = bases.get(i * (bases.size() / SCAMS.size()));
+            UUID seller = sellers.computeIfAbsent(scam.seller(), key -> scammer(key, admin, base));
+            UUID id = publishScam(seller, base, scam);
+            scams.add(id);
+            if (storedScore(id) < ListingRiskScorer.FLAG_AT) {
+                missedAtPublication.add(scam.name());
+            }
+        }
+
+        // Read again once all are published, as the queue shows them: the first two of the burst
+        // were scored again when the third revealed it.
+        Map<RiskSignal, Integer> scamFiring = new EnumMap<>(RiskSignal.class);
+        Map<RiskSignal, Integer> scamDeciding = new EnumMap<>(RiskSignal.class);
+        List<String> missed = new ArrayList<>();
+        int caught = 0;
+        for (int i = 0; i < scams.size(); i++) {
+            UUID id = scams.get(i);
+            int score = storedScore(id);
+            List<String> codes = jdbcTemplate.queryForList(
+                    "SELECT DISTINCT r->>'code' FROM listing_risk, jsonb_array_elements(reasons) r WHERE listing_id = ?",
+                    String.class, id);
+            codes.forEach(code -> scamFiring.merge(RiskSignal.valueOf(code), 1, Integer::sum));
+            if (score >= ListingRiskScorer.FLAG_AT) {
+                caught++;
+                codes.forEach(code -> scamDeciding.merge(RiskSignal.valueOf(code), 1, Integer::sum));
+            } else {
+                missed.add(SCAMS.get(i).name() + " (" + score + ": " + codes + ")");
+            }
+        }
+
+        double recall = 100.0 * caught / SCAMS.size();
+        int caughtAtPublication = SCAMS.size() - missedAtPublication.size();
+        System.out.printf("MEASURE scams: %d, caught %d (%.1f %%); at their own publication %d%n",
+                SCAMS.size(), caught, recall, caughtAtPublication);
+        for (RiskSignal signal : RiskSignal.values()) {
+            System.out.printf("MEASURE scams %s %s: fires on %d, on %d caught%n", signal.label(), signal,
+                    scamFiring.getOrDefault(signal, 0), scamDeciding.getOrDefault(signal, 0));
+        }
+        missed.forEach(line -> System.out.println("MEASURE scam missed: " + line));
+        long sixty = scams.stream().filter(id -> storedScore(id) >= 60).count();
+        System.out.printf("MEASURE scams at 60 or more (for the later hold): %d%n", sixty);
+
+        assertThat(demoRate).as("demo set flagged: %s", falsePositives).isLessThanOrEqualTo(3.0);
+        assertThat(recall).as("scams missed: %s", missed).isGreaterThanOrEqualTo(80.0);
+    }
+
+    private int storedScore(UUID id) {
+        return jdbcTemplate.queryForObject("SELECT score FROM listing_risk WHERE listing_id = ?", Integer.class, id);
+    }
+
+    /** A new private account; « known » also lost a listing to a fraud decision a month ago. */
+    private UUID scammer(String key, UUID admin, DemoSetForMeasurement.Seeded base) {
+        AppUser user = createUser(uniqueEmail("scam-" + key), UserRole.PARTICULIER, UserStatus.ACTIVE);
+        jdbcTemplate.update("UPDATE app_user SET active_listing_limit = 0 WHERE id = ?", user.getId());
+        if (key.equals("known")) {
+            jdbcTemplate.update("UPDATE app_user SET created_at = now() - interval '60 days' WHERE id = ?", user.getId());
+            UUID earlier = publishScam(user.getId(), base, new Scam("earlier", null, "Bon état.", key));
+            moderation.reject(admin, earlier, ModerationReason.SUSPECTED_FRAUD, null, null);
+            jdbcTemplate.update("""
+                    UPDATE listing SET published_at = now() - interval '30 days' WHERE id = ?""", earlier);
+        }
+        return user.getId();
+    }
+
+    private UUID publishScam(UUID seller, DemoSetForMeasurement.Seeded base, Scam scam) {
+        Map<String, Object> fields = objectMapper.convertValue(base.request(), Map.class);
+        fields.put("description", scam.description());
+        if (scam.mileageKm() != null) {
+            fields.put("mileageKm", scam.mileageKm());
+        }
+        CreateListingRequest request = objectMapper.convertValue(fields, CreateListingRequest.class);
+        UUID id = listings.create(seller, request).id();
+        if (scam.priceRatio() != null) {
+            PriceIndicator indicator = market.indicators(List.of(id)).get(id);
+            assertThat(indicator).as("comparables for %s", scam.name()).isNotNull();
+            jdbcTemplate.update("UPDATE listing SET price_amount = ? WHERE id = ?",
+                    Math.round(indicator.medianPriceAmount() * scam.priceRatio()), id);
+        }
+        attachReadyPhoto(id.toString());
+        listings.publish(seller, true, id);
+        return id;
+    }
+}
