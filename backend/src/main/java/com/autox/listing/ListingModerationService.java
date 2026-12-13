@@ -316,7 +316,7 @@ public class ListingModerationService {
                 reports.firstOpenOnListing(listing.getId()).map(ReportNotices.FirstReport::at));
         ModeratedListing result = record(listing, moderatorId, type, reason, note, trigger);
         reports.closeOnListing(listing.getId(), ReportNotices.Outcome.ACTION_TAKEN, moderatorId, now);
-        statements.listing(listing.getSeller().getId(), listing.getId(), listing.getTitle(),
+        statements.listing(moderatorId, listing.getSeller().getId(), listing.getId(), listing.getTitle(),
                 type == ModerationActionType.REJECT, reason, sellerMessage, trigger, now);
         return result;
     }

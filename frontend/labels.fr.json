@@ -174,6 +174,9 @@
       "INTERNAL_ERROR": "Une erreur inattendue s’est produite. Réessayez dans un instant."
     },
     "ListingReportReason": {
+      "ILLEGAL_CONTENT": "Contenu illicite",
+      "COUNTERFEIT": "Contrefaçon",
+      "STOLEN_VEHICLE": "Véhicule volé",
       "SCAM": "Arnaque",
       "MISLEADING": "Annonce trompeuse",
       "INAPPROPRIATE": "Contenu inapproprié",
@@ -184,6 +187,11 @@
       "ABUSIVE": "Propos injurieux ou menaçants",
       "SPAM": "Publicité ou message envoyé en masse",
       "OTHER": "Autre raison"
+    },
+    "AppealStatus": {
+      "PENDING": "En cours d’examen",
+      "UPHELD": "Décision maintenue",
+      "REVERSED": "Décision annulée"
     },
     "Restriction": {
       "LISTING_REJECTED": "Annonce refusée",
@@ -505,7 +513,8 @@
     "yesterday": "Hier",
     "yesterdayShort": "hier",
     "reportNoteRequired": "Expliquez ce qui ne va pas (obligatoire)",
-    "reportNoteOptional": "Précisions (facultatif)"
+    "reportNoteOptional": "Précisions (facultatif)",
+    "reportNoteIllegal": "Expliquez pourquoi ce contenu est illicite (obligatoire)"
   },
   "assistant": {
     "name": "Assistant AutoX",

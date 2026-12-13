@@ -24,7 +24,11 @@ public record ReportedListing(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String currencyCode,
         Long leasingMonthly,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Party seller,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Party reporter,
+        @Schema(description = "The reporter's account; null for a notice from someone not signed in.") Party reporter,
+        @Schema(description = "A notice from someone not signed in: the name they gave.") String notifierName,
+        @Schema(description = "A notice from someone not signed in: the address they confirmed.") String notifierEmail,
+        @Schema(description = "Whether the good-faith statement was ticked; false on reports from before it was asked.",
+                requiredMode = Schema.RequiredMode.REQUIRED) boolean goodFaith,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int openOnListing) {
 
     public record Party(
@@ -37,7 +41,8 @@ public record ReportedListing(
         return new ReportedListing(row.id(), row.reason(), row.note(), row.reportedAt(), row.listingId(), row.title(),
                 row.status(), row.priceAmount(), row.currencyCode(), row.leasingMonthly(),
                 new Party(row.seller().id(), row.seller().displayName(), row.seller().role()),
-                new Party(row.reporter().id(), row.reporter().displayName(), row.reporter().role()),
-                row.openOnListing());
+                row.reporter() == null ? null
+                        : new Party(row.reporter().id(), row.reporter().displayName(), row.reporter().role()),
+                row.notifierName(), row.notifierEmail(), row.goodFaith(), row.openOnListing());
     }
 }

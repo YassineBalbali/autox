@@ -154,9 +154,12 @@ class ListingReportIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.attention.openListingReports").value(0));
     }
 
-    private ResultActions report(JsonNode who, String listingId, Map<String, String> body) throws Exception {
+    /** A report with the good-faith statement ticked, unless the body says otherwise. */
+    private ResultActions report(JsonNode who, String listingId, Map<String, ?> body) throws Exception {
+        Map<String, Object> full = new java.util.HashMap<>(body);
+        full.putIfAbsent("goodFaith", true);
         return mockMvc.perform(post("/api/v1/listings/" + listingId + "/report").header(HttpHeaders.AUTHORIZATION, bearer(who))
-                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body)));
+                .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(full)));
     }
 
     private ResultActions reportStatus(JsonNode who, String listingId) throws Exception {

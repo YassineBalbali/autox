@@ -105,6 +105,9 @@ public class DataExportService {
                 SELECT restriction, subject_label, summary_text, reason_label, facts, trigger_text, rule_text, source,
                        notice_received_at, decided_at, reversed_at
                   FROM statement_of_reasons WHERE user_id = :me ORDER BY decided_at""", me));
+        export.put("appeals", rows("""
+                SELECT text, created_at, decision, reasons, decided_at
+                  FROM moderation_appeal WHERE appellant_id = :me ORDER BY created_at""", me));
         return export;
     }
 

@@ -82,7 +82,13 @@ public class SecurityConfig {
                                 // The link can be opened on a device that is not signed in.
                                 "/api/v1/auth/email/verify",
                                 // From a link in an e-mail: the signed token is the authority.
-                                "/api/v1/saved-searches/unsubscribe").permitAll()
+                                "/api/v1/saved-searches/unsubscribe",
+                                // Notices and appeals are for everyone (DSA Art. 16, 20); the links
+                                // in the e-mails are the authority.
+                                "/api/v1/listings/*/notice",
+                                "/api/v1/notices/confirm",
+                                "/api/v1/report-appeals",
+                                "/api/v1/report-appeals/lookup").permitAll()
                         // Liveness and readiness for a load balancer, which has no account.
                         // Only `health` is exposed, and it is configured to return a status
                         // and nothing else — see `management.*` in application.yml.

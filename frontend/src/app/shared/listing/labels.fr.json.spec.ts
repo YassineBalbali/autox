@@ -1,4 +1,5 @@
 import {
+  AppealStatus,
   AssistantBlockType,
   AssistantNoAnswerReason,
   AssistantQuestion,
@@ -50,6 +51,7 @@ const ENUMS: Record<keyof typeof LABELS.enums, Record<string, string>> = {
   ErrorCode,
   ListingReportReason,
   MessageReportReason,
+  AppealStatus,
   Restriction,
   AssistantNoAnswerReason,
   AssistantQuestion,

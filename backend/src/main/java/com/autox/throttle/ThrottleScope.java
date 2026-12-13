@@ -63,5 +63,9 @@ public enum ThrottleScope {
     /** Assistant turns a day from one client address, without an account. */
     ASSISTANT_ANON_DAY,
     /** Assistant turns a day for one signed-in account. Keyed by user id. */
-    ASSISTANT_ACCOUNT_DAY
+    ASSISTANT_ACCOUNT_DAY,
+    /** Notices from people not signed in, per client address: each one sends an e-mail. */
+    NOTICE_IP,
+    /** Appeals, per contested decision's token or per account: each one reaches a moderator. */
+    APPEAL
 }

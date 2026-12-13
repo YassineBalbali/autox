@@ -112,7 +112,7 @@ public class AdminUserService {
         int revoked = refreshTokens.revokeAllSessions(target.getId(), TokenRevocationReason.ADMIN_REVOKED);
         record(actor, target, AdminUserAction.Type.SUSPEND, reason.trim(), previous.name(), UserStatus.SUSPENDED.name());
         // The reason is the statement's facts: the account holder reads it as written.
-        statements.suspension(target.getId(), reason.trim(), Instant.now());
+        statements.suspension(actor.getId(), target.getId(), reason.trim(), Instant.now());
         log.warn("Admin {} suspended user {}; {} session(s) revoked", actor.getId(), target.getId(), revoked);
         return result(target, revoked);
     }
@@ -162,7 +162,7 @@ public class AdminUserService {
         }
         profile.hide(reason.trim(), java.time.Instant.now());
         record(actor, target, AdminUserAction.Type.HIDE_DEALER_PAGE, reason.trim(), "VISIBLE", "HIDDEN");
-        statements.dealerPage(target.getId(), reason.trim(), Instant.now());
+        statements.dealerPage(actor.getId(), target.getId(), reason.trim(), Instant.now());
         log.warn("Admin {} hid the dealer page of user {}", actor.getId(), target.getId());
         proProfiles.flush();
         return result(target, 0);

@@ -141,15 +141,46 @@ public final class EmailTemplates {
                 page(escape(intro), "<p style=\"margin:0 0 16px\">" + escape(next) + "</p>", ""));
     }
 
-    /** What a report led to, and how to contest it. */
-    public static Rendered reportOutcome(String what, String decided, String contest, String termsLink) {
+    /**
+     * What a report led to. {@code contest}: how to contest a dismissal, or null when the content
+     * was acted on; the button is the contest link then, else the terms.
+     */
+    public static Rendered reportOutcome(String what, String decided, String contest, String link, String linkLabel) {
         String intro = "Vous nous avez signalé " + oneLine(what) + ".";
-        return new Rendered(
-                "Votre signalement : notre décision",
-                intro + "\n\n" + decided + "\n\n" + contest + "\n\nNos conditions d’utilisation :\n\n" + termsLink
-                        + "\n\n" + NO_REPLY,
-                page(escape(intro), "<p style=\"margin:0 0 16px\">" + escape(decided) + "</p><p style=\"margin:0 0 16px\">"
-                        + escape(contest) + "</p>" + button("Nos conditions d’utilisation", termsLink), ""));
+        String text = intro + "\n\n" + decided + (contest == null ? "" : "\n\n" + contest)
+                + "\n\n" + linkLabel + " :\n\n" + link + "\n\n" + NO_REPLY;
+        String html = "<p style=\"margin:0 0 16px\">" + escape(decided) + "</p>"
+                + (contest == null ? "" : "<p style=\"margin:0 0 16px\">" + escape(contest) + "</p>")
+                + button(linkLabel, link);
+        return new Rendered("Votre signalement : notre décision", text, page(escape(intro), html, ""));
+    }
+
+    /** The link that confirms a notice from someone not signed in, valid {@code validHours}. */
+    public static Rendered noticeConfirmation(String what, String link, long validHours) {
+        String intro = "Vous avez signalé " + oneLine(what) + " sur AutoX.";
+        String next = "Pour que votre signalement soit transmis à l’équipe de modération, confirmez votre adresse "
+                + "e-mail avec le bouton ci-dessous. Le lien est valable " + validHours + " heures. "
+                + "Si vous n’avez rien signalé, ignorez cet e-mail : rien ne sera transmis.";
+        return new Rendered("Confirmez votre signalement",
+                intro + "\n\n" + next + "\n\n" + link + "\n\n" + NO_REPLY,
+                page(escape(intro), "<p style=\"margin:0 0 16px\">" + escape(next) + "</p>"
+                        + button("Confirmer mon signalement", link), ""));
+    }
+
+    /**
+     * The answer to an appeal (DSA Art. 20(5)): what was contested, what was decided and why, and
+     * where else to turn.
+     */
+    public static Rendered appealDecided(String what, String decided, String reasons, String other, String link,
+                                         String linkLabel) {
+        String intro = "Vous avez contesté " + oneLine(what) + ".";
+        String text = intro + "\n\n" + decided + "\n\nMotifs : " + reasons + "\n\n" + other
+                + "\n\n" + linkLabel + " :\n\n" + link + "\n\n" + NO_REPLY;
+        String html = "<p style=\"margin:0 0 16px\">" + escape(decided) + "</p>"
+                + "<p style=\"margin:0 0 4px;font-weight:bold\">Motifs</p>"
+                + "<p style=\"margin:0 0 16px;white-space:pre-line\">" + escape(reasons) + "</p>"
+                + "<p style=\"margin:0 0 16px\">" + escape(other) + "</p>" + button(linkLabel, link);
+        return new Rendered("Votre contestation : notre décision", text, page(escape(intro), html, ""));
     }
 
     /**

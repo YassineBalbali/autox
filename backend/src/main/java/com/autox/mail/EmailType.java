@@ -14,5 +14,9 @@ public enum EmailType {
     /** A report has arrived (DSA Art. 16(4)). */
     REPORT_RECEIVED,
     /** What a report led to (DSA Art. 16(5)). */
-    REPORT_OUTCOME
+    REPORT_OUTCOME,
+    /** The link that confirms a notice from someone not signed in. */
+    NOTICE_CONFIRMATION,
+    /** The answer to an appeal (DSA Art. 20(5)). */
+    APPEAL_DECIDED
 }

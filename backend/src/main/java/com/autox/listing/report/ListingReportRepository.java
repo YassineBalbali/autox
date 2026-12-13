@@ -32,12 +32,52 @@ public class ListingReportRepository {
     /** Files a report. False when this person has already reported this listing. */
     public boolean insert(UUID listingId, UUID reporterId, ListingReportReason reason, String note, Instant now) {
         return jdbc.update("""
-                INSERT INTO listing_report (id, listing_id, reporter_id, reason, note, created_at)
-                     VALUES (:id, :listing, :reporter, :reason, :note, :now)
+                INSERT INTO listing_report (id, listing_id, reporter_id, reason, note, created_at, good_faith)
+                     VALUES (:id, :listing, :reporter, :reason, :note, :now, TRUE)
                 ON CONFLICT (listing_id, reporter_id) DO NOTHING
                 """, new MapSqlParameterSource("id", UuidV7.generate())
                 .addValue("listing", listingId).addValue("reporter", reporterId)
                 .addValue("reason", reason.name()).addValue("note", note).addValue("now", Timestamp.from(now))) == 1;
+    }
+
+    /** A notice from someone not signed in, once its address is confirmed. False when that address already reported it. */
+    public boolean insertNotice(UUID listingId, String name, String email, ListingReportReason reason, String note,
+                                Instant now) {
+        return jdbc.update("""
+                INSERT INTO listing_report (id, listing_id, reporter_name, reporter_email, reason, note, created_at,
+                                            good_faith)
+                     VALUES (:id, :listing, :name, :email, :reason, :note, :now, TRUE)
+                ON CONFLICT DO NOTHING
+                """, new MapSqlParameterSource("id", UuidV7.generate()).addValue("listing", listingId)
+                .addValue("name", name).addValue("email", email).addValue("reason", reason.name())
+                .addValue("note", note).addValue("now", Timestamp.from(now))) == 1;
+    }
+
+    /** A notice waiting for its address to be confirmed. */
+    public void insertPending(UUID listingId, String name, String email, ListingReportReason reason, String note,
+                              String tokenHash, Instant now, Instant expiresAt) {
+        jdbc.update("""
+                INSERT INTO pending_notice (id, listing_id, reporter_name, reporter_email, reason, note, token_hash,
+                                            created_at, expires_at)
+                     VALUES (:id, :listing, :name, :email, :reason, :note, :hash, :now, :expires)
+                """, new MapSqlParameterSource("id", UuidV7.generate()).addValue("listing", listingId)
+                .addValue("name", name).addValue("email", email).addValue("reason", reason.name())
+                .addValue("note", note).addValue("hash", tokenHash).addValue("now", Timestamp.from(now))
+                .addValue("expires", Timestamp.from(expiresAt)));
+    }
+
+    /** The waiting notice a link opens, and removes it: a link works once. Empty when expired or unknown. */
+    public Optional<Pending> takePending(String tokenHash, Instant now) {
+        return jdbc.query("""
+                DELETE FROM pending_notice WHERE token_hash = :hash AND expires_at > :now
+                RETURNING listing_id, reporter_name, reporter_email, reason, note
+                """, new MapSqlParameterSource("hash", tokenHash).addValue("now", Timestamp.from(now)),
+                (rs, n) -> new Pending(rs.getObject("listing_id", UUID.class), rs.getString("reporter_name"),
+                        rs.getString("reporter_email"), ListingReportReason.valueOf(rs.getString("reason")),
+                        rs.getString("note"))).stream().findFirst();
+    }
+
+    public record Pending(UUID listingId, String name, String email, ListingReportReason reason, String note) {
     }
 
     public boolean reportedBy(UUID listingId, UUID reporterId) {
@@ -54,12 +94,13 @@ public class ListingReportRepository {
                        l.title, l.status, l.price_amount, l.price_currency_code, l.leasing_monthly,
                        s.id AS seller_id, s.display_name AS seller_name, s.role AS seller_role,
                        u.id AS reporter_id, u.display_name AS reporter_name, u.role AS reporter_role,
+                       r.reporter_name AS notifier_name, r.reporter_email AS notifier_email, r.good_faith,
                        (SELECT count(*) FROM listing_report o WHERE o.listing_id = r.listing_id AND o.resolution IS NULL)
                            AS open_on_listing
                   FROM listing_report r
                   JOIN listing l ON l.id = r.listing_id
                   JOIN app_user s ON s.id = l.seller_id
-                  JOIN app_user u ON u.id = r.reporter_id
+                  LEFT JOIN app_user u ON u.id = r.reporter_id
                  WHERE r.resolution IS NULL
                  ORDER BY r.created_at, r.id
                  LIMIT :limit OFFSET :offset
@@ -77,8 +118,12 @@ public class ListingReportRepository {
                         rs.getObject("leasing_monthly", Long.class),
                         new Party(rs.getObject("seller_id", UUID.class), rs.getString("seller_name"),
                                 UserRole.valueOf(rs.getString("seller_role"))),
-                        new Party(rs.getObject("reporter_id", UUID.class), rs.getString("reporter_name"),
-                                UserRole.valueOf(rs.getString("reporter_role"))),
+                        rs.getObject("reporter_id", UUID.class) == null ? null
+                                : new Party(rs.getObject("reporter_id", UUID.class), rs.getString("reporter_name"),
+                                        UserRole.valueOf(rs.getString("reporter_role"))),
+                        rs.getString("notifier_name"),
+                        rs.getString("notifier_email"),
+                        rs.getBoolean("good_faith"),
                         rs.getInt("open_on_listing")));
     }
 
@@ -102,7 +147,8 @@ public class ListingReportRepository {
 
     public record Row(UUID id, ListingReportReason reason, String note, Instant reportedAt, UUID listingId,
                       String title, String status, long priceAmount, String currencyCode, Long leasingMonthly,
-                      Party seller, Party reporter, int openOnListing) {
+                      Party seller, Party reporter, String notifierName, String notifierEmail, boolean goodFaith,
+                      int openOnListing) {
     }
 
     public record Target(UUID listingId, ListingReportReason reason, boolean open) {

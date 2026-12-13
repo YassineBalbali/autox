@@ -260,7 +260,7 @@ public class MessagingService {
         ReportNotices.FirstReport first = notices.firstOpenOnMessage(messageId).orElseThrow();
         repository.hide(messageId, moderatorId, now);
         notices.closeOnMessage(messageId, ReportNotices.Outcome.ACTION_TAKEN, moderatorId, now);
-        statements.message(messageId, MessageReportReason.valueOf(first.reason()),
+        statements.message(moderatorId, messageId, MessageReportReason.valueOf(first.reason()),
                 new Statements.Trigger(DecisionSource.USER_NOTICE, first.at()), now);
     }
 

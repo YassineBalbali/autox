@@ -14,6 +14,7 @@ import java.util.UUID;
  * @param trigger     what led to the decision, and that a person took it
  * @param rule        the rule applied: the article of the terms of use, quoted
  * @param reversedAt  when the decision was undone (the listing put back, the account reactivated)
+ * @param appeal      the person's appeal against it, if they made one
  */
 public record StatementOfReasons(
         UUID id,
@@ -35,5 +36,6 @@ public record StatementOfReasons(
         Instant decidedAt,
         Instant reversedAt,
         @Schema(description = "Until when the decision can be contested: six months after it.")
-        Instant contestableUntil) {
+        Instant contestableUntil,
+        AppealSummary appeal) {
 }

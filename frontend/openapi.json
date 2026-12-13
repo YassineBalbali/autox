@@ -64,6 +64,10 @@
       "description": "A description of a car turned into search filters. Optional: see /capabilities. No authentication."
     },
     {
+      "name": "Moderation",
+      "description": "Notices and appeals. No account needed."
+    },
+    {
       "name": "Reference",
       "description": "Enum values, equipment vocabulary and the vehicle catalogue"
     },
@@ -4877,6 +4881,349 @@
           }
         ]
       }
+    },
+    "/api/v1/report-appeals": {
+      "post": {
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "Contests a dismissed report: within six months, once (409 otherwise).",
+        "description": "Contests a dismissed report: within six months, once (409 otherwise).",
+        "operationId": "contestReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportAppealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppealSummary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/report-appeals/lookup": {
+      "post": {
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "What the link in an outcome e-mail lets its holder contest.",
+        "description": "What the link in an outcome e-mail lets its holder contest. 404 for an unknown link.",
+        "operationId": "reportAppeal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportAppealView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notices/confirm": {
+      "post": {
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "The link in the confirmation e-mail.",
+        "description": "The link in the confirmation e-mail. 404 when it expired, was used, or is unknown.",
+        "operationId": "confirmNotice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeConfirmation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/decisions/{id}/appeal": {
+      "post": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Contests one of the caller's decisions (DSA Art.",
+        "description": "Contests one of the caller's decisions (DSA Art. 20): within six months, once, and not one\n already undone (409). Another moderator decides; the answer comes by e-mail.",
+        "operationId": "contestDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppealSummary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/listings/{listingId}/notice": {
+      "post": {
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "A notice about a listing from someone not signed in.",
+        "description": "A notice about a listing from someone not signed in. 202: a link is sent to the address,\n and the notice reaches the moderators once it is opened. 429 past five an hour.",
+        "operationId": "noticeListing",
+        "parameters": [
+          {
+            "name": "listingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/appeals/{id}/decision": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Decides an appeal: the decision stands, or it is undone.",
+        "description": "Decides an appeal: the decision stands, or it is undone. 409 when it is decided already, or\n when the caller took the contested decision and another administrator can decide instead.",
+        "operationId": "decideAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/appeals": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Open appeals, oldest first.",
+        "description": "Open appeals, oldest first.",
+        "operationId": "openAppeals",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponseAdminAppeal"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -6227,6 +6574,9 @@
         "type": "string",
         "description": "Why someone reports a listing. Mirrors <code>ck_listing_report_reason</code>.",
         "enum": [
+          "ILLEGAL_CONTENT",
+          "COUNTERFEIT",
+          "STOLEN_VEHICLE",
           "SCAM",
           "MISLEADING",
           "INAPPROPRIATE",
@@ -6241,14 +6591,20 @@
           },
           "note": {
             "type": "string",
-            "description": "optional, except with <code>OTHER</code>, where it says what is wrong",
+            "description": "the explanation: optional, except with <code>ILLEGAL_CONTENT</code> (why it is illegal) and\n                  <code>OTHER</code> (what is wrong)",
             "maxLength": 1000,
             "minLength": 0
+          },
+          "goodFaith": {
+            "type": "boolean",
+            "description": "« Je déclare de bonne foi que les informations sont exactes », which must be ticked"
           }
         },
         "required": [
+          "goodFaith",
           "reason"
-        ]
+        ],
+        "description": "A report from someone signed in (DSA Art. 16)."
       },
       "ImageUploadRequest": {
         "type": "object",
@@ -9343,16 +9699,30 @@
             "$ref": "#/components/schemas/Party"
           },
           "reporter": {
-            "$ref": "#/components/schemas/Party"
+            "$ref": "#/components/schemas/Party",
+            "description": "The reporter's account; null for a notice from someone not signed in."
           },
           "openOnListing": {
             "type": "integer",
             "format": "int32",
             "description": "how many open reports the listing has, this one included"
+          },
+          "notifierName": {
+            "type": "string",
+            "description": "A notice from someone not signed in: the name they gave."
+          },
+          "notifierEmail": {
+            "type": "string",
+            "description": "A notice from someone not signed in: the address they confirmed."
+          },
+          "goodFaith": {
+            "type": "boolean",
+            "description": "Whether the good-faith statement was ticked; false on reports from before it was asked."
           }
         },
         "required": [
           "currencyCode",
+          "goodFaith",
           "listingId",
           "listingStatus",
           "openOnListing",
@@ -9360,7 +9730,6 @@
           "reason",
           "reportId",
           "reportedAt",
-          "reporter",
           "seller",
           "title"
         ]
@@ -10959,6 +11328,306 @@
             "type": "string",
             "format": "date-time",
             "description": "Until when the decision can be contested: six months after it."
+          },
+          "appeal": {
+            "$ref": "#/components/schemas/AppealSummary",
+            "description": "the person's appeal against it, if they made one"
+          }
+        }
+      },
+      "ReportAppealRequest": {
+        "type": "object",
+        "description": "An appeal against a dismissed report: the token from the outcome e-mail, and why.",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "text",
+          "token"
+        ]
+      },
+      "AppealStatus": {
+        "type": "string",
+        "description": "Where an appeal stands (DSA Art. 20).",
+        "enum": [
+          "PENDING",
+          "UPHELD",
+          "REVERSED"
+        ]
+      },
+      "AppealSummary": {
+        "type": "object",
+        "description": "An appeal as its author sees it.",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/AppealStatus"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reasons": {
+            "type": "string",
+            "description": "the moderator's reasons, once decided"
+          }
+        },
+        "required": [
+          "status",
+          "submittedAt"
+        ]
+      },
+      "TokenRequest": {
+        "type": "object",
+        "description": "The token from a link in an e-mail. In the body, not the URL, so it stays out of the access logs.",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "ReportAppealView": {
+        "type": "object",
+        "description": "A dismissed report, as the link in its outcome e-mail shows it to its author.",
+        "properties": {
+          "what": {
+            "type": "string",
+            "description": "what was reported, in words: « l’annonce « … » »"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "when it was dismissed; null while it is back in the queue after an appeal"
+          },
+          "contestableUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "until when the dismissal can be contested"
+          },
+          "appeal": {
+            "$ref": "#/components/schemas/AppealSummary",
+            "description": "the appeal against it, if one was made"
+          }
+        },
+        "required": [
+          "what"
+        ]
+      },
+      "NoticeConfirmation": {
+        "type": "object",
+        "description": "A notice confirmed: it has reached the moderators.",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "listingTitle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "listingId"
+        ]
+      },
+      "AppealRequest": {
+        "type": "object",
+        "description": "Why the decision is wrong, in the appellant's words.",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "NoticeRequest": {
+        "type": "object",
+        "description": "A notice from someone not signed in (DSA Art. 16): as a report, with a name and an address,\n which a link sent there confirms before the notice reaches the moderators.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ListingReportReason"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          },
+          "goodFaith": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "goodFaith",
+          "name",
+          "reason"
+        ]
+      },
+      "AppealDecision": {
+        "type": "string",
+        "description": "What a moderator decides on an appeal.",
+        "enum": [
+          "UPHOLD",
+          "REVERSE"
+        ]
+      },
+      "AppealDecisionRequest": {
+        "type": "object",
+        "description": "A moderator's answer to an appeal: the decision, and the reasons the appellant receives.",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/AppealDecision"
+          },
+          "reasons": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "decision",
+          "reasons"
+        ]
+      },
+      "AdminAppeal": {
+        "type": "object",
+        "description": "An open appeal, for the administrators.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AppealKind"
+          },
+          "restriction": {
+            "$ref": "#/components/schemas/Restriction",
+            "description": "what the contested decision restricted; null for a dismissed report"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appellantName": {
+            "type": "string",
+            "description": "who contests: the account's display name, or the name a notice gave"
+          },
+          "text": {
+            "type": "string"
+          },
+          "contested": {
+            "type": "string",
+            "description": "the contested decision, in words: the statement's summary, or the report"
+          },
+          "reason": {
+            "type": "string",
+            "description": "its reason in words"
+          },
+          "details": {
+            "type": "string",
+            "description": "what the moderator told the person, or what the reporter wrote"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "when the contested decision was taken"
+          },
+          "listingId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "the listing concerned, to open it, when there is one"
+          },
+          "originalModeratorName": {
+            "type": "string",
+            "description": "who took the contested decision, when known"
+          },
+          "decidedByYou": {
+            "type": "boolean",
+            "description": "whether the caller took the contested decision"
+          },
+          "anotherModeratorMustDecide": {
+            "type": "boolean",
+            "description": "whether the caller took it and someone else can decide: the caller cannot"
+          }
+        },
+        "required": [
+          "anotherModeratorMustDecide",
+          "contested",
+          "decidedByYou",
+          "id",
+          "kind",
+          "submittedAt",
+          "text"
+        ]
+      },
+      "AppealKind": {
+        "type": "string",
+        "description": "What is contested.",
+        "enum": [
+          "DECISION",
+          "LISTING_REPORT",
+          "MESSAGE_REPORT"
+        ]
+      },
+      "PageResponseAdminAppeal": {
+        "type": "object",
+        "description": "The envelope every list endpoint returns.\n\n <p>Spring's own <code>Page</code> serialises its internal structure, which would tie the\n public contract to a Spring Data version. This is our shape, and it is the only\n one a mobile client has to understand.\n\n <p>Offset paging is correct for admin tables. Public search will use a keyset\n cursor instead — same envelope, with a <code>nextCursor</code> added — because offset\n paging skips and repeats rows while listings are being inserted underneath.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAppeal"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNext": {
+            "type": "boolean"
           }
         }
       }

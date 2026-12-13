@@ -41,6 +41,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       person concerned) are deleted {@link #STATEMENTS} after the decision: well past the six
  *       months in which it can be contested. The decision itself stays in the listing's history
  *       (moderation_action) or the administration log.</li>
+ *   <li><b>Notices from people not signed in</b> (listing_report without an account: a name, an
+ *       address, a text) are deleted {@link #NOTICES} after they were decided; those never
+ *       confirmed (pending_notice) when their link expires.</li>
+ *   <li><b>Appeals</b> (moderation_appeal) are deleted {@link #APPEALS} after they were decided.</li>
  * </ul>
  */
 @Component
@@ -55,6 +59,8 @@ public class DataRetentionSweeper {
     /** Matches the bound in the trigger on pro_verification_decision (V34). */
     static final Period PRO_DECISIONS_AFTER_DELETION = Period.ofMonths(6);
     static final Duration STATEMENTS = Duration.ofDays(365);
+    static final Duration NOTICES = Duration.ofDays(365);
+    static final Duration APPEALS = Duration.ofDays(365);
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ListingPurge listings;
@@ -77,7 +83,7 @@ public class DataRetentionSweeper {
 
     /** What one run erased. */
     public record Swept(int listings, int objects, int conversations, int messagesErased, int adminActions,
-                        int proDecisions, int statements) {
+                        int proDecisions, int statements, int notices, int pendingNotices, int appeals) {
     }
 
     /** One run, as of {@code now}, in one transaction. Called by {@link #sweep()}, and by tests with a clock of their own. */
@@ -93,6 +99,8 @@ public class DataRetentionSweeper {
                 .addValue("proAccountsDeletedBefore", Timestamp.from(
                         now.atOffset(ZoneOffset.UTC).minus(PRO_DECISIONS_AFTER_DELETION).toInstant()))
                 .addValue("statementsBefore", Timestamp.from(now.minus(STATEMENTS)))
+                .addValue("noticesBefore", Timestamp.from(now.minus(NOTICES)))
+                .addValue("appealsBefore", Timestamp.from(now.minus(APPEALS)))
                 .addValue("now", Timestamp.from(now));
 
         ListingPurge.Purged purged = listings.purge(jdbc.queryForList(
@@ -124,16 +132,22 @@ public class DataRetentionSweeper {
 
         int statements = jdbc.update("DELETE FROM statement_of_reasons WHERE decided_at < :statementsBefore", params);
 
+        int appeals = jdbc.update("DELETE FROM moderation_appeal WHERE decided_at < :appealsBefore", params);
+        int notices = jdbc.update(
+                "DELETE FROM listing_report WHERE reporter_id IS NULL AND resolved_at < :noticesBefore", params);
+        int pending = jdbc.update("DELETE FROM pending_notice WHERE expires_at < :now", params);
+
         Swept swept = new Swept(purged.listings(), purged.objects(), conversations, erased, adminActions, proDecisions,
-                statements);
+                statements, notices, pending, appeals);
         if (swept.listings() + swept.conversations() + swept.messagesErased() + swept.adminActions()
-                + swept.proDecisions() + swept.statements() > 0) {
+                + swept.proDecisions() + swept.statements() + notices + pending + appeals > 0) {
             log.info("Retention: erased {} deleted listing(s) ({} stored object(s)), {} conversation(s), "
                     + "the text of {} message(s) from deleted accounts, {} administration log entr(ies), "
                     + "{} « Pro vérifié » decision(s) of accounts deleted over six months ago, "
-                    + "{} statement(s) of reasons over a year old",
+                    + "{} statement(s) of reasons over a year old, {} notice(s) and {} appeal(s) decided over a "
+                    + "year ago, {} unconfirmed notice(s)",
                     swept.listings(), swept.objects(), swept.conversations(), swept.messagesErased(),
-                    swept.adminActions(), swept.proDecisions(), swept.statements());
+                    swept.adminActions(), swept.proDecisions(), swept.statements(), notices, appeals, pending);
         }
         return swept;
     }

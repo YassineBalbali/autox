@@ -99,7 +99,7 @@ class StatementsIntegrationTest extends AbstractIntegrationTest {
                     Integer.class)).isEqualTo(2);
             for (JsonNode who : List.of(reporter, second)) {
                 assertThat((String) lastMail(email(who), "REPORT_OUTCOME").get("body_text"))
-                        .contains("nous avons retiré cette annonce").contains("contester");
+                        .contains("nous avons retiré cette annonce").doesNotContain("Contester cette décision");
             }
             assertThat(jdbcTemplate.queryForObject(
                     "SELECT source FROM moderation_action WHERE action = 'REMOVE'", String.class)).isEqualTo("USER_NOTICE");
@@ -244,7 +244,7 @@ class StatementsIntegrationTest extends AbstractIntegrationTest {
 
     private ResultActions report(JsonNode who, String listingId, String reason) throws Exception {
         return mockMvc.perform(post("/api/v1/listings/" + listingId + "/report").header(HttpHeaders.AUTHORIZATION, bearer(who))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"" + reason + "\"}"));
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"" + reason + "\",\"goodFaith\":true}"));
     }
 
     private void adminPost(String path, Map<String, String> body) throws Exception {

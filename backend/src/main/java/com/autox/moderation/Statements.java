@@ -62,9 +62,9 @@ public class Statements {
     }
 
     /** A listing refused or taken down. {@code facts}: what the moderator wrote for the seller, or null. */
-    public StatementOfReasons listing(UUID sellerId, UUID listingId, String title, boolean rejected,
+    public StatementOfReasons listing(UUID moderatorId, UUID sellerId, UUID listingId, String title, boolean rejected,
                                       ModerationReason reason, String facts, Trigger trigger, Instant at) {
-        return issue(sellerId, rejected ? Restriction.LISTING_REJECTED : Restriction.LISTING_REMOVED, listingId,
+        return issue(moderatorId, sellerId, rejected ? Restriction.LISTING_REJECTED : Restriction.LISTING_REMOVED, listingId,
                 title, reason.name(), StatementWording.LISTING_REASONS.get(reason), facts,
                 StatementWording.listingRule(reason), trigger, at);
     }
@@ -73,8 +73,8 @@ public class Statements {
      * A message hidden, its sender told. {@code reason}: the first report's; the label names the
      * message by its date and the listing its conversation is about.
      */
-    public Optional<StatementOfReasons> message(UUID messageId, MessageReportReason reason, Trigger trigger,
-                                                Instant at) {
+    public Optional<StatementOfReasons> message(UUID moderatorId, UUID messageId, MessageReportReason reason,
+                                                Trigger trigger, Instant at) {
         return jdbc.query("""
                         SELECT m.sender_id, m.created_at, l.title
                           FROM message m JOIN conversation c ON c.id = m.conversation_id
@@ -87,20 +87,20 @@ public class Statements {
                             return new Object[] {rs.getObject("sender_id", UUID.class), label};
                         })
                 .stream().findFirst()
-                .map(found -> issue((UUID) found[0], Restriction.MESSAGE_HIDDEN, messageId, (String) found[1],
+                .map(found -> issue(moderatorId, (UUID) found[0], Restriction.MESSAGE_HIDDEN, messageId, (String) found[1],
                         reason.name(), StatementWording.MESSAGE_REASONS.get(reason), null,
                         StatementWording.messageRule(), trigger, at));
     }
 
     /** An account suspended. {@code reason}: the administrator's, as typed: it is the facts. */
-    public StatementOfReasons suspension(UUID userId, String reason, Instant at) {
-        return issue(userId, Restriction.ACCOUNT_SUSPENDED, userId, null, null, null, reason,
+    public StatementOfReasons suspension(UUID adminId, UUID userId, String reason, Instant at) {
+        return issue(adminId, userId, Restriction.ACCOUNT_SUSPENDED, userId, null, null, null, reason,
                 StatementWording.accountRule(), new Trigger(DecisionSource.OWN_INITIATIVE, null), at);
     }
 
     /** A dealer page hidden. {@code reason}: the administrator's, as typed. */
-    public StatementOfReasons dealerPage(UUID userId, String reason, Instant at) {
-        return issue(userId, Restriction.DEALER_PAGE_HIDDEN, userId, null, null, null, reason,
+    public StatementOfReasons dealerPage(UUID adminId, UUID userId, String reason, Instant at) {
+        return issue(adminId, userId, Restriction.DEALER_PAGE_HIDDEN, userId, null, null, null, reason,
                 StatementWording.dealerPageRule(), new Trigger(DecisionSource.OWN_INITIATIVE, null), at);
     }
 
@@ -116,14 +116,14 @@ public class Statements {
     /** The person's own statements, newest first. */
     @Transactional(readOnly = true)
     public List<StatementOfReasons> of(UUID userId) {
-        return jdbc.query(SELECT + " WHERE user_id = :user ORDER BY decided_at DESC, id DESC",
+        return jdbc.query(SELECT + " WHERE s.user_id = :user ORDER BY s.decided_at DESC, s.id DESC",
                 new MapSqlParameterSource("user", userId), Statements::row);
     }
 
     /** One of the person's own statements; 404 for anyone else's. */
     @Transactional(readOnly = true)
     public StatementOfReasons get(UUID userId, UUID id) {
-        return jdbc.query(SELECT + " WHERE user_id = :user AND id = :id",
+        return jdbc.query(SELECT + " WHERE s.user_id = :user AND s.id = :id",
                         new MapSqlParameterSource("user", userId).addValue("id", id), Statements::row)
                 .stream().findFirst().orElseThrow(() -> ApiException.notFound("Statement " + id));
     }
@@ -131,7 +131,7 @@ public class Statements {
     /** Every statement decided in [from, to), oldest first: the administrators' export. */
     @Transactional(readOnly = true)
     public List<StatementOfReasons> decidedBetween(Instant from, Instant to) {
-        return jdbc.query(SELECT + " WHERE decided_at >= :from AND decided_at < :to ORDER BY decided_at, id",
+        return jdbc.query(SELECT + " WHERE s.decided_at >= :from AND s.decided_at < :to ORDER BY s.decided_at, s.id",
                 new MapSqlParameterSource("from", Timestamp.from(from)).addValue("to", Timestamp.from(to)),
                 Statements::row);
     }
@@ -140,7 +140,7 @@ public class Statements {
         return decidedAt.atOffset(ZoneOffset.UTC).plus(CONTEST_PERIOD).toInstant();
     }
 
-    private StatementOfReasons issue(UUID userId, Restriction restriction, UUID subjectId, String subjectLabel,
+    private StatementOfReasons issue(UUID moderatorId, UUID userId, Restriction restriction, UUID subjectId, String subjectLabel,
                                      String reasonCode, String reasonLabel, String facts, String rule,
                                      Trigger trigger, Instant at) {
         String kept = facts == null || facts.isBlank() ? null : facts.strip();
@@ -150,20 +150,20 @@ public class Statements {
         jdbc.update("""
                 INSERT INTO statement_of_reasons
                        (id, user_id, restriction, subject_id, subject_label, reason_code, summary_text, reason_label,
-                        trigger_text, facts, ground, rule_text, source, notice_received_at, decided_at)
+                        trigger_text, facts, ground, rule_text, source, notice_received_at, decided_at, decided_by)
                 VALUES (:id, :user, :restriction, :subject, :label, :reason, :summary, :reasonLabel,
-                        :trigger, :facts, 'CONTRACTUAL', :rule, :source, :notice, :at)
+                        :trigger, :facts, 'CONTRACTUAL', :rule, :source, :notice, :at, :moderator)
                 """, new MapSqlParameterSource("id", id)
                 .addValue("user", userId).addValue("restriction", restriction.name())
                 .addValue("subject", subjectId).addValue("label", subjectLabel).addValue("reason", reasonCode)
                 .addValue("summary", summary).addValue("reasonLabel", reasonLabel).addValue("trigger", triggerText)
                 .addValue("facts", kept).addValue("rule", rule).addValue("source", trigger.source().name())
                 .addValue("notice", trigger.noticeReceivedAt() == null ? null : Timestamp.from(trigger.noticeReceivedAt()))
-                .addValue("at", Timestamp.from(at)));
+                .addValue("at", Timestamp.from(at)).addValue("moderator", moderatorId));
 
         StatementOfReasons statement = new StatementOfReasons(id, restriction, subjectId, subjectLabel, summary,
                 reasonCode, reasonLabel, kept, triggerText, DecisionGround.CONTRACTUAL, rule, trigger.source(),
-                false, false, trigger.noticeReceivedAt(), at, null, contestableUntil(at));
+                false, false, trigger.noticeReceivedAt(), at, null, contestableUntil(at), null);
         // The address as it is now; an account already deleted has none to write to.
         jdbc.query("SELECT email FROM app_user WHERE id = :id AND deleted_at IS NULL",
                         new MapSqlParameterSource("id", userId), (rs, n) -> rs.getString("email"))
@@ -188,10 +188,13 @@ public class Statements {
     }
 
     private static final String SELECT = """
-            SELECT id, restriction, subject_id, subject_label, summary_text, reason_code, reason_label, facts,
-                   trigger_text, ground, rule_text, source, automated_detection, automated_decision,
-                   notice_received_at, decided_at, reversed_at
-              FROM statement_of_reasons""";
+            SELECT s.id, s.restriction, s.subject_id, s.subject_label, s.summary_text, s.reason_code, s.reason_label,
+                   s.facts, s.trigger_text, s.ground, s.rule_text, s.source, s.automated_detection,
+                   s.automated_decision, s.notice_received_at, s.decided_at, s.reversed_at,
+                   a.created_at AS appeal_at, a.decision AS appeal_decision, a.decided_at AS appeal_decided_at,
+                   a.reasons AS appeal_reasons
+              FROM statement_of_reasons s
+              LEFT JOIN moderation_appeal a ON a.statement_id = s.id""";
 
     private static StatementOfReasons row(ResultSet rs, int n) throws SQLException {
         Instant decided = rs.getTimestamp("decided_at").toInstant();
@@ -203,6 +206,6 @@ public class Statements {
                 rs.getString("trigger_text"), DecisionGround.valueOf(rs.getString("ground")), rs.getString("rule_text"),
                 DecisionSource.valueOf(rs.getString("source")), rs.getBoolean("automated_detection"),
                 rs.getBoolean("automated_decision"), notice == null ? null : notice.toInstant(), decided,
-                reversed == null ? null : reversed.toInstant(), contestableUntil(decided));
+                reversed == null ? null : reversed.toInstant(), contestableUntil(decided), Appeals.summary(rs));
     }
 }

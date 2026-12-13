@@ -175,6 +175,9 @@ public class ReferenceService {
         // Moderation decisions, as told to the person concerned.
         published.put("Restriction", com.autox.moderation.Restriction.class);
         published.put("DecisionSource", com.autox.moderation.DecisionSource.class);
+        published.put("AppealStatus", com.autox.moderation.AppealStatus.class);
+        published.put("AppealDecision", com.autox.moderation.AppealDecision.class);
+        published.put("AppealKind", com.autox.moderation.AdminAppeal.Kind.class);
         published.put("DecisionGround", com.autox.moderation.DecisionGround.class);
         // Included on purpose: clients are told to branch on `code`, so the set of codes they
         // may receive is part of the contract, not an implementation detail.
