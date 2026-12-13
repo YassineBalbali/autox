@@ -72,6 +72,9 @@ The privacy and cookies pages describe the code, and have to change with it:
 | « Pro vérifié » decisions: while the account exists, then 6 months after its deletion | `DataRetentionSweeper.PRO_DECISIONS_AFTER_DELETION`; the trigger on `pro_verification_decision` (V34) |
 | Statements of reasons: a year after the decision, or with the account | `DataRetentionSweeper.STATEMENTS`; `AccountDeletionService` (`statement_of_reasons`, V35) |
 | Terms, the paragraph on statements (`data-terms="statements"`) and the anchors `#interdits`, `#moderation` the e-mails link to | `terms-page.ts`; `Statements`, `ReportNotices` |
+| Notices without an account: unconfirmed 24 hours, confirmed a year after the decision (`data-retention="notices"`) | `ListingReportService.NOTICE_LINK_VALIDITY`; `DataRetentionSweeper.NOTICES` (`pending_notice`, `listing_report.reporter_email`, V36) |
+| Appeals: a year after the answer, or with the account (`data-retention="appeals"`) | `DataRetentionSweeper.APPEALS`; `AccountDeletionService` (`moderation_appeal`, V36) |
+| Terms 5: reporting without an account, good faith; contesting once within 6 months, before someone else, and what undoing does (`data-terms="appeals"`) | `ListingReportService`, `Appeals` (who may decide, the undo per restriction) |
 | Photo metadata removed | `ListingImageService.rewriteStoredOriginal` |
 | Text of the smart search sent to Groq, not stored | `GroqSearchInterpreter`; `InterpretUsage` counts only |
 | The assistant (`/confidentialite#assistant`): what is sent to Groq (the message, the last four, each listing's catalogue make and model, year, mileage, price or monthly rent, fuel, gearbox and damage flag, the last search's criteria, the car described, the rules; no seller text), contact details removed first, no conversation stored, daily counts, hourly tokens erased after 48 hours, Groq in the US with Zero Data Retention | `AssistantPrompt.user`; `ContactMask`; `AssistantUsage` (`assistant_usage`, `assistant_token_hour`); the web's `Assistant` service holds the conversation in memory; ZDR is a setting of the Groq account, checked 29 November 2026 |
@@ -117,7 +120,7 @@ address, then queues one last e-mail to it (`ACCOUNT_DELETED`, through the outbo
 photos (links valid six hours) and price history, conversations (the other party by display name;
 a message they wrote and a moderator hid, without its text), saved searches, sessions, and the
 moderation decisions that concern the person (`moderationDecisions`: the statements of reasons as
-sent).
+sent), and the person's appeals (`appeals`).
 
 **Statements of reasons** (`statement_of_reasons`, V35) are deleted with the account, and a year
 after the decision by the retention job (owner's decision, December 2026: long enough for the

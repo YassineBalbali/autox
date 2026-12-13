@@ -600,3 +600,49 @@ authority order).
 (administrators, a year at most) gives the statements in the EU transparency database's fields
 (`TransparencyFormat`), without titles or facts. Nothing is sent to the EU.
 
+## Notices and appeals: trust & safety M2 (December 2026)
+
+Web, app and API. Migration **V36** (`V36__notices_and_appeals.sql`), applied by Flyway at
+start-up. The plan is `docs/trust-safety-plan.md` (§2.3, §2.4; D6, D11). Screenshots:
+`docs/screenshots/moderation-m2/` (the e-mails, the web at 1440 and 360 px, `android/` on the
+Pixel 9 emulator; a local API with the demo data, nothing in production).
+
+**Notices without an account** (DSA Art. 16, D6): on the web, « Signaler cette annonce » is open
+to a visitor not signed in, who gives a name and an address. The notice waits in `pending_notice`
+(the token's hash, 24 hours) until the link e-mailed there (`NOTICE_CONFIRMATION`) is opened:
+`/signalement/confirmer?jeton=`, which posts the token, so a mail scanner fetching the link
+confirms nothing. Confirmed, it becomes a `listing_report` with `reporter_email`, one per address
+and listing, and follows the M1 path (acknowledgement, outcome). Five notices an hour per address
+(`NOTICE_IP`). The app keeps reporting to signed-in people.
+
+- **Every listing report declares good faith** (`good_faith`; the checkbox is required on the web
+  and in the app). Reports made before V36 read « false » and the admin screen says nothing.
+- **Three reasons**: illegal content, counterfeit, stolen vehicle; a note is required for illegal
+  content, as for « Autre » (`canSubmitReport`, the shared fixtures).
+- **Message reports are unchanged**: no good-faith box, signed in only.
+
+**Appeals** (Art. 20): `moderation_appeal`, one per decision.
+
+- **The person restricted** contests from the decision page (« Mon compte → Décisions », and the
+  app's « Décisions de modération »): a text up to 4,000 characters, within the 6 months, once, not
+  for a decision already undone. Ten a day per account (`APPEAL`).
+- **A reporter whose report was dismissed** contests through « Contester cette décision » in the
+  outcome e-mail: `/signalement/contester?jeton=`, no account needed; the token's hash is on the
+  report. A report that led to action carries no link.
+- **Admin « Contestations »** (`/admin/contestations`, a badge in the menu): oldest first, the
+  waiting time first (red after a week), what was decided, by whom, and the appellant's text.
+  Reasons are required; they go to the appellant as written (`APPEAL_DECIDED`).
+- **Another moderator decides** (`statement_of_reasons.decided_by`, V36). The one who took the
+  decision is refused (409) while another administrator exists; alone, they may, and
+  `same_moderator` records it. Statements from before V36 have no author: anyone may decide.
+- **Reversing undoes**: a removed listing back online, a hidden message shown, a suspended account
+  reactivated, a hidden dealer page shown; the statement is marked « Annulée ». A dismissed report
+  goes back into the queue.
+- **Kept** a year after the answer, then deleted, or with the account; in the data export.
+
+**Admin tab bar**: six entries now, on one row at 360 px (« Signalés », « Comptes » as short
+labels); it had wrapped onto two rows since « Professionnels » was added.
+
+**Fixed on the way**: the terms link in the decision page and in the report e-mails pointed to
+`/conditions`, which does not exist; it is `/conditions-generales`.
+

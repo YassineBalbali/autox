@@ -1,12 +1,10 @@
 <div class="stack moderation">
   <header>
     <p class="moderation__section">Administration</p>
-    <h1 class="page-title">
-      Contestations
-      @if (state() === 'ready' && total() > 0) {
-        <span class="meta" data-count>{{ total() }} en attente</span>
-      }
-    </h1>
+    <h1 class="page-title">Contestations</h1>
+    @if (state() === 'ready' && total() > 0) {
+      <p class="meta appeal-count" data-count>{{ total() }} en attente</p>
+    }
     <p class="lede">
       Les décisions contestées, de la plus ancienne à la plus récente. Un autre modérateur que celui qui a décidé
       tranche ; vos motifs sont envoyés tels quels à la personne qui conteste.

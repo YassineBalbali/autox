@@ -98,7 +98,7 @@ describe('AdminLayout', () => {
     await at('/admin');
 
     const labels = Array.from(root.querySelectorAll('.admin__tab-label')).map((label) => label.textContent?.trim());
-    expect(labels).toEqual(['Tableau', 'Modération', 'Signalements', 'Recours', 'Pros', 'Utilisateurs']);
+    expect(labels).toEqual(['Tableau', 'Modération', 'Signalés', 'Recours', 'Pros', 'Comptes']);
     for (const link of Array.from(root.querySelectorAll('.admin__tab'))) {
       expect(link.firstElementChild?.classList).toContain('admin__tab-icon');
       expect(link.querySelector('.admin__tab-icon app-icon')).not.toBeNull();
@@ -209,7 +209,7 @@ describe('AdminLayout', () => {
   });
 
   it('has a short label for every entry that fits under an icon', () => {
-    expect(ADMIN_NAV.map((item) => item.short ?? item.label)).toEqual(['Tableau', 'Modération', 'Signalements', 'Recours', 'Pros', 'Utilisateurs']);
+    expect(ADMIN_NAV.map((item) => item.short ?? item.label)).toEqual(['Tableau', 'Modération', 'Signalés', 'Recours', 'Pros', 'Comptes']);
   });
 
   it('counts the open appeals on « Contestations »', async () => {

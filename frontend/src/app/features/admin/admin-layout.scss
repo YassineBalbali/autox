@@ -116,9 +116,11 @@ $tabs-h: 3.75rem;
   position: fixed;
   inset: auto 0 0;
   z-index: 20;
+  // One row, whatever the number of entries: a second row would cover the page.
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--s-1);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
   padding: 6px max(var(--s-2), env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))
     max(var(--s-2), env(safe-area-inset-left, 0px));
   border-top: var(--border);

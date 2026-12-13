@@ -39,10 +39,10 @@ export interface AdminNavItem {
 export const ADMIN_NAV: readonly AdminNavItem[] = [
   { label: 'Tableau de bord', short: 'Tableau', icon: 'gauge', path: '' },
   { label: 'Modération', hint: 'Annonces', icon: 'shield-check', path: 'moderation', waiting: 'listings' },
-  { label: 'Signalements', hint: 'Annonces et messages', icon: 'flag', path: 'moderation/messages', waiting: 'reports' },
+  { label: 'Signalements', short: 'Signalés', hint: 'Annonces et messages', icon: 'flag', path: 'moderation/messages', waiting: 'reports' },
   { label: 'Contestations', short: 'Recours', hint: 'Décisions contestées', icon: 'history', path: 'contestations', waiting: 'appeals' },
   { label: 'Professionnels', short: 'Pros', hint: 'Pro vérifié', icon: 'badge-check', path: 'professionnels', waiting: 'pros' },
-  { label: 'Utilisateurs', icon: 'users', path: 'utilisateurs', section: true },
+  { label: 'Utilisateurs', short: 'Comptes', icon: 'users', path: 'utilisateurs', section: true },
 ];
 
 type Counts = Record<Waiting, number>;
