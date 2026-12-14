@@ -168,7 +168,10 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
     @DisplayName("the held-out scams, measured as the rules stand")
     void measureHeldOut() {
         Recall heldOut = measureScams("held-out", HeldOutScams.SET, demoSet.seed());
-        assertThat(heldOut.caught()).isGreaterThanOrEqualTo(0);
+        // Measured once on 14 December 2026: 4 of 18 (22.2 %). Below the 80 % target; the rules were
+        // left as they were, and the missed patterns went to the owner (plan §1.5). This holds the
+        // figure, so that a change that loses ground shows; it is not a target.
+        assertThat(heldOut.caught()).as("held-out missed: %s", heldOut.missed()).isGreaterThanOrEqualTo(4);
     }
 
     /** What a scam set came to. */
@@ -263,8 +266,14 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
         CreateListingRequest request = objectMapper.convertValue(fields, CreateListingRequest.class);
         UUID id = listings.create(seller, request).id();
         if (scam.priceRatio() != null) {
+            // Priced against the market of its own car; a scam whose figures leave it without
+            // comparables (a mileage in another band) is priced against its base car's market,
+            // as a scammer would price it, and S1 has nothing to say about it.
             PriceIndicator indicator = market.indicators(List.of(id)).get(id);
-            assertThat(indicator).as("comparables for %s", scam.name()).isNotNull();
+            if (indicator == null) {
+                indicator = market.indicators(List.of(base.listingId())).get(base.listingId());
+            }
+            assertThat(indicator).as("a market for %s", scam.name()).isNotNull();
             jdbcTemplate.update("UPDATE listing SET price_amount = ? WHERE id = ?",
                     Math.round(indicator.medianPriceAmount() * scam.priceRatio()), id);
         }

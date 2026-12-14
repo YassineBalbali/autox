@@ -122,6 +122,58 @@ and seller. It fails above 3 % of the demo set flagged, or below 80 % of the sca
 
 Six scams score 60 or more (what M5 would hold).
 
+**Tuning set and held-out set.** The 30 scams above are a **tuning set**: two rules were changed
+while it was written (below), so its 86.7 % is optimistic. A **held-out set** of 18 scams
+(`HeldOutScams`) was then written from public descriptions of French used-car scams (consumer and
+motoring guides; the patterns, not the wording), committed before its first run, and measured
+once, with no rule changed afterwards:
+
+| | Tuning set (30) | Held-out set (18) |
+|---|---|---|
+| **Caught (score ≥ 30)** | **26 (86.7 %)** | **4 (22.2 %)** |
+| S1 price: fires on / of which caught | 23 / 22 | 11 / 4 |
+| S3 wording | 17 / 15 | 3 / 3 |
+| S4 contact | 8 / 7 | 4 / 1 |
+| S5 burst | 3 / 3 | 0 / 0 |
+| S7 impossible values | 1 / 1 | 0 / 0 |
+| S8 history | 3 / 3 | 0 / 0 |
+| At 60 or more | 6 | 0 |
+
+The held-out set is the honest figure, and it is far under the 80 % target. **The rules were not
+changed**; what was missed, for the owner's decision:
+
+- **S3 knows the tuning set's words, not the scripts' variations.** Missed: a seller « installé
+  en Angleterre » or who « réside » abroad; « frais de réservation »; an escrow (« partenaire de
+  séquestre », « satisfait ou remboursé », « tout se fait en ligne »); « vous réglez directement le
+  livreur »; « virement sur mon compte au Portugal »; « militaire en mission au Mali »,
+  « livraison par une société spécialisée »; « PayPal entre proches »; « pas disponible pour les
+  visites … après paiement complet ». « Muté en Irlande » was caught only by « Western Union ».
+- **S1 does not see « 30 to 40 % under the market »**, the guides' own description of the bait:
+  six held-out scams at 60–70 % of the median scored nothing on price.
+- **One signal alone never flags** (by design): eleven held-out scams carried exactly one signal
+  (a price under 60 %, or a contact) and stayed at 15–25.
+- **S7 missed « 4 000 km »** on a car under three years old: the low-mileage check starts at three.
+
+Proposed changes, none made:
+
+1. **Widen S3 by pattern, not by phrase**: six new rules (booking fee or deposit to reserve;
+   escrow or « paiement sécurisé » off the site; paying the carrier; an account abroad; no visit,
+   full payment before delivery; PayPal « entre proches/amis »), and « abroad » read as a seller
+   who lives, is posted or serves elsewhere (« installé, réside, vis, muté, en mission » + a
+   country), not only « je suis à l'étranger ».
+2. **A lower S1 step**: 60–70 % of the median at 15, kept at 25 under 60 % and 40 under 45 %. To be
+   measured on the demo set first: honest urgent sales sit there too.
+3. **S4 « only by e-mail / only WhatsApp »** as a scam-wording rule (taking the buyer off the
+   platform on purpose), on top of the contact itself.
+4. **Then a third, fresh held-out set**, written before the changes are scored. Measuring the
+   changes on this held-out set would make it a tuning set in turn.
+
+**The demo set's 0 % is not a production figure.** The demo listings are legitimate by
+construction: written by us, priced from the depreciation model within 84–116 % of their value,
+with no phone number, no urgent sale, no new private seller with three cars. Real honest
+listings do all of these, so the false-positive rate in production will be higher; the first
+real figure comes from the moderators' decisions (§1.4).
+
 - **Missed, by design**: one signal alone stays under 30. A price at 58 % with a plain text; a
   wording alone at 62 % of the market; a link and a phone at the market price; an English text
   (« Western Union », « the car is in Germany »: the rules are French).
