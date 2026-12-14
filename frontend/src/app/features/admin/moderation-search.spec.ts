@@ -195,8 +195,8 @@ describe('ModerationPage, finding a listing', () => {
 
     it('opens each list in its own order, and says so in the order chosen', async () => {
       await visit('/admin/moderation');
-      expect(last().request.params.get('sort')).toBe('RISK');
-      expect((root.querySelector('[data-filter=sort]') as HTMLSelectElement).value).toBe('suspectes');
+      expect(last().request.params.get('sort')).toBe('NEWEST');
+      expect((root.querySelector('[data-filter=sort]') as HTMLSelectElement).value).toBe('recents');
 
       await visit('/admin/moderation?vue=retirees');
       expect(last().request.params.get('sort')).toBe('NEWEST');
@@ -207,10 +207,11 @@ describe('ModerationPage, finding a listing', () => {
       await show([item('a')], '/admin/moderation?q=golf&vendeur=pro&tri=prix-croissant&page=2', { page: 1, totalPages: 2 });
 
       const links = Array.from(root.querySelectorAll('.moderation__view')).map((link) => link.getAttribute('href'));
+      // The queue's tab first, which has its own filters; then the two lists, keeping the search.
       expect(links).toEqual([
-        '/admin/moderation?q=golf&vendeur=pro',
-        '/admin/moderation?q=golf&vendeur=pro&vue=en-ligne',
-        '/admin/moderation?q=golf&vendeur=pro&vue=retirees',
+        '/admin/moderation',
+        '/admin/moderation/annonces?q=golf&vendeur=pro',
+        '/admin/moderation/annonces?q=golf&vendeur=pro&vue=retirees',
       ]);
     });
   });
@@ -285,7 +286,7 @@ describe('ModerationPage, finding a listing', () => {
       ['price-min', '8000', { 'prix-min': '8000' }, { priceMin: '800000' }],
       ['price-max', ' 15000 ', { 'prix-max': '15000' }, { priceMax: '1500000' }],
       ['sort', 'prix-decroissant', { tri: 'prix-decroissant' }, { sort: 'PRICE_DESC' }],
-      ['sort', 'recents', { tri: 'recents' }, { sort: 'NEWEST' }],
+      ['sort', 'anciens', { tri: 'anciens' }, { sort: 'OLDEST' }],
     ])('%s = %s goes into the address and to the API', async (filter, value, inUrl, toApi) => {
       await show([item('a')], '/admin/moderation?page=2', { page: 1, totalPages: 2 });
 
@@ -415,7 +416,7 @@ describe('ModerationPage, finding a listing', () => {
       expect(a.querySelector('[data-badge=flagged]')?.textContent?.trim()).toBe('Suspecte · 45');
       expect(a.querySelector('[data-badge=flagged]')?.getAttribute('title')).toBe('S1 : Prix à 50 % de la médiane');
       expect(a.querySelector('[data-tag=status]')?.textContent?.trim()).toBe('En ligne');
-      expect(a.querySelector('.mrow__date')?.textContent?.trim()).toMatch(/^Déposée le 20 oct/);
+      expect(a.querySelector('.mrow__date')?.textContent?.trim()).toMatch(/^En ligne depuis le /);
     });
 
     it('prices a leasing offer by the month, as the public results do, and a sale by its price', async () => {

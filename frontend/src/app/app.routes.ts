@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 
 import { authGuard, roleGuard } from './core/auth/auth.guard';
 import { UserRole } from './core/api';
@@ -307,23 +308,22 @@ export const routes: Routes = [
           import('./features/admin/admin-dashboard-page').then((m) => m.AdminDashboardPage),
       },
       {
-        // The list and the page number are in the query string: `?vue=`, `?page=`.
+        // « Modération »: one queue for reviews, reports, flags, messages and appeals.
+        // The filters are in the query string: `?source=`, `?motif=`, `?vendeur=`, `?page=`.
         path: 'moderation',
         title: 'Modération · AutoX',
+        loadComponent: () =>
+          import('./features/admin/moderation-queue-page').then((m) => m.ModerationQueuePage),
+      },
+      {
+        // The listings online and those taken down. `?vue=`, `?page=` and the search.
+        path: 'moderation/annonces',
+        title: 'Annonces · Modération · AutoX',
         loadComponent: () => import('./features/admin/moderation-page').then((m) => m.ModerationPage),
       },
-      {
-        path: 'moderation/messages',
-        title: 'Messages signalés · AutoX',
-        loadComponent: () =>
-          import('./features/admin/reported-messages-page').then((m) => m.ReportedMessagesPage),
-      },
-      {
-        // Appeals against moderation decisions (DSA Art. 20), oldest first.
-        path: 'contestations',
-        title: 'Contestations · AutoX',
-        loadComponent: () => import('./features/admin/admin-appeals-page').then((m) => m.AdminAppealsPage),
-      },
+      // The pages the queue replaced: an old link opens the queue on what that page showed.
+      { path: 'moderation/messages', redirectTo: () => inject(Router).parseUrl('/admin/moderation?source=messages') },
+      { path: 'contestations', redirectTo: () => inject(Router).parseUrl('/admin/moderation?source=contestations') },
       {
         // « Pro vérifié par AutoX »: the queue, and the decided. `?statut=` and `?page=`.
         path: 'professionnels',

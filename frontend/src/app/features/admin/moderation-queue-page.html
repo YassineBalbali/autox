@@ -1,0 +1,349 @@
+<div class="stack moderation queue" [class.queue--detail-open]="selected() !== null">
+  <header>
+    <p class="moderation__section" i18n="@@adminSection">Administration</p>
+    <h1 class="page-title">Modération</h1>
+    <p class="lede">
+      Tout ce qui attend une décision, au même endroit : annonces à vérifier, signalements, alertes de la
+      détection, messages signalés et contestations. Le plus urgent d’abord, puis le plus ancien.
+    </p>
+  </header>
+
+  <nav class="moderation__views" aria-label="Listes de modération">
+    <a class="moderation__view moderation__view--active" aria-current="page" routerLink="/admin/moderation">
+      File
+      @if (state() === 'ready') {
+        <span class="moderation__count">({{ all() }})</span>
+      }
+    </a>
+    <a class="moderation__view" routerLink="/admin/moderation/annonces">En ligne</a>
+    <a class="moderation__view" routerLink="/admin/moderation/annonces" [queryParams]="{ vue: 'retirees' }">Retirées</a>
+  </nav>
+
+  <div class="queue__filters" role="group" aria-label="Filtres de la file">
+    <div class="queue__sources">
+      <a
+        class="queue__source"
+        [class.queue__source--active]="!currentSource()"
+        [attr.aria-current]="!currentSource() ? 'true' : null"
+        routerLink="/admin/moderation"
+        [queryParams]="filterParams({ source: null })"
+        data-source="tout"
+      >
+        Tout <span class="queue__source-count">{{ all() }}</span>
+      </a>
+      @for (entry of sources; track entry.slug) {
+        <a
+          class="queue__source"
+          [class.queue__source--active]="currentSource()?.slug === entry.slug"
+          [attr.aria-current]="currentSource()?.slug === entry.slug ? 'true' : null"
+          routerLink="/admin/moderation"
+          [queryParams]="filterParams({ source: entry.slug })"
+          [attr.data-source]="entry.slug"
+        >
+          {{ entry.label }} <span class="queue__source-count">{{ countFor(entry.value) }}</span>
+        </a>
+      }
+    </div>
+    <div class="queue__selects">
+      <label class="queue__select">
+        <span class="visually-hidden">Motif du signalement</span>
+        <select class="input" data-filter="motif" [ngModel]="currentReason() ?? ''" (ngModelChange)="setFilter({ motif: $event || null })">
+          <option value="">Tous les motifs</option>
+          @for (choice of reasonChoices; track choice.code) {
+            <option [value]="choice.code">{{ choice.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="queue__select">
+        <span class="visually-hidden">Vendeur</span>
+        <select class="input" data-filter="vendeur" [ngModel]="currentRole()?.slug ?? ''" (ngModelChange)="setFilter({ vendeur: $event || null })">
+          <option value="">Particuliers et pros</option>
+          @for (role of roles; track role.slug) {
+            <option [value]="role.slug">{{ role.label }}</option>
+          }
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <p class="meta queue__keys" aria-hidden="true">
+    <kbd>J</kbd> <kbd>K</kbd> suivant, précédent · <kbd>A</kbd> approuver ou classer · <kbd>R</kbd> refuser ou retirer
+  </p>
+
+  @if (notice()) {
+    <app-alert kind="success">{{ notice() }}</app-alert>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <div class="panel moderation__state" aria-busy="true"><p class="meta">Chargement de la file…</p></div>
+    }
+    @case ('error') {
+      <div class="panel stack">
+        <app-alert kind="error">{{ loadFailure() }}</app-alert>
+        <div class="form-actions">
+          <button class="btn btn--quiet" type="button" (click)="reload()" i18n="@@retry">Réessayer</button>
+        </div>
+      </div>
+    }
+    @case ('ready') {
+      @if (items().length === 0) {
+        <div class="panel moderation__state" data-empty>
+          <p>Rien n’attend de décision{{ currentSource() || currentReason() || currentRole() ? ' avec ces filtres' : '' }}.</p>
+        </div>
+      } @else {
+        <div class="queue__layout">
+          <section class="queue__list" aria-label="File de modération">
+            <p class="meta queue__result" aria-live="polite">{{ resultLine() }}</p>
+            <ol class="queue__rows" role="list">
+              @for (item of items(); track keyOf(item); let i = $index) {
+                <li>
+                  <button
+                    type="button"
+                    class="queue__row"
+                    [id]="'ligne-' + i"
+                    [class.queue__row--selected]="keyOf(item) === selected()"
+                    [attr.aria-current]="keyOf(item) === selected() ? 'true' : null"
+                    [attr.data-row]="keyOf(item)"
+                    (click)="select(item)"
+                  >
+                    <span class="queue__thumb" aria-hidden="true">
+                      @if (item.thumbnailUrl) {
+                        <img [src]="item.thumbnailUrl" alt="" loading="lazy" />
+                      } @else {
+                        <span class="queue__thumb-kind">{{ item.kind === 'MESSAGE' ? '✉' : item.kind === 'APPEAL' ? '⚖' : '' }}</span>
+                      }
+                    </span>
+                    <span class="queue__main">
+                      <span class="queue__title">{{ item.title || 'Contestation' }}</span>
+                      <span class="queue__sub">
+                        @if (price(item); as amount) {
+                          <span class="queue__price">{{ amount }}</span> ·
+                        }
+                        {{ item.personName ?? 'Personne sans compte' }}
+                      </span>
+                      @if (item.excerpt) {
+                        <span class="queue__excerpt">« {{ item.excerpt }} »</span>
+                      }
+                      <span class="queue__chips">
+                        @for (why of item.why; track why) {
+                          <span [class]="'chip chip--' + why.toLowerCase()" [attr.data-why]="why">
+                            @switch (why) {
+                              @case ('REPORTED') {
+                                {{ item.openReports }} signalement{{ item.openReports > 1 ? 's' : '' }}
+                              }
+                              @case ('MESSAGE_REPORTED') {
+                                Message signalé{{ item.openReports > 1 ? ' × ' + item.openReports : '' }}
+                              }
+                              @case ('FLAGGED') {
+                                Score {{ item.riskScore }}
+                              }
+                              @default {
+                                {{ whyLabels[why] }}
+                              }
+                            }
+                          </span>
+                        }
+                        @for (reason of item.reportReasons; track reason) {
+                          <span class="chip chip--reason">{{ reportReasonLabel(reason) }}</span>
+                        }
+                      </span>
+                    </span>
+                    <span class="queue__age" [class.queue__age--late]="late(item.waitingSince)">
+                      <time [attr.datetime]="item.waitingSince" [title]="sentAtFull(item.waitingSince)">{{ waited(item.waitingSince) }}</time>
+                    </span>
+                  </button>
+                </li>
+              }
+            </ol>
+            @if (pageIndex() > 0 || hasNext()) {
+              <nav class="moderation__pages" aria-label="Pagination">
+                @if (pageIndex() > 0) {
+                  <a class="btn btn--quiet" routerLink="/admin/moderation" [queryParams]="{ page: pageIndex() === 1 ? null : pageIndex() }" queryParamsHandling="merge" rel="prev">← Précédents</a>
+                }
+                <span class="meta">Page {{ pageIndex() + 1 }}</span>
+                @if (hasNext()) {
+                  <a class="btn btn--quiet" routerLink="/admin/moderation" [queryParams]="{ page: pageIndex() + 2 }" queryParamsHandling="merge" rel="next">Suivants →</a>
+                }
+              </nav>
+            }
+          </section>
+
+          <section class="queue__detail" aria-label="Détail" aria-live="polite">
+            @if (selected() !== null) {
+              <button class="btn btn--quiet btn--sm queue__back" type="button" data-action="back" (click)="closeDetail()">← Retour à la file</button>
+            }
+            @switch (detailState()) {
+              @case ('idle') {
+                <div class="panel moderation__state"><p class="meta">Choisissez un élément de la file.</p></div>
+              }
+              @case ('loading') {
+                <div class="panel moderation__state" aria-busy="true"><p class="meta">Chargement…</p></div>
+              }
+              @case ('error') {
+                <app-alert kind="error">{{ detailFailure() }}</app-alert>
+              }
+              @case ('ready') {
+                @if (failure() && messageDetail()) {
+                  <app-alert kind="error" data-failure>{{ failure() }}</app-alert>
+                }
+
+                @if (listingDetail(); as detail) {
+                  <div class="stack queue__panel" data-detail="listing">
+                    @if (canKeep()) {
+                      <div class="queue__actions">
+                        <button class="btn btn--primary" type="button" data-action="keep" [disabled]="busy()" (click)="keep()">
+                          {{ keepLabel() }} <kbd>A</kbd>
+                        </button>
+                        <span class="meta">Pour refuser ou retirer, le formulaire est sous l’annonce (<kbd>R</kbd>).</span>
+                      </div>
+                    }
+
+                    @if (detail.reports.length) {
+                      <section class="panel queue__block" data-reports>
+                        <h2 class="queue__h">Signalements ouverts ({{ detail.reports.length }})</h2>
+                        <ul class="queue__reports" role="list">
+                          @for (report of detail.reports; track report.reportId) {
+                            <li class="queue__report">
+                              <p class="queue__report-head">
+                                <strong>{{ reportReasonLabel(report.reason) }}</strong>
+                                <span class="meta">· {{ sentAtFull(report.reportedAt) }}</span>
+                              </p>
+                              @if (report.note) {
+                                <blockquote class="queue__quote">{{ report.note }}</blockquote>
+                              }
+                              <p class="meta">
+                                Par <strong>{{ report.reporterName }}</strong>
+                                {{ report.account ? '' : '(sans compte, adresse confirmée)' }}
+                                · <span data-record [class.queue__warn]="unreliable(report)">{{ record(report) }}</span>
+                              </p>
+                            </li>
+                          }
+                        </ul>
+                      </section>
+                    }
+
+                    <section class="panel queue__block" data-seller>
+                      <h2 class="queue__h">
+                        Vendeur : {{ detail.seller.displayName }}
+                        <a class="queue__h-link" [routerLink]="['/admin/utilisateurs', detail.seller.id]">Fiche du compte</a>
+                      </h2>
+                      <dl class="queue__facts">
+                        @for (fact of sellerFacts(detail.seller); track fact.label) {
+                          <div>
+                            <dt>{{ fact.label }}</dt>
+                            <dd [class.queue__warn]="fact.warn">{{ fact.value }}</dd>
+                          </div>
+                        }
+                      </dl>
+                      @if (detail.seller.status === 'ACTIVE') {
+                        @if (suspending()) {
+                          <div class="field">
+                            <label class="field__label" for="suspend-reason">Motif de la suspension</label>
+                            <p class="field__hint">Envoyé à la personne, avec l’exposé des motifs.</p>
+                            <textarea id="suspend-reason" class="input" rows="3" maxlength="500" [ngModel]="suspendReason()" (ngModelChange)="suspendReason.set($event)"></textarea>
+                          </div>
+                          <div class="form-actions">
+                            <button class="btn btn--danger" type="button" data-action="confirm-suspend" [disabled]="busy() || !suspendReason().trim()" (click)="suspend(detail.seller)">Suspendre le compte</button>
+                            <button class="btn btn--quiet" type="button" (click)="suspending.set(false)">Annuler</button>
+                          </div>
+                        } @else {
+                          <div class="form-actions">
+                            <button class="btn btn--quiet btn--sm" type="button" data-action="suspend" (click)="suspending.set(true)">Suspendre le compte…</button>
+                          </div>
+                        }
+                      }
+                    </section>
+
+                    <app-moderation-card
+                      [item]="detail.listing"
+                      [busy]="busy()"
+                      [failure]="failure()"
+                      (decided)="decideListing(detail.listing, $event)"
+                    />
+                  </div>
+                }
+
+                @if (messageDetail(); as detail) {
+                  <div class="stack queue__panel" data-detail="message">
+                    <section class="panel queue__block">
+                      <h2 class="queue__h">
+                        Message signalé
+                        @if (detail.message.listing; as listing) {
+                          <span class="meta">· à propos de « {{ listing.title }} »</span>
+                        }
+                      </h2>
+                      <ol class="queue__context" role="list">
+                        @for (message of detail.message.context; track message.id) {
+                          <li class="queue__msg" [class.queue__msg--reported]="message.reported">
+                            <p class="meta">
+                              <strong>{{ senderName(detail, message.senderId) }}</strong>
+                              · <time [attr.datetime]="message.sentAt">{{ sentAtFull(message.sentAt) }}</time>
+                              @if (message.reported) {
+                                · <span class="queue__warn">message signalé</span>
+                              }
+                            </p>
+                            @if (!message.body) {
+                              <p class="meta">Texte effacé.</p>
+                            } @else {
+                              <p class="queue__msg-body">{{ message.body }}</p>
+                            }
+                          </li>
+                        }
+                      </ol>
+                      <div class="form-actions">
+                        <button class="btn btn--danger" type="button" data-action="hide" [disabled]="busy()" (click)="hideMessage()">Masquer le message</button>
+                        <button class="btn btn--quiet" type="button" data-action="dismiss" [disabled]="busy()" (click)="dismissMessage()">Classer sans suite</button>
+                      </div>
+                    </section>
+
+                    <section class="panel queue__block" data-reports>
+                      <h2 class="queue__h">Signalements ouverts ({{ detail.reports.length }})</h2>
+                      <ul class="queue__reports" role="list">
+                        @for (report of detail.reports; track report.reportId) {
+                          <li class="queue__report">
+                            <p class="queue__report-head">
+                              <strong>{{ reportReasonLabel(report.reason) }}</strong>
+                              <span class="meta">· {{ sentAtFull(report.reportedAt) }}</span>
+                            </p>
+                            @if (report.note) {
+                              <blockquote class="queue__quote">{{ report.note }}</blockquote>
+                            }
+                            <p class="meta">
+                              Par <strong>{{ report.reporterName }}</strong> · <span data-record [class.queue__warn]="unreliable(report)">{{ record(report) }}</span>
+                            </p>
+                          </li>
+                        }
+                      </ul>
+                    </section>
+
+                    <section class="panel queue__block" data-seller>
+                      <h2 class="queue__h">
+                        Auteur : {{ detail.author.displayName }}
+                        <a class="queue__h-link" [routerLink]="['/admin/utilisateurs', detail.author.id]">Fiche du compte</a>
+                      </h2>
+                      <dl class="queue__facts">
+                        @for (fact of sellerFacts(detail.author); track fact.label) {
+                          <div>
+                            <dt>{{ fact.label }}</dt>
+                            <dd [class.queue__warn]="fact.warn">{{ fact.value }}</dd>
+                          </div>
+                        }
+                      </dl>
+                    </section>
+                  </div>
+                }
+
+                @if (appealDetail(); as appeal) {
+                  <div class="panel queue__block" data-detail="appeal">
+                    <app-appeal-panel [appeal]="appeal" [busy]="busy()" [failure]="failure()" (decided)="decideAppeal($event)" />
+                  </div>
+                }
+              }
+            }
+          </section>
+        </div>
+      }
+    }
+  }
+</div>

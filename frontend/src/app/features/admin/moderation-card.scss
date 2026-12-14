@@ -82,6 +82,14 @@
   text-transform: uppercase;
 }
 
+.card__found {
+  background: var(--c-warn-soft);
+  color: inherit;
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--c-warn-soft);
+  font-weight: 600;
+}
+
 .card__description {
   max-height: 14rem;
   overflow-y: auto;

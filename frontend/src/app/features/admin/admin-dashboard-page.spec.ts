@@ -107,7 +107,6 @@ describe('AdminDashboardPage', () => {
         provideRouter([
           { path: 'admin', component: AdminDashboardPage },
           { path: 'admin/moderation', component: AdminDashboardPage },
-          { path: 'admin/moderation/messages', component: AdminDashboardPage },
         ]),
         { provide: BASE_PATH, useValue: BASE },
       ],
@@ -205,7 +204,7 @@ describe('AdminDashboardPage', () => {
       const reports = root.querySelector('[data-attention="reports"]') as HTMLElement;
       expect(reports.classList).toContain('attention--danger');
       expect(text('[data-attention="reports"] .attention__figure')).toBe('2 annonces signalées · 1 message signalé');
-      expect(reports.querySelector('a')?.getAttribute('href')).toBe('/admin/moderation/messages');
+      expect(reports.querySelector('a')?.getAttribute('href')).toBe('/admin/moderation');
     });
 
     it('says plainly when there is nothing', async () => {

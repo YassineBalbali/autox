@@ -85,8 +85,8 @@
             icon="triangle-alert"
             title="Signalements"
             [since]="openReports() > 0 && reportsSince() ? 'Le plus ancien attend ' + reportsSince() : null"
-            action="Voir les signalements"
-            link="/admin/moderation/messages"
+            action="Voir la file"
+            link="/admin/moderation"
           >
             @if (openReports() > 0) {
               @if (s.attention.openListingReports > 0) {

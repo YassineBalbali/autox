@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ListingStatus, ModeratedListing, PublicListingDetail } from '../../core/api';
@@ -15,6 +15,49 @@ import { galleryImages, specificationRows } from '../listing/listing-view';
 import { STATUS_LABELS } from '../seller/listing-status';
 import { ModerationDecision, ModerationDecisionControls } from './moderation-decision';
 import { RiskReasons } from './risk-reasons';
+
+/** A piece of the description: as written, or the words detection found in it. */
+export interface DescriptionPart {
+  readonly text: string;
+  readonly found: boolean;
+}
+
+/**
+ * The description cut where detection's phrases are, so they can be marked. Case and accents as the
+ * seller wrote them; a phrase found twice is marked twice.
+ */
+export function highlightPhrases(text: string, phrases: readonly string[]): DescriptionPart[] {
+  const wanted = phrases.map((phrase) => phrase.trim().toLocaleLowerCase('fr')).filter((phrase) => phrase.length > 0);
+  if (wanted.length === 0) {
+    return [{ text, found: false }];
+  }
+  const lower = text.toLocaleLowerCase('fr');
+  const parts: DescriptionPart[] = [];
+  let at = 0;
+  while (at < text.length) {
+    let next = -1;
+    let length = 0;
+    for (const phrase of wanted) {
+      const index = lower.indexOf(phrase, at);
+      if (index >= 0 && (next < 0 || index < next || (index === next && phrase.length > length))) {
+        next = index;
+        length = phrase.length;
+      }
+    }
+    if (next < 0) {
+      break;
+    }
+    if (next > at) {
+      parts.push({ text: text.slice(at, next), found: false });
+    }
+    parts.push({ text: text.slice(next, next + length), found: true });
+    at = next + length;
+  }
+  if (at < text.length) {
+    parts.push({ text: text.slice(at), found: false });
+  }
+  return parts;
+}
 
 /** One line of the trail, ready to print. */
 interface TrailLine {
@@ -53,7 +96,22 @@ export class ModerationCard {
 
   readonly decided = output<ModerationDecision>();
 
+  private readonly decision = viewChild(ModerationDecisionControls);
+
+  /** The refusal form, for the queue's keyboard. */
+  openRefusal(): void {
+    this.decision()?.openRefusal();
+  }
+
   protected readonly listing = computed(() => this.item().listing ?? {});
+
+  /** The description, with the phrases detection found in it marked. */
+  protected readonly descriptionParts = computed(() =>
+    highlightPhrases(
+      this.listing().description ?? '',
+      (this.item().risk?.reasons ?? []).map((reason) => reason.phrase ?? '').filter(Boolean),
+    ),
+  );
   protected readonly seller = computed(() => this.item().seller ?? {});
 
   protected readonly online = computed(() => this.listing().status === ListingStatus.ACTIVE);

@@ -1,7 +1,7 @@
 <div class="stack moderation">
   <header>
     <p class="moderation__section" i18n="@@adminSection">Administration</p>
-    <h1 class="page-title" i18n="@@moderationTitle">Modération des annonces</h1>
+    <h1 class="page-title" i18n="@@moderationTitle">Modération : annonces</h1>
     <p class="lede" i18n="@@moderationLede">
       Une annonce est en ligne dès sa publication et vérifiée ensuite. Refuser ou retirer une annonce la
       masque immédiatement ; c’est réversible.
@@ -9,12 +9,13 @@
   </header>
 
   <nav class="moderation__views" aria-label="Listes de modération" i18n-aria-label="@@moderationViews">
+    <a class="moderation__view" routerLink="/admin/moderation">File</a>
     @for (entry of views; track entry.slug; let i = $index) {
       <a
         class="moderation__view"
         [class.moderation__view--active]="entry.slug === current().slug"
         [attr.aria-current]="entry.slug === current().slug ? 'page' : null"
-        routerLink="/admin/moderation"
+        routerLink="/admin/moderation/annonces"
         [queryParams]="tabParams()[i]"
       >
         {{ entry.label }}
@@ -107,7 +108,7 @@
             @if (hasPrevious()) {
               <a
                 class="btn btn--quiet"
-                routerLink="/admin/moderation"
+                routerLink="/admin/moderation/annonces"
                 [queryParams]="{ page: pageIndex() === 1 ? null : pageIndex() }"
                 queryParamsHandling="merge"
                 rel="prev"
@@ -120,7 +121,7 @@
             @if (hasNext()) {
               <a
                 class="btn btn--quiet"
-                routerLink="/admin/moderation"
+                routerLink="/admin/moderation/annonces"
                 [queryParams]="{ page: pageIndex() + 2 }"
                 queryParamsHandling="merge"
                 rel="next"

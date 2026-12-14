@@ -16,7 +16,7 @@ import {
   VehicleCondition,
 } from '../../core/api';
 import { NBSP } from '../../shared/format/number';
-import { ModerationCard } from './moderation-card';
+import { ModerationCard, highlightPhrases } from './moderation-card';
 import { ModerationDecision } from './moderation-decision';
 
 const { APPROVE, REJECT, REMOVE, REINSTATE } = ModerationActionType;
@@ -522,5 +522,26 @@ describe('ModerationCard', () => {
 
       expect(actions()).toEqual(['Réintégrer']);
     });
+  });
+});
+
+describe('highlightPhrases', () => {
+  it('cuts the text where the phrases are, whatever their case, keeping the seller’s', () => {
+    expect(highlightPhrases('Paiement par western union, puis WESTERN UNION.', ['Western Union'])).toEqual([
+      { text: 'Paiement par ', found: false },
+      { text: 'western union', found: true },
+      { text: ', puis ', found: false },
+      { text: 'WESTERN UNION', found: true },
+      { text: '.', found: false },
+    ]);
+  });
+
+  it('prefers the longer phrase where two start at the same place, and leaves a text without them whole', () => {
+    expect(highlightPhrases('Mandat cash urgent', ['mandat', 'mandat cash'])).toEqual([
+      { text: 'Mandat cash', found: true },
+      { text: ' urgent', found: false },
+    ]);
+    expect(highlightPhrases('Rien à signaler', ['coupon'])).toEqual([{ text: 'Rien à signaler', found: false }]);
+    expect(highlightPhrases('Texte', [])).toEqual([{ text: 'Texte', found: false }]);
   });
 });

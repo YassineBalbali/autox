@@ -15,19 +15,16 @@ import { ModerationLayout, ModerationLayoutPreference, PAGE_SIZES } from './mode
 import { EMPTY_QUERY, ModerationQuery, isNarrowed, paramsFromQuery, queryFromParams, requestFromQuery } from './moderation-query';
 import { ModerationRow } from './moderation-row';
 
-/** The three lists, by the name each has in the URL (`?vue=`). The first is the default. */
+/**
+ * The two lists, by the name each has in the URL (`?vue=`). The first is the default. What awaits a
+ * decision is in the queue (`ModerationQueuePage`), not here.
+ */
 export const VIEWS: readonly { view: ModerationView; slug: string; label: string; empty: string }[] = [
-  {
-    view: ModerationView.PENDING,
-    slug: 'a-verifier',
-    label: 'À vérifier',
-    empty: 'Aucune annonce en attente de vérification. La file est vide.',
-  },
   { view: ModerationView.LIVE, slug: 'en-ligne', label: 'En ligne', empty: 'Aucune annonce en ligne.' },
   { view: ModerationView.REMOVED, slug: 'retirees', label: 'Retirées', empty: 'Aucune annonce retirée.' },
 ];
 
-/** The view a slug names; the queue for none, or for one this page does not know. */
+/** The view a slug names; « En ligne » for none, or for one this page does not know. */
 export function viewOfSlug(slug: string | undefined) {
   return VIEWS.find((candidate) => candidate.slug === slug) ?? VIEWS[0];
 }
@@ -46,7 +43,7 @@ const DONE: Record<ModerationActionType, string> = {
 };
 
 /**
- * Moderation: the queue, what is online, and what was taken down — each searchable and
+ * Moderation's other lists: what is online, and what was taken down — each searchable and
  * filterable, as cards to judge a listing on or as rows to find one among many.
  *
  * <p>The view, the search, the filters, the order and the page number live in the URL, so a

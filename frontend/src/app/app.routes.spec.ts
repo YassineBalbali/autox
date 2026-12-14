@@ -1,4 +1,5 @@
-import { Route } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { Route, UrlTree, provideRouter } from '@angular/router';
 import { ADMIN_NAV } from './features/admin/admin-layout';
 import { describe, expect, it } from 'vitest';
 
@@ -144,20 +145,33 @@ describe('routes', () => {
     const landing = admin.children!.find((route) => route.path === '')!;
     expect(landing.pathMatch).toBe('full');
     expect(landing.title).toContain('Tableau de bord');
-    for (const route of admin.children!) {
+    for (const route of admin.children!.filter((child) => child.loadComponent)) {
       expect(route.title, route.path).toContain('AutoX');
     }
     // Every page is inside the guarded frame: none lives beside it, unguarded.
     expect(routes.filter((candidate) => candidate.path?.startsWith('admin/'))).toEqual([]);
   });
 
-  it('still serves reported messages at their address, which is where the sidebar leads', async () => {
+  it('serves the moderation queue where the sidebar leads, and the lists of listings beneath it', async () => {
     const pages = routes.find((route) => route.path === 'admin')!.children!;
-    const page = pages.find((route) => route.path === 'moderation/messages')!;
 
-    const { ReportedMessagesPage } = await import('./features/admin/reported-messages-page');
-    expect(await page.loadComponent!()).toBe(ReportedMessagesPage);
-    expect(ADMIN_NAV.find((item) => item.label === 'Signalements')?.path).toBe('moderation/messages');
+    const { ModerationQueuePage } = await import('./features/admin/moderation-queue-page');
+    expect(await pages.find((route) => route.path === 'moderation')!.loadComponent!()).toBe(ModerationQueuePage);
+    const { ModerationPage } = await import('./features/admin/moderation-page');
+    expect(await pages.find((route) => route.path === 'moderation/annonces')!.loadComponent!()).toBe(ModerationPage);
+    expect(ADMIN_NAV.find((item) => item.label === 'Modération')?.path).toBe('moderation');
+    expect(ADMIN_NAV.some((item) => item.label === 'Signalements' || item.label === 'Contestations')).toBe(false);
+  });
+
+  it('sends the replaced pages\' old addresses to the queue, filtered on what they showed', () => {
+    const pages = routes.find((route) => route.path === 'admin')!.children!;
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const target = (path: string) => {
+      const redirect = pages.find((route) => route.path === path)!.redirectTo as () => UrlTree;
+      return TestBed.runInInjectionContext(() => redirect()).toString();
+    };
+    expect(target('moderation/messages')).toBe('/admin/moderation?source=messages');
+    expect(target('contestations')).toBe('/admin/moderation?source=contestations');
   });
 
   it('has a page behind every entry of the administration sidebar', () => {

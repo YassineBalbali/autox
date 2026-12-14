@@ -226,6 +226,13 @@ export class ModerationDecisionControls {
     this.decided.emit({ action: ModerationActionType.APPROVE });
   }
 
+  /** The refusal (or takedown) form, from the queue's « R »; nothing when neither is allowed. */
+  openRefusal(): void {
+    if (this.refusalAction()) {
+      this.open.set('refuse');
+    }
+  }
+
   protected openForm(form: 'refuse' | 'reinstate'): void {
     this.open.set(form);
   }

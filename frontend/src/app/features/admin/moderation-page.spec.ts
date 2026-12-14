@@ -68,13 +68,13 @@ describe('ModerationPage', () => {
   const open = (url: string): TestRequest[] =>
     backend.match((request) => request.url === url).filter((request) => !request.cancelled);
 
-  async function visit(url = '/admin/moderation'): Promise<void> {
+  async function visit(url = '/admin/moderation/annonces'): Promise<void> {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'admin/moderation', component: ModerationPage }], withComponentInputBinding()),
+        provideRouter([{ path: 'admin/moderation/annonces', component: ModerationPage }], withComponentInputBinding()),
         { provide: BASE_PATH, useValue: BASE },
       ],
     });
@@ -88,7 +88,7 @@ describe('ModerationPage', () => {
     );
   }
 
-  async function show(items: ModeratedListing[], url = '/admin/moderation', over: object = {}): Promise<void> {
+  async function show(items: ModeratedListing[], url = '/admin/moderation/annonces', over: object = {}): Promise<void> {
     await visit(url);
     open(LIST)[0].flush(page(items, over));
     await settle();
@@ -113,13 +113,13 @@ describe('ModerationPage', () => {
   };
   const text = () => (root.textContent ?? '').replace(/\s+/g, ' ');
 
-  describe('the three lists', () => {
-    it('opens on the queue: listings awaiting review, ten at a time', async () => {
+  describe('the two lists', () => {
+    it('opens on the listings online, ten at a time', async () => {
       await visit();
       const request = open(LIST)[0];
 
       expect(request.request.method).toBe('GET');
-      expect(request.request.params.get('view')).toBe('PENDING');
+      expect(request.request.params.get('view')).toBe('LIVE');
       expect(request.request.params.get('page')).toBe('0');
       expect(request.request.params.get('size')).toBe('10');
     });
@@ -131,10 +131,11 @@ describe('ModerationPage', () => {
         link.getAttribute('href'),
       ]);
 
+      // The queue first: what awaits a decision is there, not here.
       expect(links).toEqual([
-        ['À vérifier (1)', '/admin/moderation'],
-        ['En ligne', '/admin/moderation?vue=en-ligne'],
-        ['Retirées', '/admin/moderation?vue=retirees'],
+        ['File', '/admin/moderation'],
+        ['En ligne (1)', '/admin/moderation/annonces'],
+        ['Retirées', '/admin/moderation/annonces?vue=retirees'],
       ]);
       expect(root.querySelector('.moderation__view--active')?.getAttribute('aria-current')).toBe('page');
     });
@@ -142,17 +143,16 @@ describe('ModerationPage', () => {
     it.each([
       ['en-ligne', 'LIVE'],
       ['retirees', 'REMOVED'],
-      ['a-verifier', 'PENDING'],
     ])('asks the API for the list named in the address: %s', async (slug, view) => {
-      await visit(`/admin/moderation?vue=${slug}`);
+      await visit(`/admin/moderation/annonces?vue=${slug}`);
 
       expect(open(LIST)[0].request.params.get('view')).toBe(view);
     });
 
-    it('falls back to the queue for a list it does not know', async () => {
-      await visit('/admin/moderation?vue=tout');
+    it('falls back to the listings online for a list it does not know, the old review list included', async () => {
+      await visit('/admin/moderation/annonces?vue=a-verifier');
 
-      expect(open(LIST)[0].request.params.get('view')).toBe('PENDING');
+      expect(open(LIST)[0].request.params.get('view')).toBe('LIVE');
       expect(viewOfSlug(undefined)).toBe(VIEWS[0]);
     });
 
@@ -165,7 +165,7 @@ describe('ModerationPage', () => {
       await settle();
       expect(root.querySelector('.alert--success')).not.toBeNull();
 
-      await router.navigateByUrl('/admin/moderation?vue=retirees');
+      await router.navigateByUrl('/admin/moderation/annonces?vue=retirees');
       await settle();
 
       expect(open(LIST)[0].request.params.get('view')).toBe('REMOVED');
@@ -179,9 +179,8 @@ describe('ModerationPage', () => {
     });
 
     it.each([
-      ['/admin/moderation', 'La file est vide.'],
-      ['/admin/moderation?vue=en-ligne', 'Aucune annonce en ligne.'],
-      ['/admin/moderation?vue=retirees', 'Aucune annonce retirée.'],
+      ['/admin/moderation/annonces', 'Aucune annonce en ligne.'],
+      ['/admin/moderation/annonces?vue=retirees', 'Aucune annonce retirée.'],
     ])('says what an empty list means: %s', async (url, sentence) => {
       await show([], url);
 
@@ -207,23 +206,23 @@ describe('ModerationPage', () => {
 
   describe('pages', () => {
     it('asks for the page in the address, counted from one there and from zero by the API', async () => {
-      await visit('/admin/moderation?page=3');
+      await visit('/admin/moderation/annonces?page=3');
 
       expect(open(LIST)[0].request.params.get('page')).toBe('2');
     });
 
     it.each(['0', '-2', 'abc', '1.5'])('treats ?page=%s as the first page', async (value) => {
-      await visit(`/admin/moderation?page=${value}`);
+      await visit(`/admin/moderation/annonces?page=${value}`);
 
       expect(open(LIST)[0].request.params.get('page')).toBe('0');
     });
 
     it('links to the pages on either side, keeping the list', async () => {
-      await show([removed('a')], '/admin/moderation?vue=retirees&page=2', { page: 1, totalPages: 3, totalElements: 21 });
+      await show([removed('a')], '/admin/moderation/annonces?vue=retirees&page=2', { page: 1, totalPages: 3, totalElements: 21 });
       const links = Array.from(root.querySelectorAll('.moderation__pages a')).map((link) => link.getAttribute('href'));
 
       expect(text()).toContain('Page 2 sur 3');
-      expect(links).toEqual(['/admin/moderation?vue=retirees', '/admin/moderation?vue=retirees&page=3']);
+      expect(links).toEqual(['/admin/moderation/annonces?vue=retirees', '/admin/moderation/annonces?vue=retirees&page=3']);
     });
 
     it('shows no pagination for a single page', async () => {
@@ -233,7 +232,7 @@ describe('ModerationPage', () => {
     });
 
     it('steps back when the last listing of the last page has been decided, keeping the confirmation', async () => {
-      await show([pending('z')], '/admin/moderation?page=2', { page: 1, totalPages: 2, totalElements: 11 });
+      await show([pending('z')], '/admin/moderation/annonces?page=2', { page: 1, totalPages: 2, totalElements: 11 });
       await press('z', 'approve');
       open(`${LIST}/z/approve`)[0].flush(approved('z'));
       await settle();
@@ -241,7 +240,7 @@ describe('ModerationPage', () => {
       open(LIST)[0].flush(page([], { page: 1, totalPages: 1, totalElements: 10 }));
       await settle();
 
-      expect(router.url).toBe('/admin/moderation');
+      expect(router.url).toBe('/admin/moderation/annonces');
       expect(open(LIST)[0].request.params.get('page')).toBe('0');
       expect(root.querySelector('.alert--success')?.textContent).toContain('Annonce approuvée.');
     });
@@ -291,7 +290,7 @@ describe('ModerationPage', () => {
     });
 
     it('takes down an approved listing through the takedown endpoint, not the rejection one', async () => {
-      await show([approved('a')], '/admin/moderation?vue=en-ligne');
+      await show([approved('a')], '/admin/moderation/annonces?vue=en-ligne');
       await press('a', 'refuse');
       await choose('a', ModerationReason.PROHIBITED_CONTENT);
       await press('a', 'confirm-refusal');
@@ -301,7 +300,7 @@ describe('ModerationPage', () => {
     });
 
     it('reinstates, with the note when there is one', async () => {
-      await show([removed('a')], '/admin/moderation?vue=retirees');
+      await show([removed('a')], '/admin/moderation/annonces?vue=retirees');
       await press('a', 'reinstate');
       const area = card('a').querySelector('textarea') as HTMLTextAreaElement;
       area.value = 'Vérifié.';

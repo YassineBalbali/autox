@@ -100,7 +100,7 @@
         <h3 class="card__label" i18n="@@listingDescription">Description</h3>
         @if (listing().description) {
           <!-- Plain text with the seller's line breaks. Never innerHTML: a stranger wrote it. -->
-          <p class="card__description">{{ listing().description }}</p>
+          <p class="card__description">@for (part of descriptionParts(); track $index) {@if (part.found) {<mark class="card__found" data-found>{{ part.text }}</mark>} @else {<ng-container>{{ part.text }}</ng-container>}}</p>
         } @else {
           <p class="meta" i18n="@@moderationNoDescription">Le vendeur n’a pas rédigé de description.</p>
         }
