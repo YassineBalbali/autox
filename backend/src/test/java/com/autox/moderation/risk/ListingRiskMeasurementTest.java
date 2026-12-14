@@ -155,19 +155,45 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
         falsePositives.forEach(line -> System.out.println("MEASURE demo flagged: " + line));
 
         // ---- the scams ----
+        Recall tuning = measureScams("scams", SCAMS, demo);
+        assertThat(demoRate).as("demo set flagged: %s", falsePositives).isLessThanOrEqualTo(3.0);
+        assertThat(tuning.percent()).as("scams missed: %s", tuning.missed()).isGreaterThanOrEqualTo(80.0);
+    }
+
+    /**
+     * The held-out set ({@link HeldOutScams}): written before it was scored, and no rule changed
+     * because of it. Measured, and its figure recorded in the plan (§1.5).
+     */
+    @Test
+    @DisplayName("the held-out scams, measured as the rules stand")
+    void measureHeldOut() {
+        Recall heldOut = measureScams("held-out", HeldOutScams.SET, demoSet.seed());
+        assertThat(heldOut.caught()).isGreaterThanOrEqualTo(0);
+    }
+
+    /** What a scam set came to. */
+    record Recall(int caught, int size, List<String> missed) {
+
+        double percent() {
+            return 100.0 * caught / size;
+        }
+    }
+
+    /** Publishes the set as scammers would, and reads the stored scores once all are published. */
+    private Recall measureScams(String label, List<Scam> set, List<DemoSetForMeasurement.Seeded> demo) {
         List<DemoSetForMeasurement.Seeded> bases = demo.stream()
                 .filter(listing -> listing.part().equals("market"))
                 .filter(listing -> market.indicators(List.of(listing.listingId())).containsKey(listing.listingId()))
                 .toList();
-        assertThat(bases).hasSizeGreaterThanOrEqualTo(SCAMS.size());
+        assertThat(bases).hasSizeGreaterThanOrEqualTo(set.size());
 
         UUID admin = createUser(uniqueEmail("measure-admin"), UserRole.ADMIN, UserStatus.ACTIVE).getId();
         Map<String, UUID> sellers = new LinkedHashMap<>();
         List<UUID> scams = new ArrayList<>();
         List<String> missedAtPublication = new ArrayList<>();
-        for (int i = 0; i < SCAMS.size(); i++) {
-            Scam scam = SCAMS.get(i);
-            DemoSetForMeasurement.Seeded base = bases.get(i * (bases.size() / SCAMS.size()));
+        for (int i = 0; i < set.size(); i++) {
+            Scam scam = set.get(i);
+            DemoSetForMeasurement.Seeded base = bases.get(i * (bases.size() / set.size()));
             UUID seller = sellers.computeIfAbsent(scam.seller(), key -> scammer(key, admin, base));
             UUID id = publishScam(seller, base, scam);
             scams.add(id);
@@ -176,8 +202,8 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
             }
         }
 
-        // Read again once all are published, as the queue shows them: the first two of the burst
-        // were scored again when the third revealed it.
+        // Read again once all are published, as the queue shows them: the first listings of a
+        // burst were scored again when a later one revealed it.
         Map<RiskSignal, Integer> scamFiring = new EnumMap<>(RiskSignal.class);
         Map<RiskSignal, Integer> scamDeciding = new EnumMap<>(RiskSignal.class);
         List<String> missed = new ArrayList<>();
@@ -193,24 +219,21 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
                 caught++;
                 codes.forEach(code -> scamDeciding.merge(RiskSignal.valueOf(code), 1, Integer::sum));
             } else {
-                missed.add(SCAMS.get(i).name() + " (" + score + ": " + codes + ")");
+                missed.add(set.get(i).name() + " (" + score + ": " + codes + ")");
             }
         }
 
-        double recall = 100.0 * caught / SCAMS.size();
-        int caughtAtPublication = SCAMS.size() - missedAtPublication.size();
-        System.out.printf("MEASURE scams: %d, caught %d (%.1f %%); at their own publication %d%n",
-                SCAMS.size(), caught, recall, caughtAtPublication);
+        Recall recall = new Recall(caught, set.size(), missed);
+        System.out.printf("MEASURE %s: %d, caught %d (%.1f %%); at their own publication %d%n",
+                label, set.size(), caught, recall.percent(), set.size() - missedAtPublication.size());
         for (RiskSignal signal : RiskSignal.values()) {
-            System.out.printf("MEASURE scams %s %s: fires on %d, on %d caught%n", signal.label(), signal,
+            System.out.printf("MEASURE %s %s %s: fires on %d, on %d caught%n", label, signal.label(), signal,
                     scamFiring.getOrDefault(signal, 0), scamDeciding.getOrDefault(signal, 0));
         }
-        missed.forEach(line -> System.out.println("MEASURE scam missed: " + line));
+        missed.forEach(line -> System.out.println("MEASURE " + label + " missed: " + line));
         long sixty = scams.stream().filter(id -> storedScore(id) >= 60).count();
-        System.out.printf("MEASURE scams at 60 or more (for the later hold): %d%n", sixty);
-
-        assertThat(demoRate).as("demo set flagged: %s", falsePositives).isLessThanOrEqualTo(3.0);
-        assertThat(recall).as("scams missed: %s", missed).isGreaterThanOrEqualTo(80.0);
+        System.out.printf("MEASURE %s at 60 or more (for the later hold): %d%n", label, sixty);
+        return recall;
     }
 
     private int storedScore(UUID id) {
