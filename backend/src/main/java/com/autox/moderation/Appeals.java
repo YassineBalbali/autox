@@ -136,6 +136,15 @@ public class Appeals {
                 (rs, n) -> adminAppeal(rs, adminId, others));
     }
 
+    /** One open appeal, for the moderation queue's detail. 404 when it is decided or unknown. */
+    @Transactional(readOnly = true)
+    public AdminAppeal openOne(UUID adminId, UUID appealId) {
+        boolean others = otherAdministrators(adminId);
+        return jdbc.query(ADMIN_SELECT + " WHERE a.decision IS NULL AND a.id = :id",
+                        new MapSqlParameterSource("id", appealId), (rs, n) -> adminAppeal(rs, adminId, others))
+                .stream().findFirst().orElseThrow(() -> ApiException.notFound("Open appeal " + appealId));
+    }
+
     @Transactional(readOnly = true)
     public long countOpen() {
         Long count = jdbc.queryForObject("SELECT count(*) FROM moderation_appeal WHERE decision IS NULL",

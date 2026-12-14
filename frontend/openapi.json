@@ -5232,6 +5232,287 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/queue/listings/{id}/keep": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The listing stays: accepted if it awaits review, its open reports dismissed (each reporter told).",
+        "description": "The listing stays: accepted if it awaits review, its open reports dismissed (each reporter told).\n 409 when there is nothing to decide.",
+        "operationId": "keepListing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationNoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/queue": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The queue: highest priority first, then the oldest.",
+        "description": "The queue: highest priority first, then the oldest. Every filter optional.",
+        "operationId": "moderationQueue",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ModerationQueueSource"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "[A-Z_]{1,32}"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/UserRole"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationQueuePage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/queue/messages/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "A reported message's detail panel.",
+        "description": "A reported message's detail panel. 404 when no report on it is open.",
+        "operationId": "moderationQueueMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationQueueMessage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/queue/listings/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "A listing's detail panel: the listing with detection's reasons, its open reports, its seller's history.",
+        "description": "A listing's detail panel: the listing with detection's reasons, its open reports, its seller's history.",
+        "operationId": "moderationQueueListing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationQueueListing"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/queue/appeals/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "An open appeal.",
+        "description": "An open appeal. 404 when decided.",
+        "operationId": "moderationQueueAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAppeal"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -11664,6 +11945,10 @@
           "text": {
             "type": "string",
             "description": "the moderator's sentence: « Prix à 41 % de la médiane de 12 annonces comparables (12 900 €) »"
+          },
+          "phrase": {
+            "type": "string",
+            "description": "the words found, as the seller wrote them, for the description to highlight; null\n               when the signal is not about wording"
           }
         }
       },
@@ -11704,6 +11989,391 @@
           "BURST_PUBLISHING",
           "IMPOSSIBLE_VALUES",
           "SELLER_HISTORY"
+        ]
+      },
+      "ModerationQueueSource": {
+        "type": "string",
+        "description": "The queue's filter on where a row comes from.",
+        "enum": [
+          "REVIEW",
+          "REPORTS",
+          "FLAGGED",
+          "MESSAGES",
+          "APPEALS"
+        ]
+      },
+      "ModerationQueueItem": {
+        "type": "object",
+        "description": "One row of the moderation queue: a listing, a message or an appeal that needs a decision, whatever\n brought it there.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ModerationQueueKind",
+            "description": "what the row is about"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "the listing's, the message's or the appeal's id, by <code>kind</code>"
+          },
+          "why": {
+            "type": "array",
+            "description": "why it is here, in the order the chips show it",
+            "items": {
+              "$ref": "#/components/schemas/ModerationQueueWhy"
+            }
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int32",
+            "description": "the score plus 20 per open report; 30 for an appeal. The queue's order: highest\n                      first, then the oldest"
+          },
+          "waitingSince": {
+            "type": "string",
+            "format": "date-time",
+            "description": "when it started waiting: its first open report, or its publication when it awaits\n                      review, or the appeal"
+          },
+          "title": {
+            "type": "string",
+            "description": "the listing's title (for a message, the listing the conversation is about)"
+          },
+          "thumbnailUrl": {
+            "type": "string",
+            "description": "the listing's cover, small; null without one"
+          },
+          "priceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "leasingMonthly": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "personName": {
+            "type": "string",
+            "description": "the seller, the message's author or the appellant"
+          },
+          "personRole": {
+            "$ref": "#/components/schemas/UserRole",
+            "description": "their role; null for an appeal from someone not signed in"
+          },
+          "openReports": {
+            "type": "integer",
+            "format": "int32",
+            "description": "open reports on the listing or the message"
+          },
+          "reportReasons": {
+            "type": "array",
+            "description": "the reasons those reports give, each once (listing or message report reasons)",
+            "items": {
+              "type": "string"
+            }
+          },
+          "riskScore": {
+            "type": "integer",
+            "format": "int32",
+            "description": "what detection found; null when not scored or not a listing"
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "the reported message, or the appeal's text; null for a listing"
+          },
+          "listingId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "the listing concerned, when there is one"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "openReports",
+          "priority",
+          "reportReasons",
+          "title",
+          "waitingSince",
+          "why"
+        ]
+      },
+      "ModerationQueueKind": {
+        "type": "string",
+        "enum": [
+          "LISTING",
+          "MESSAGE",
+          "APPEAL"
+        ]
+      },
+      "ModerationQueuePage": {
+        "type": "object",
+        "description": "A page of the queue, with how many rows each source has (whatever the filters), for the tabs.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModerationQueueItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hasNext": {
+            "type": "boolean"
+          },
+          "all": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bySource": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        "required": [
+          "all",
+          "bySource",
+          "hasNext",
+          "items",
+          "page",
+          "size",
+          "totalElements"
+        ]
+      },
+      "ModerationQueueWhy": {
+        "type": "string",
+        "description": "The « why it's here » chips.",
+        "enum": [
+          "REPORTED",
+          "FLAGGED",
+          "PENDING_REVIEW",
+          "EDITED",
+          "MESSAGE_REPORTED",
+          "APPEAL"
+        ]
+      },
+      "ModerationQueueMessage": {
+        "type": "object",
+        "description": "A reported message's detail panel: the message in its conversation, every open report on it, and\n its author.",
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/ReportedMessage"
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModerationQueueReport"
+            }
+          },
+          "author": {
+            "$ref": "#/components/schemas/ModerationSellerHistory"
+          }
+        },
+        "required": [
+          "author",
+          "message",
+          "reports"
+        ]
+      },
+      "ModerationQueueReport": {
+        "type": "object",
+        "description": "An open report, with its author's record: how their reports have been decided so far.",
+        "properties": {
+          "reportId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "the report: the id the message actions take"
+          },
+          "reason": {
+            "type": "string",
+            "description": "a listing or a message report reason"
+          },
+          "note": {
+            "type": "string"
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reporterName": {
+            "type": "string",
+            "description": "an account's name, or the name a notice gave"
+          },
+          "account": {
+            "type": "boolean",
+            "description": "false for a notice from someone not signed in"
+          },
+          "goodFaith": {
+            "type": "boolean",
+            "description": "whether the good-faith statement was ticked (listing reports)"
+          },
+          "record": {
+            "$ref": "#/components/schemas/ModerationReporterRecord",
+            "description": "the author's reports, this one included"
+          }
+        },
+        "required": [
+          "account",
+          "goodFaith",
+          "reason",
+          "record",
+          "reportId",
+          "reportedAt",
+          "reporterName"
+        ]
+      },
+      "ModerationReporterRecord": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "description": "every report by this person, on listings and messages"
+          },
+          "upheld": {
+            "type": "integer",
+            "format": "int32",
+            "description": "those that led to a takedown or a hidden message"
+          },
+          "dismissed": {
+            "type": "integer",
+            "format": "int32",
+            "description": "those dismissed"
+          }
+        },
+        "required": [
+          "dismissed",
+          "total",
+          "upheld"
+        ]
+      },
+      "ModerationSellerHistory": {
+        "type": "object",
+        "description": "What a moderator needs to know about the person behind a listing or a message.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UserStatus"
+          },
+          "memberSince": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "proVerification": {
+            "type": "string",
+            "description": "the pro's verification (PENDING, APPROVED, REJECTED); null for a private seller"
+          },
+          "listingsPublished": {
+            "type": "integer",
+            "format": "int32",
+            "description": "every listing they published, deleted ones included"
+          },
+          "listingsOnline": {
+            "type": "integer",
+            "format": "int32",
+            "description": "those online now"
+          },
+          "removals": {
+            "type": "array",
+            "description": "moderators' refusals and takedowns that still stand, by reason",
+            "items": {
+              "$ref": "#/components/schemas/ModerationSellerRemoval"
+            }
+          },
+          "reportsUpheld": {
+            "type": "integer",
+            "format": "int32",
+            "description": "reports on their listings or messages that led to a takedown or a hidden message"
+          },
+          "reportsDismissed": {
+            "type": "integer",
+            "format": "int32",
+            "description": "reports on them dismissed"
+          },
+          "suspensions": {
+            "type": "integer",
+            "format": "int32",
+            "description": "times their account was suspended"
+          },
+          "lastSuspendedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "the latest of those; null if never"
+          }
+        },
+        "required": [
+          "displayName",
+          "id",
+          "listingsOnline",
+          "listingsPublished",
+          "memberSince",
+          "removals",
+          "reportsDismissed",
+          "reportsUpheld",
+          "role",
+          "status",
+          "suspensions"
+        ]
+      },
+      "ModerationSellerRemoval": {
+        "type": "object",
+        "description": "Refusals and takedowns for one reason (a ModerationReason).",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "count",
+          "reason"
+        ]
+      },
+      "ModerationQueueListing": {
+        "type": "object",
+        "description": "A listing's detail panel: the listing with detection's reasons, its open reports, its seller.",
+        "properties": {
+          "listing": {
+            "$ref": "#/components/schemas/ModeratedListing"
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModerationQueueReport"
+            }
+          },
+          "seller": {
+            "$ref": "#/components/schemas/ModerationSellerHistory"
+          }
+        },
+        "required": [
+          "listing",
+          "reports",
+          "seller"
         ]
       }
     },

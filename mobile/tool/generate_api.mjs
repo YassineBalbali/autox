@@ -49,6 +49,9 @@ const KNOWN_WARNINGS = [
   /OpenAPI 3\.1 support is still in beta/,
   // An admin endpoint named "hide" becomes callHide in Dart. The app never calls it.
   /hide \(reserved word\) cannot be used as method name\. Renamed to callHide/,
+  // The admin queue's `source` filter: the generator renames a model it then never writes. The app
+  // never calls the queue.
+  /Source \(reserved word\) cannot be used as model name\. Renamed to ModelSource/,
 ];
 
 const isWindows = process.platform === 'win32';

@@ -234,22 +234,31 @@ public class MessagingService {
     // ---- moderation -------------------------------------------------------------------
 
     public PageResponse<ReportedMessage> openReports(int page, int size) {
-        List<MessagingRepository.ReportRow> rows = repository.openReports(size, (long) page * size);
-        List<ReportedMessage> items = rows.stream().map(row -> {
-            MessagingRepository.Header header = repository.header(row.conversationId()).orElseThrow();
-            return new ReportedMessage(
-                    row.id(), row.reason(), row.note(), row.reportedAt(),
-                    party(row.reporter()), party(row.sender()),
-                    listingRef(header, covers(listingIds(header))),
-                    row.messageId(),
-                    repository.context(row.conversationId(), row.messageId(), REPORT_CONTEXT).stream()
-                            .map(context -> new ReportedMessage.ContextMessage(
-                                    context.id(), context.senderId(), context.body(), context.hidden(),
-                                    context.id().equals(row.messageId()), context.sentAt()))
-                            .toList());
-        }).toList();
+        List<ReportedMessage> items = repository.openReports(size, (long) page * size).stream()
+                .map(this::reported).toList();
         return PageResponse.of(new PageImpl<>(items, PageRequest.of(page, size), repository.countOpenReports()),
                 item -> item);
+    }
+
+    /** The first open report on a message, with the conversation around it. 404 when none is open. */
+    @Transactional(readOnly = true)
+    public ReportedMessage openReportOn(UUID messageId) {
+        return repository.firstOpenReportOn(messageId).map(this::reported)
+                .orElseThrow(() -> ApiException.notFound("Open report on message " + messageId));
+    }
+
+    private ReportedMessage reported(MessagingRepository.ReportRow row) {
+        MessagingRepository.Header header = repository.header(row.conversationId()).orElseThrow();
+        return new ReportedMessage(
+                row.id(), row.reason(), row.note(), row.reportedAt(),
+                party(row.reporter()), party(row.sender()),
+                listingRef(header, covers(listingIds(header))),
+                row.messageId(),
+                repository.context(row.conversationId(), row.messageId(), REPORT_CONTEXT).stream()
+                        .map(context -> new ReportedMessage.ContextMessage(
+                                context.id(), context.senderId(), context.body(), context.hidden(),
+                                context.id().equals(row.messageId()), context.sentAt()))
+                        .toList());
     }
 
     /** Hides the reported message from both sides and closes its reports. */

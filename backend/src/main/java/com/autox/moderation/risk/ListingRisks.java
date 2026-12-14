@@ -67,7 +67,8 @@ public class ListingRisks {
                 continue; // a signal that a later version dropped: the next scoring rewrites the row
             }
             reasons.add(new ListingRiskView.Reason(signal, signal.label(), row.path("weight").asInt(),
-                    RiskWording.sentence(code, row.path("params"))));
+                    RiskWording.sentence(code, row.path("params")),
+                    row.path("params").hasNonNull("phrase") ? row.path("params").path("phrase").asText() : null));
         }
         return reasons;
     }

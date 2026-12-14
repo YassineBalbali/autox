@@ -22,8 +22,10 @@ public record ListingRiskView(int score, boolean flagged, List<Reason> reasons, 
      * @param code   the plan's number for it: « S1 »
      * @param weight what it adds to the score
      * @param text   the moderator's sentence: « Prix à 41 % de la médiane de 12 annonces comparables (12 900 €) »
+     * @param phrase the words found, as the seller wrote them, for the description to highlight; null
+     *               when the signal is not about wording
      */
     @Schema(name = "ListingRiskReason")
-    public record Reason(RiskSignal signal, String code, int weight, String text) {
+    public record Reason(RiskSignal signal, String code, int weight, String text, String phrase) {
     }
 }

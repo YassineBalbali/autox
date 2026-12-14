@@ -294,30 +294,46 @@ public class MessagingRepository {
 
     /** Open reports, oldest first: the moderators' queue. */
     public List<ReportRow> openReports(int limit, long offset) {
-        return jdbc.query("""
-                SELECT r.id, r.reason, r.note, r.created_at, r.message_id,
-                       m.conversation_id,
-                       ru.id AS reporter_id, ru.display_name AS reporter_name, ru.role AS reporter_role,
-                       su.id AS sender_id, su.display_name AS sender_name, su.role AS sender_role
-                  FROM message_report r
-                  JOIN message m ON m.id = r.message_id
-                  JOIN app_user ru ON ru.id = r.reporter_id
-                  JOIN app_user su ON su.id = m.sender_id
+        return jdbc.query(REPORT_SELECT + """
                  WHERE r.resolution IS NULL
                  ORDER BY r.created_at, r.id
                  LIMIT :limit OFFSET :offset
-                """, new MapSqlParameterSource("limit", limit).addValue("offset", offset),
-                (rs, row) -> new ReportRow(
-                        rs.getObject("id", UUID.class),
-                        MessageReportReason.valueOf(rs.getString("reason")),
-                        rs.getString("note"),
-                        instant(rs.getTimestamp("created_at")),
-                        rs.getObject("message_id", UUID.class),
-                        rs.getObject("conversation_id", UUID.class),
-                        new PartyRow(rs.getObject("reporter_id", UUID.class), rs.getString("reporter_name"),
-                                UserRole.valueOf(rs.getString("reporter_role"))),
-                        new PartyRow(rs.getObject("sender_id", UUID.class), rs.getString("sender_name"),
-                                UserRole.valueOf(rs.getString("sender_role")))));
+                """, new MapSqlParameterSource("limit", limit).addValue("offset", offset), MessagingRepository::reportRow);
+    }
+
+    /** The first open report on one message, for the moderation queue's detail. */
+    public Optional<ReportRow> firstOpenReportOn(UUID messageId) {
+        return jdbc.query(REPORT_SELECT + """
+                 WHERE r.resolution IS NULL AND r.message_id = :message
+                 ORDER BY r.created_at, r.id
+                 LIMIT 1
+                """, new MapSqlParameterSource("message", messageId), MessagingRepository::reportRow)
+                .stream().findFirst();
+    }
+
+    private static final String REPORT_SELECT = """
+            SELECT r.id, r.reason, r.note, r.created_at, r.message_id,
+                   m.conversation_id,
+                   ru.id AS reporter_id, ru.display_name AS reporter_name, ru.role AS reporter_role,
+                   su.id AS sender_id, su.display_name AS sender_name, su.role AS sender_role
+              FROM message_report r
+              JOIN message m ON m.id = r.message_id
+              JOIN app_user ru ON ru.id = r.reporter_id
+              JOIN app_user su ON su.id = m.sender_id
+            """;
+
+    private static ReportRow reportRow(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
+        return new ReportRow(
+                rs.getObject("id", UUID.class),
+                MessageReportReason.valueOf(rs.getString("reason")),
+                rs.getString("note"),
+                instant(rs.getTimestamp("created_at")),
+                rs.getObject("message_id", UUID.class),
+                rs.getObject("conversation_id", UUID.class),
+                new PartyRow(rs.getObject("reporter_id", UUID.class), rs.getString("reporter_name"),
+                        UserRole.valueOf(rs.getString("reporter_role"))),
+                new PartyRow(rs.getObject("sender_id", UUID.class), rs.getString("sender_name"),
+                        UserRole.valueOf(rs.getString("sender_role"))));
     }
 
     public long countOpenReports() {
