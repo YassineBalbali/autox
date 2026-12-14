@@ -1,5 +1,8 @@
 :host {
   display: block;
+  // The card is laid out for the room it is given, not the window: full width on « En ligne »,
+  // the detail column beside the queue.
+  container-type: inline-size;
 }
 
 .card {
@@ -25,13 +28,14 @@
 }
 
 // Photos, the listing, and who and what has been decided: three columns, read left to
-// right in the order a moderator judges in.
+// right in the order a moderator judges in. The widths are the card's: 57rem is what it had
+// in a 1200px window beside the sidebar, 46rem what it has on a tablet.
 .card__body {
   display: grid;
   grid-template-columns: minmax(0, 22rem) minmax(0, 1fr) minmax(0, 18rem);
   gap: var(--s-4);
 
-  @media (max-width: 75rem) {
+  @container (max-width: 57rem) {
     grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
 
     .card__side {
@@ -39,7 +43,7 @@
     }
   }
 
-  @media (max-width: 48rem) {
+  @container (max-width: 46rem) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
