@@ -74,9 +74,9 @@ collide with another test's count.
 
 ## Moderation
 
-A report joins the moderators' queue at `/admin/moderation/messages`, "Signalements" in the
-administration's sidebar. Each report shows the reason, the note, and up to five messages either
-side of the reported one, which is the context needed to judge it. **A moderator sees a
+A report joins the moderators' queue at `/admin/moderation` (« Modération », `?source=messages`
+for messages only). Its detail shows every open report on the message, the author's history, and
+up to five messages either side of the reported one, which is the context needed to judge it. **A moderator sees a
 conversation only through a report on it.** No endpoint lets an administrator read
 conversations nobody has reported.
 

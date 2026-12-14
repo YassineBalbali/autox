@@ -684,3 +684,58 @@ queue's order, nothing else; nothing is held (M5).
 **Privacy**: a « Détection des annonces suspectes » section and its retention row. A seller's
 delete is a soft delete, so the score is erased then (`ListingRisks.forget`), as the page says;
 an account's deletion purges the listings and the score with them.
+
+## One moderation queue: trust & safety M4 (December 2026)
+
+API and web. **No migration.** The plan is `docs/trust-safety-plan.md` §3. Screenshots:
+`docs/screenshots/moderation-m4/` (1440 and 360 px; a local API with the demo data and the
+fabricated accounts and listings, filtered on professionals so no real account shows; nothing in
+production).
+
+**« Modération » is one list** (`GET /api/v1/admin/queue`, `ModerationQueue`): a listing online
+and not reviewed (or edited since it was accepted), a listing with open reports, a message with
+open reports, an appeal not decided. One SQL query unites them, so the order and the paging are
+the database's.
+
+- **The order**: the priority, then the oldest. Priority = detection's score + 20 per open report;
+  an appeal counts 30 (as a listing just flagged); a reported message 20 per report. Held listings
+  and trusted flaggers, first in the plan's order, do not exist yet (M5, M6).
+- **The chips** say why a row is here: « 2 signalements », « Score 65 », « À vérifier »,
+  « Modifiée après validation », « Message signalé », « Contestation », then the reports' reasons.
+  The age is shown, in red past 48 hours (the plan's target for a report).
+- **The filters**, in the address: `?source=a-verifier|signalees|suspectes|messages|contestations`,
+  `?motif=` (a listing's or a message's report reason), `?vendeur=particulier|pro`. Each source
+  shows its count. « Held only » waits for M5.
+
+**The detail panel**, beside the list at 1440, in place of it on a phone (« ← Retour à la file »):
+
+- **A listing**: its open reports, each with reason, note, date and its author with their record
+  (« 4 signalements : 3 retenus, 1 classé », in red when under 10 % are upheld over 5 or more);
+  the seller's history (account age, role, « Pro vérifié » status, listings published and online,
+  refusals and takedowns that still stand by reason, reports on them upheld and dismissed,
+  suspensions); then the moderation card as before, with detection's reasons and **the phrase
+  found marked in the description** (the risk reason now carries the `phrase` it found).
+- **A message**: the conversation around it, the reported message outlined; its reports; its
+  author's history.
+- **An appeal**: as « Contestations » showed it, with its two answers.
+
+**The decisions** are the existing endpoints', each writing the log and sending the statement of
+reasons and the reporters' outcome as before: refuse or take down, reinstate, hide or dismiss a
+message, decide an appeal, suspend the account (now offered under the seller's history, with a
+reason). One is new, `POST /admin/queue/listings/{id}/keep`: the listing stays — approved if it
+awaited review, and every open report on it dismissed, each reporter told with the link to
+contest. The card's « Approuver » is that decision in the queue. After a decision the list is
+fetched again and the next row opens in the decided one's place. **No bulk action** of any kind.
+
+**Keyboard**: `J`/`K` next and previous row, `A` approve or dismiss the reports, `R` open the
+refusal (or takedown) form. Never while typing in a field.
+
+**What it replaced**: « Signalements » (`/admin/moderation/messages`) and « Contestations »
+(`/admin/contestations`) are gone from the menu; their addresses open the queue on messages and on
+appeals. The review list (« À vérifier ») is the queue; « En ligne » and « Retirées » move to
+`/admin/moderation/annonces`, under the same tabs. The menu's badge is the queue's count. The
+moderation card now lays itself out by the room it has (a container query), not the window.
+
+**Not in M4**: warnings (M6), « what changed since the last approval » (needs the previous
+version kept), the copied photo beside ours (S2, M5), accounts sharing a phone or e-mail (S6, M5),
+the reporters' Art. 23 measures (M6; the record is shown, nothing is applied).

@@ -335,8 +335,9 @@ of the interface.
 | `/mes-annonces/:id/modifier` | signed in | Edit a listing (`?etape=`) |
 | `/messages`, `/messages/:id` | signed in | Conversations with buyers and sellers, the open one beside the list |
 | `/admin` | admin | Dashboard |
-| `/admin/moderation` | admin | Moderation (`?vue=`, `?page=`) |
-| `/admin/moderation/messages` | admin | Reported messages |
+| `/admin/moderation` | admin | The moderation queue: reviews, reports, flags, messages, appeals (`?source=`, `?motif=`, `?vendeur=`, `?page=`) |
+| `/admin/moderation/annonces` | admin | Listings online and taken down (`?vue=`, `?page=`, search) |
+| `/admin/moderation/messages`, `/admin/contestations` | admin | Old addresses: the queue on messages, on appeals |
 | `/admin/utilisateurs`, `/admin/utilisateurs/:id` | admin | Accounts (`?q=`, `?role=`, `?statut=`, `?comptes=`, `?page=`), and one account |
 | `/guide-de-style` | anyone, unlinked | Tokens and shared components, rendered |
 | `/acces-refuse`, anything else | anyone | Refused; not found |

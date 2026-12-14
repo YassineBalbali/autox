@@ -1,8 +1,9 @@
 # Trust & safety: a proposal
 
-Status: **approved, December 2026** (decisions in §6). **M1, M2 and M3 are built** (V35, V36,
-V37; what was built is in `docs/frontend-decisions.md`, « Statements of reasons », « Notices and
-appeals » and « Detection v1 »; M3's measured figures are in §1.5). M4–M6 are not. What must be
+Status: **approved, December 2026** (decisions in §6). **M1, M2, M3 and M4 are built** (V35,
+V36, V37; M4 needed no migration; what was built is in `docs/frontend-decisions.md`,
+« Statements of reasons », « Notices and appeals », « Detection v1 » and « One moderation
+queue »; M3's measured figures are in §1.5). M5 and M6 are not. What must be
 true before a real launch is in `docs/launch-checklist.md`.
 
 The goal: catch suspicious listings early, from our own data, and handle reports and decisions in
