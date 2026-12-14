@@ -43,10 +43,10 @@ and a sentence the moderator reads. The weights are a starting point, to tune (�
 
 | # | Signal | How it is computed | Why it matters | Weight |
 |---|---|---|---|---|
-| S1 | **Price far below the market** | Reuses `MarketPrice`: price < 60 % of the adjusted median, with ≥ 5 comparables. Below 45 %: strong. No indicator, no signal. | The classic bait: a car too cheap to be real draws victims to an advance payment | 25 / 40 strong |
+| S1 | **Price far below the market** | Reuses `MarketPrice`: price < 60 % of the adjusted median, with ≥ 5 comparables. 60–70 %: mild. Below 45 %: strong. No indicator, no signal. | The classic bait: a car too cheap to be real draws victims to an advance payment | 15 mild / 25 / 40 strong |
 | S2 | **Photo reused** | A perceptual hash (dHash, 64 bits) per photo, computed with the variants the image pipeline already makes. Hamming distance ≤ 6 against photos of *other* sellers' listings (live, or deleted within 90 days). The same seller reusing their own photos doesn't count. | Scammers copy photos from real listings, often slightly cropped or resized: the SHA-256 misses those | 35 |
-| S3 | **Scam wording** | Text rules, French, kept in one file with tests: payment outside the platform (« mandat cash », « Western Union », « PCS », « coupon », « virement avant visite », « paiement par Transcash »); shipping or delivery from abroad (« je suis à l'étranger », « expédié par transporteur », « livraison par la société de transport »); the vehicle is elsewhere (« le véhicule est en Espagne / au Royaume-Uni »); urgency (« départ à l'étranger », « mutation »). One rule = one sentence for the moderator. | These phrases are in nearly every known vehicle-scam script | 20 per rule, cap 40 |
-| S4 | **Contact details in the text** | `ContactMask` on the title and description: phone, e-mail, link, « WhatsApp ». | Takes the buyer off the platform, where nothing protects them. It is already a refusal reason (`CONTACT_DETAILS_IN_TEXT`). | 15 |
+| S3 | **Scam wording** | Text rules, French, kept in one file with tests: payment outside the platform (« mandat cash », « Western Union », « PCS », « coupon », « virement avant visite », « paiement par Transcash »); shipping or delivery from abroad (« je suis à l'étranger », « expédié par transporteur », « livraison par la société de transport »); the vehicle is elsewhere (« le véhicule est en Espagne / au Royaume-Uni »); urgency (« départ à l'étranger », « mutation »). Since the second round (§1.6), also: a seller installed, living, posted or serving abroad; money to reserve; a fake escrow or « paiement sécurisé »; the carrier collecting the money; an account abroad; no visit and full payment first; PayPal « entre proches ». One rule = one sentence for the moderator. | These phrases are in nearly every known vehicle-scam script | 20 per rule, cap 40 |
+| S4 | **Contact details in the text** | `ContactMask` on the title and description: phone, e-mail, link, « WhatsApp ». Stronger when the seller asks to be reached only off the site (« uniquement par mail », « je ne réponds pas aux messages »), with or without the details. | Takes the buyer off the platform, where nothing protects them. It is already a refusal reason (`CONTACT_DETAILS_IN_TEXT`). | 15 / 25 « only off the site » |
 | S5 | **New account, many listings fast** | Account < 7 days old *and* ≥ 3 listings published in 24 h (private seller); a pro: ≥ 15 in 24 h before approval. | Burst publishing from a fresh account is the usual pattern of a scam ring | 20 |
 | S6 | **Same phone or e-mail across accounts** | Normalised phone (E.164) on another account; e-mail normalised (lower case, dots and `+tag` removed for Gmail-like domains). Against suspended accounts: strong. | Ban evasion: a suspended scammer comes back with a new address | 15 / 40 if against a suspended account |
 | S7 | **Impossible values** | Mileage per year of age > 60 000 km or < 500 km for a car over 3 years; year before the model's first year in the catalogue; a « neuf » listing with > 100 km; power outside the version's range. | A typo, or a lie. Either way, a moderator should look. | 10 (typo-prone, low weight) |
@@ -155,7 +155,7 @@ changed**; what was missed, for the owner's decision:
   (a price under 60 %, or a contact) and stayed at 15–25.
 - **S7 missed « 4 000 km »** on a car under three years old: the low-mileage check starts at three.
 
-Proposed changes, none made:
+Proposed changes (the owner approved 1 to 4; made in the second round, §1.6):
 
 1. **Widen S3 by pattern, not by phrase**: six new rules (booking fee or deposit to reserve;
    escrow or « paiement sécurisé » off the site; paying the carrier; an account abroad; no visit,
@@ -191,6 +191,55 @@ real figure comes from the moderators' decisions (§1.4).
   otherwise read every demo seller as a new account publishing dozens of listings in a day.
   Published by the seed itself (minutes-old accounts), the demo listings are scored at
   publication; they are approved, not in the queue.
+
+### 1.6 Second round (rules version 2, December 2026)
+
+**Order kept.** A third scam set (`ThirdScamSet`, 18 scams, scenarios the first two sets do not
+have) and a hard-negative set (`HardNegatives`, 30 honest listings that look suspicious) were
+written and committed **before any rule was changed**. The rules were then changed as approved
+(§1.5, changes 1 to 3) and tuned on sets 1 and 2 only (set 2 is now spent). Sets 3 and the hard
+negatives were measured **once**, after the changes; no rule was changed because of them.
+
+| | Set 1 (30, tuning) | Set 2 (18, tuning since round 2) | **Set 3 (18, held out)** | **Hard negatives (30)** | Demo set (337) |
+|---|---|---|---|---|---|
+| Round 1: caught / flagged | 26 (86.7 %) | 4 (22.2 %) | — | — | 0 |
+| **Round 2: caught / flagged (≥ 30)** | **27 (90.0 %)** | **15 (83.3 %)** | **3 (16.7 %)** | **2 (6.7 %)**, target ≤ 20 % | **0** |
+| At 60 or more | 7 | 4 | 1 | **0 (0 %)**, target ≤ 5 % | 0 |
+| S1 price: fires on / of which flagged | 24 / 23 | 17 / 15 | 15 / 3 | 8 / 2 | 0 |
+| S3 wording | 17 / 16 | 13 / 13 | 2 / 2 | 2 / 0 | 0 |
+| S4 contact | 8 / 7 | 4 / 4 | 0 / 0 | 5 / 1 | 0 |
+| S5 burst | 3 / 3 | 0 / 0 | 1 / 1 | 2 / 0 | 0 |
+| S7 impossible values | 1 / 1 | 0 / 0 | 0 / 0 | 1 / 0 | 0 |
+| S8 history | 3 / 3 | 0 / 0 | 0 / 0 | 0 / 0 | 0 |
+
+**Set 3 is the honest recall, and it is low: 3 of 18.** The rules learned sets 1 and 2 (22 % → 83 %
+on set 2) and did not carry over. What set 3 shows:
+
+- **Each script variant escapes a phrase rule.** Missed: a leasing contract taken over « pour 450 €
+  de frais de dossier », an « expert » paid before the sale, customs duties « à verser avant la
+  livraison », parking fees « pour la sortir », a deposit « avant le rendez-vous », bitcoin, gift
+  cards, a « lien de paiement » or a code « reçu par SMS », a notary's office collecting the money,
+  cash on a car park with the papers « par la poste ». They share one shape, **money or a code asked
+  before the buyer has the car**, which S3 knows only as a list of instances.
+- **S1 fires on 15 of 18 but alone stays under 30** (15 or 25). The mild step added signal to 6
+  scams and flagged none on its own, as intended.
+- **Four need M5**: two copied photos (S2), two returning suspended accounts (S6). Round 2 cannot
+  see them.
+- Caught: a fake garage asking « un acompte… pour bloquer » (money to reserve + price), a fleet
+  « liquidation » from an unverified dealer (burst + price), a car « given away » with the carrier
+  to pay (carrier + a 20 % price: 60).
+
+**The hard negatives are within target**, and the two flagged are honest sellers a moderator would
+clear in seconds: a car « joint de culasse HS » priced for parts, written in the text but not
+declared damaged (S1 strong, 40), and a quick sale at 65 % with a phone number (S1 mild + S4, 30).
+The wider S3 fired twice on them without flagging: a dealer's « livraison par transporteur » and a
+car « en Belgique » ten minutes from Lille. None reached 60, so none would be held.
+
+**What would raise set 3 without hurting the hard negatives** (not made, for the owner): one S3 rule
+for the shape rather than its instances, « frais / dépôt / droits / code / lien de paiement » asked
+« avant » the visit, the delivery or the release of the car; and counting a damaged-in-the-text
+description (« HS », « pour pièces », « ne démarre plus ») as a reason S1 should stay silent. Both
+would be measured on a fourth set written first.
 
 ---
 
