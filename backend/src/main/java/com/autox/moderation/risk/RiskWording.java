@@ -31,7 +31,7 @@ final class RiskWording {
                     money(params.path("median").asLong(), params.path("currency").asText("EUR")));
             case SCAM_WORDING -> "Formulation d’arnaque, %s : « %s »".formatted(
                     rule(params.path("rule").asText()), params.path("phrase").asText());
-            case CONTACT_IN_TEXT -> "Coordonnées dans le texte : " + kinds(params.path("kinds"));
+            case CONTACT_IN_TEXT -> contact(params);
             case BURST_PUBLISHING -> params.path("pro").asBoolean()
                     ? "Professionnel pas encore vérifié : %d annonces publiées en 24 h".formatted(
                             params.path("published").asInt())
@@ -48,6 +48,18 @@ final class RiskWording {
         } catch (IllegalArgumentException unknown) {
             return name;
         }
+    }
+
+    private static String contact(JsonNode params) {
+        List<String> parts = new ArrayList<>();
+        if (!params.path("kinds").isEmpty()) {
+            parts.add("Coordonnées dans le texte : " + kinds(params.path("kinds")));
+        }
+        if (params.hasNonNull("onlyOffSite")) {
+            parts.add((parts.isEmpty() ? "Demande" : "demande") + " à être contacté hors du site : « %s »"
+                    .formatted(params.path("onlyOffSite").asText()));
+        }
+        return String.join(" ; ", parts);
     }
 
     private static String kinds(JsonNode kinds) {

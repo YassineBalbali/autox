@@ -31,6 +31,22 @@ class ScamPhrasesTest {
             "URGENCY | Vente urgente cause départ à l’étranger.",
             "URGENCY | Je vends suite à une mutation.",
             "URGENCY | Prix bas car expatriation prochaine.",
+            "OFF_PLATFORM_PAYMENT | Règlement PayPal entre amis seulement.",
+            "SHIPPED_FROM_ABROAD | Suite à mon divorce je me suis installée en Angleterre.",
+            "SHIPPED_FROM_ABROAD | Militaire en mission au Mali jusqu'en mars.",
+            "SHIPPED_FROM_ABROAD | Elle est en Espagne où je réside depuis deux ans.",
+            "SHIPPED_FROM_ABROAD | Je suis au Royaume-Uni en ce moment.",
+            "BOOKING_FEE | Des frais de réservation de 200 € sont demandés.",
+            "BOOKING_FEE | Pour la réserver, une avance de 300 €.",
+            "BOOKING_FEE | Un acompte est nécessaire pour bloquer la vente.",
+            "FAKE_ESCROW | Paiement via notre partenaire de séquestre.",
+            "FAKE_ESCROW | Essai de 7 jours, satisfait ou remboursé.",
+            "FAKE_ESCROW | Paiement sécurisé sur www.exemple-auto.com",
+            "PAY_THE_CARRIER | Vous payez directement le transporteur à la livraison.",
+            "FOREIGN_ACCOUNT | Virement sur mon compte en Belgique.",
+            "FOREIGN_ACCOUNT | IBAN étranger, frais à ma charge.",
+            "NO_VISIT_PAY_FIRST | Je ne suis pas disponible pour les visites.",
+            "NO_VISIT_PAY_FIRST | Livraison après paiement complet.",
     })
     void catches(Rule rule, String text) {
         assertThat(ScamPhrases.find(text)).extracting(ScamPhrases.Found::rule).containsExactly(rule);
@@ -49,6 +65,12 @@ class ScamPhrasesTest {
             "Vendue car achat d'un véhicule plus grand.",
             "Pneus neufs, vidange faite, aucun frais à prévoir.",
             "Possibilité de livraison par nos soins en Île-de-France.",
+            "Réservation en concession sur bon de commande.",
+            "Visite possible tous les jours, sauf le dimanche.",
+            "Je vis à Bordeaux, la voiture aussi.",
+            "Garantie constructeur, satisfaite de cette voiture.",
+            "Le garage peut vous la réserver une semaine sans frais.",
+            "Compte rendu du contrôle technique en photo.",
     })
     void leavesHonestSentencesAlone(String text) {
         assertThat(ScamPhrases.find(text)).isEmpty();
@@ -63,5 +85,26 @@ class ScamPhrasesTest {
         // Matched without accents, shown as the seller wrote it.
         assertThat(ScamPhrases.find("Je suis  actuellement à l’étranger.").get(0).phrase())
                 .isEqualTo("Je suis actuellement à l’étranger");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Me contacter uniquement par WhatsApp. | uniquement par WhatsApp",
+            "Contact par mail seulement, merci. | par mail seulement",
+            "Merci de me contacter uniquement par e-mail : a@b.fr | uniquement par e-mail",
+            "Je ne réponds pas aux messages. | ne réponds pas aux messages",
+    })
+    void offSiteOnly(String text, String phrase) {
+        assertThat(ScamPhrases.offSiteOnly(text)).contains(phrase);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Contact par la messagerie du site.",
+            "Écrivez-moi, je réponds vite.",
+            "Disponible par téléphone ou par messagerie.",
+    })
+    void notOffSiteOnly(String text) {
+        assertThat(ScamPhrases.offSiteOnly(text)).isEmpty();
     }
 }

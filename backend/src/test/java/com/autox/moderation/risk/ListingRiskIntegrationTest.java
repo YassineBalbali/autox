@@ -55,6 +55,11 @@ class ListingRiskIntegrationTest extends AbstractIntegrationTest {
         assertThat(reason(strong, RiskSignal.PRICE_BELOW_MARKET).weight()).isEqualTo(40);
         assertThat(assess(strong).flagged()).isTrue();
 
+        // 60 to 70 % of the median: the mild step, which never flags alone.
+        String mild = publish(other, catalogued(catalogue, 1_250_000L));
+        assertThat(reason(mild, RiskSignal.PRICE_BELOW_MARKET).weight()).isEqualTo(15);
+        assertThat(assess(mild).flagged()).isFalse();
+
         String fair = publish(other, catalogued(catalogue, 1_700_000L));
         assertThat(assess(fair).reasons()).isEmpty();
     }
@@ -96,6 +101,25 @@ class ListingRiskIntegrationTest extends AbstractIntegrationTest {
                 .isEqualTo(List.of("PHONE", "WHATSAPP"));
         assertThat(reason(mail, RiskSignal.CONTACT_IN_TEXT).params().get("kinds")).isEqualTo(List.of("EMAIL", "LINK"));
         assertThat(assess(clean).reasons()).isEmpty();
+        assertThat(reason(phone, RiskSignal.CONTACT_IN_TEXT).weight()).isEqualTo(15);
+    }
+
+    @Test
+    @DisplayName("S4, stronger: the seller asks to be reached only off the site, with or without the details")
+    void offSiteOnly() throws Exception {
+        JsonNode seller = register(uniqueEmail("s4only"), UserRole.PROFESSIONNEL);
+        String only = publish(seller, text("BMW 320d", "Me contacter uniquement par WhatsApp."));
+        String bare = publish(seller, text("BMW 320d", "Je ne réponds pas aux messages."));
+
+        ListingRiskScorer.Reason reason = reason(only, RiskSignal.CONTACT_IN_TEXT);
+        assertThat(reason.weight()).isEqualTo(25);
+        assertThat(reason.params()).containsEntry("kinds", List.of("WHATSAPP"))
+                .containsEntry("onlyOffSite", "uniquement par WhatsApp");
+        assertThat(assess(only).flagged()).as("one signal alone never flags").isFalse();
+        assertThat(reason(bare, RiskSignal.CONTACT_IN_TEXT).params()).containsEntry("kinds", List.of());
+        assertThat(RiskWording.sentence("CONTACT_IN_TEXT", objectMapper.valueToTree(reason.params())))
+                .isEqualTo("Coordonnées dans le texte : « WhatsApp » ; demande à être contacté hors du site : "
+                        + "« uniquement par WhatsApp »");
     }
 
     @Test

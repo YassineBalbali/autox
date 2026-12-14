@@ -42,10 +42,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class ListingRiskScorer {
 
     /** The rules' version, stored with each score. Raise it when a rule or a weight changes. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     /** From this score a listing is flagged for the moderators. */
     public static final int FLAG_AT = 30;
+
+    /** S1, mild: a price under this fraction of the comparables' median. */
+    static final double MILD_RATIO = 0.70;
 
     /** S1: a price under this fraction of the comparables' median. */
     static final double LOW_RATIO = 0.60;
@@ -202,7 +205,7 @@ public class ListingRiskScorer {
             return Optional.empty();
         }
         double ratio = (double) facts.price() / indicator.medianPriceAmount();
-        if (ratio >= LOW_RATIO) {
+        if (ratio >= MILD_RATIO) {
             return Optional.empty();
         }
         Map<String, Object> params = new LinkedHashMap<>();
@@ -210,7 +213,9 @@ public class ListingRiskScorer {
         params.put("median", indicator.medianPriceAmount());
         params.put("comparables", indicator.comparableCount());
         params.put("currency", facts.currency());
-        int weight = ratio < STRONG_RATIO ? RiskSignal.STRONG_PRICE_WEIGHT : RiskSignal.PRICE_BELOW_MARKET.weight();
+        int weight = ratio < STRONG_RATIO ? RiskSignal.STRONG_PRICE_WEIGHT
+                : ratio < LOW_RATIO ? RiskSignal.PRICE_BELOW_MARKET.weight()
+                : RiskSignal.MILD_PRICE_WEIGHT;
         return Optional.of(new Reason(RiskSignal.PRICE_BELOW_MARKET, weight, params));
     }
 
@@ -230,7 +235,10 @@ public class ListingRiskScorer {
         return reasons;
     }
 
-    /** S4: what kinds of contact details the title or the description holds. */
+    /**
+     * S4: what kinds of contact details the title or the description holds, and whether the seller
+     * asks to be reached only off the site (then it weighs more, with or without the details).
+     */
     private static Optional<Reason> contactInText(Facts facts) {
         String text = facts.text();
         List<String> kinds = new ArrayList<>();
@@ -246,10 +254,15 @@ public class ListingRiskScorer {
         if (WHATSAPP.matcher(text).find()) {
             kinds.add("WHATSAPP");
         }
-        return kinds.isEmpty()
-                ? Optional.empty()
-                : Optional.of(new Reason(RiskSignal.CONTACT_IN_TEXT, RiskSignal.CONTACT_IN_TEXT.weight(),
-                        Map.of("kinds", kinds)));
+        Optional<String> offSiteOnly = ScamPhrases.offSiteOnly(text);
+        if (kinds.isEmpty() && offSiteOnly.isEmpty()) {
+            return Optional.empty();
+        }
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("kinds", kinds);
+        offSiteOnly.ifPresent(phrase -> params.put("onlyOffSite", phrase));
+        int weight = offSiteOnly.isPresent() ? RiskSignal.OFF_SITE_ONLY_WEIGHT : RiskSignal.CONTACT_IN_TEXT.weight();
+        return Optional.of(new Reason(RiskSignal.CONTACT_IN_TEXT, weight, params));
     }
 
     /** S5: a new private account, or an unverified dealer, publishing fast. */

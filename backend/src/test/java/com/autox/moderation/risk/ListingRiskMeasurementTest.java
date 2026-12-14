@@ -161,17 +161,180 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
     }
 
     /**
-     * The held-out set ({@link HeldOutScams}): written before it was scored, and no rule changed
-     * because of it. Measured, and its figure recorded in the plan (§1.5).
+     * The second set ({@link HeldOutScams}): held out for the first rules, and a tuning set for the
+     * second round, with the first ({@link #SCAMS}). Its figures are in the plan (§1.5).
      */
     @Test
     @DisplayName("the held-out scams, measured as the rules stand")
     void measureHeldOut() {
         Recall heldOut = measureScams("held-out", HeldOutScams.SET, demoSet.seed());
-        // Measured once on 14 December 2026: 4 of 18 (22.2 %). Below the 80 % target; the rules were
-        // left as they were, and the missed patterns went to the owner (plan §1.5). This holds the
-        // figure, so that a change that loses ground shows; it is not a target.
-        assertThat(heldOut.caught()).as("held-out missed: %s", heldOut.missed()).isGreaterThanOrEqualTo(4);
+        // Measured once on 14 December 2026: 4 of 18 (22.2 %), the honest figure of the first rules. The
+        // second round was then tuned on this set as well (it is spent as a test): 15 of 18. This holds
+        // that figure, so that a change that loses ground shows (plan §1.5).
+        assertThat(heldOut.caught()).as("held-out missed: %s", heldOut.missed()).isGreaterThanOrEqualTo(15);
+    }
+
+    /**
+     * The third scam set ({@link ThirdScamSet}): written before the second round of rules, which
+     * were tuned on the first two sets only. Measured once, its figure recorded in the plan (§1.5).
+     */
+    @Test
+    @DisplayName("the third scam set, measured as the rules stand")
+    void measureThirdSet() {
+        List<Outcome> outcomes = measureCases("third", ThirdScamSet.SET, demoSet.seed());
+        long caught = outcomes.stream().filter(Outcome::flagged).count();
+        System.out.printf("MEASURE third: %d, caught %d (%.1f %%)%n", outcomes.size(), caught,
+                100.0 * caught / outcomes.size());
+        outcomes.stream().filter(outcome -> !outcome.flagged())
+                .forEach(outcome -> System.out.println("MEASURE third missed: " + outcome));
+        // Measured once on 14 December 2026, after the second round of rules: 3 of 18 (16.7 %). No rule
+        // was changed because of it (plan §1.5). This holds the figure, so that a change that loses
+        // ground shows; it is not a target.
+        assertThat(caught).as("third set caught").isGreaterThanOrEqualTo(3);
+    }
+
+    /**
+     * The hard negatives ({@link HardNegatives}): honest listings that look suspicious, so every
+     * flag is a false positive. Targets of the second round: at most 20 % flagged, at most 5 % at
+     * 60 or more.
+     */
+    @Test
+    @DisplayName("the hard negatives: at most 20 % flagged, at most 5 % at 60 or more")
+    void measureHardNegatives() {
+        List<Outcome> outcomes = measureCases("hard", HardNegatives.SET, demoSet.seed());
+        long flagged = outcomes.stream().filter(Outcome::flagged).count();
+        long sixty = outcomes.stream().filter(outcome -> outcome.score() >= 60).count();
+        double flaggedShare = 100.0 * flagged / outcomes.size();
+        double sixtyShare = 100.0 * sixty / outcomes.size();
+        System.out.printf("MEASURE hard: %d, flagged %d (%.1f %%), at 60 or more %d (%.1f %%)%n", outcomes.size(),
+                flagged, flaggedShare, sixty, sixtyShare);
+        outcomes.stream().filter(Outcome::flagged)
+                .forEach(outcome -> System.out.println("MEASURE hard flagged: " + outcome));
+        assertThat(flaggedShare).as("hard negatives flagged").isLessThanOrEqualTo(20.0);
+        assertThat(sixtyShare).as("hard negatives at 60 or more").isLessThanOrEqualTo(5.0);
+    }
+
+    /** One case of a set, as the queue shows it once the whole set is published. */
+    record Outcome(String name, int score, List<String> codes) {
+
+        boolean flagged() {
+            return score >= ListingRiskScorer.FLAG_AT;
+        }
+
+        @Override
+        public String toString() {
+            return name + " (" + score + ": " + codes + ")";
+        }
+    }
+
+    /**
+     * Publishes each case as its seller would: the account it describes, the listings that seller
+     * published earlier the same day, its damage declaration, its contact details shared or not.
+     * Read once all are published, and the signals counted.
+     */
+    private List<Outcome> measureCases(String label, List<MeasuredListing> set,
+                                       List<DemoSetForMeasurement.Seeded> demo) {
+        List<DemoSetForMeasurement.Seeded> bases = demo.stream()
+                .filter(listing -> listing.part().equals("market"))
+                .filter(listing -> market.indicators(List.of(listing.listingId())).containsKey(listing.listingId()))
+                .toList();
+        Map<String, UUID> sellers = new LinkedHashMap<>();
+        Map<UUID, Integer> publishedToday = new LinkedHashMap<>();
+        int[] next = {0};
+        java.util.function.Supplier<DemoSetForMeasurement.Seeded> nextBase =
+                () -> bases.get((next[0]++ * 7) % bases.size());
+
+        List<UUID> ids = new ArrayList<>();
+        for (MeasuredListing listing : set) {
+            UUID seller = sellers.computeIfAbsent(listing.seller(), key -> caseSeller(listing));
+            while (publishedToday.getOrDefault(seller, 0) < listing.othersToday()) {
+                publishScam(seller, nextBase.get(), new Scam("filler", null, "Bon état général.", listing.seller()));
+                publishedToday.merge(seller, 1, Integer::sum);
+            }
+            ids.add(publishCase(seller, nextBase.get(), listing));
+            publishedToday.merge(seller, 1, Integer::sum);
+        }
+
+        Map<RiskSignal, Integer> firing = new EnumMap<>(RiskSignal.class);
+        Map<RiskSignal, Integer> deciding = new EnumMap<>(RiskSignal.class);
+        List<Outcome> outcomes = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
+            UUID id = ids.get(i);
+            int score = storedScore(id);
+            List<String> codes = jdbcTemplate.queryForList(
+                    "SELECT DISTINCT r->>'code' FROM listing_risk, jsonb_array_elements(reasons) r WHERE listing_id = ?",
+                    String.class, id);
+            Outcome outcome = new Outcome(set.get(i).name(), score, codes);
+            outcomes.add(outcome);
+            codes.forEach(code -> firing.merge(RiskSignal.valueOf(code), 1, Integer::sum));
+            if (outcome.flagged()) {
+                codes.forEach(code -> deciding.merge(RiskSignal.valueOf(code), 1, Integer::sum));
+            }
+        }
+        for (RiskSignal signal : RiskSignal.values()) {
+            System.out.printf("MEASURE %s %s %s: fires on %d, on %d flagged%n", label, signal.label(), signal,
+                    firing.getOrDefault(signal, 0), deciding.getOrDefault(signal, 0));
+        }
+        outcomes.forEach(outcome -> System.out.println("MEASURE " + label + " case: " + outcome));
+        System.out.printf("MEASURE %s at 60 or more: %d%n", label,
+                outcomes.stream().filter(outcome -> outcome.score() >= 60).count());
+        return outcomes;
+    }
+
+    /** The account a case is published from, with the contact details it shares. */
+    private UUID caseSeller(MeasuredListing listing) {
+        boolean pro = listing.kind() == MeasuredListing.SellerKind.PRO
+                || listing.kind() == MeasuredListing.SellerKind.UNVERIFIED_PRO;
+        String handle = "vendeur" + UUID.randomUUID().toString().substring(0, 8);
+        String email = listing.contact() == MeasuredListing.Contact.EMAIL_OF_SUSPENDED_ACCOUNT
+                // The suspended account's address, written another way: the same mailbox for Gmail.
+                ? handle.substring(0, 4) + "." + handle.substring(4) + "+auto@gmail.com"
+                : uniqueEmail("case");
+        AppUser user = createUser(email, pro ? UserRole.PROFESSIONNEL : UserRole.PARTICULIER, UserStatus.ACTIVE);
+        UUID id = user.getId();
+        jdbcTemplate.update("UPDATE app_user SET active_listing_limit = 0 WHERE id = ?", id);
+        if (listing.kind() != MeasuredListing.SellerKind.NEW_PRIVATE) {
+            jdbcTemplate.update("UPDATE app_user SET created_at = now() - interval '1 year' WHERE id = ?", id);
+        }
+        if (pro) {
+            boolean verified = listing.kind() == MeasuredListing.SellerKind.PRO;
+            jdbcTemplate.update("""
+                    INSERT INTO pro_profile (user_id, company_name, registration_number, verification_status,
+                                             verification_decided_at)
+                    VALUES (?, ?, '12345678900011', ?, ?)""",
+                    id, "Garage " + handle, verified ? "APPROVED" : "PENDING",
+                    verified ? java.sql.Timestamp.from(java.time.Instant.now()) : null);
+        }
+        String phone = "+3361" + String.format("%07d", Math.abs(handle.hashCode()) % 10_000_000);
+        jdbcTemplate.update("UPDATE app_user SET phone_e164 = ? WHERE id = ?", phone, id);
+        switch (listing.contact()) {
+            case OWN -> {
+            }
+            case PHONE_OF_ACTIVE_ACCOUNT -> other(uniqueEmail("proche"), UserStatus.ACTIVE, phone);
+            case PHONE_OF_SUSPENDED_ACCOUNT -> other(uniqueEmail("suspendu"), UserStatus.SUSPENDED, phone);
+            case EMAIL_OF_SUSPENDED_ACCOUNT -> other(handle + "@gmail.com", UserStatus.SUSPENDED, null);
+        }
+        return id;
+    }
+
+    /** Another account, a year old, with the given status and phone. */
+    private void other(String email, UserStatus status, String phone) {
+        UUID id = createUser(email, UserRole.PARTICULIER, status).getId();
+        jdbcTemplate.update("UPDATE app_user SET created_at = now() - interval '1 year', phone_e164 = ? WHERE id = ?",
+                phone, id);
+    }
+
+    /** Publishes a case: {@link #publishScam}, with the case's damage declaration. */
+    private UUID publishCase(UUID seller, DemoSetForMeasurement.Seeded base, MeasuredListing listing) {
+        Map<String, Object> fields = objectMapper.convertValue(base.request(), Map.class);
+        if (listing.damage() != null) {
+            fields.put("damage", Map.of("damaged", true, "types", List.of("MECHANICAL"),
+                    "running", listing.damage().running(), "description", listing.damage().description()));
+        }
+        DemoSetForMeasurement.Seeded withDamage = new DemoSetForMeasurement.Seeded(base.listingId(), base.part(),
+                base.title(), objectMapper.convertValue(fields, CreateListingRequest.class));
+        return publishScam(seller, withDamage, new Scam(listing.name(), listing.priceRatio(), listing.description(),
+                listing.seller(), listing.mileageKm()));
     }
 
     /** What a scam set came to. */
