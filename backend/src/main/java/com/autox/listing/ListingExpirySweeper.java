@@ -33,7 +33,8 @@ public class ListingExpirySweeper {
      * this cheap does not justify running every second. The interval is configurable
      * (autox.scheduling), for a database that should be left to sleep.
      */
-    @Scheduled(fixedDelayString = "${autox.scheduling.listing-expiry-interval}", initialDelayString = "PT1M")
+    @Scheduled(fixedDelayString = "${autox.scheduling.listing-expiry-interval}",
+            initialDelayString = "${autox.scheduling.listing-expiry-initial-delay:PT1M}")
     public void expireDueListings() {
         coordinator.runExclusively("listing-expiry", () -> {
             int expired = listingService.expireDueListings();

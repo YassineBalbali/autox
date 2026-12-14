@@ -81,10 +81,18 @@ autox:
     site-url: https://autox.test
 
   scheduling:
-    # Off: a test runs the poller itself, so it knows when mail went out.
+    # Every scheduled job off: a test runs a sweeper itself, so it knows when it ran. The suite
+    # shares one application context for far longer than a sweeper's first delay; left on, the
+    # image sweeper once removed a legacy FAILED row in the middle of the test that set it up.
     outbox-poll-cron: "-"
     alert-digest-cron: "-"
     data-retention-cron: "-"
+    auth-maintenance-cron: "-"
+    # Interval jobs cannot be switched off by configuration; ten years is never, for a test run.
+    image-cleanup-initial-delay: P3650D
+    image-cleanup-interval: P3650D
+    listing-expiry-initial-delay: P3650D
+    listing-expiry-interval: P3650D
 
   public-api:
     rate-limit:

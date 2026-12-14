@@ -45,7 +45,8 @@ public class ListingImageSweeper {
      * place among the scheduled jobs where duplicated work is not merely wasteful. Every
      * fifteen minutes by default; configurable (autox.scheduling).
      */
-    @Scheduled(fixedDelayString = "${autox.scheduling.image-cleanup-interval}", initialDelayString = "PT2M")
+    @Scheduled(fixedDelayString = "${autox.scheduling.image-cleanup-interval}",
+            initialDelayString = "${autox.scheduling.image-cleanup-initial-delay:PT2M}")
     public void purgeAbandonedUploads() {
         coordinator.runExclusively("listing-image-cleanup", () -> {
             try {
