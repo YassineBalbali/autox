@@ -739,3 +739,38 @@ moderation card now lays itself out by the room it has (a container query), not 
 **Not in M4**: warnings (M6), « what changed since the last approval » (needs the previous
 version kept), the copied photo beside ours (S2, M5), accounts sharing a phone or e-mail (S6, M5),
 the reporters' Art. 23 measures (M6; the record is shown, nothing is applied).
+
+## Copied photos, shared contacts and holding: trust & safety M5 (December 2026)
+
+API, web and app. **Migrations V38 to V41.** A new required setting, `AUTOX_CONTACT_KEY`. The plan
+is `docs/trust-safety-plan.md` §1.7. Screenshots: `docs/screenshots/moderation-m5/` (1440 and
+360 px; a local API with fabricated accounts and listings; nothing in production).
+
+**Two signals**, scored with the others (detection version 3):
+
+- **S2, a copied photo** (+35): a photo another seller uploaded earlier, at most 6 bits apart out of
+  64 on a difference hash (`PerceptualHash`, computed when the photo is processed). Never one's own
+  photos; never the later of the two; never two demo listings. A listing gone counts for 90 days,
+  after which its fingerprints are deleted. The card shows both photos side by side, with the
+  other listing and how close they are.
+- **S6, a shared phone or e-mail** (+15; +40 when the other account is suspended, or was deleted
+  while suspended): only an HMAC of each normalised detail is stored (`contact_fingerprint`); the
+  card lists the other accounts, never the detail.
+
+**Holding before publication** (decisions D1 to D3). A listing scoring 60 or more, or with a copied
+photo and a price under 60 % of its market, or sharing a contact with a suspended account, is held
+when it is published, renewed or edited: `PENDING_REVIEW`, off the site, counted in the seller's
+quota. It is never published automatically. The queue puts it first (priority + 1000), with a red
+chip « Retenue avant publication · 5 h » and a filter « Retenues » (`?source=retenues`). Approving
+publishes it; refusing takes it down, with detection named as what led to the decision. At 24 hours
+its seller receives a statement of reasons (« Vérification avant publication », an automated
+decision, contestable) and every administrator one e-mail listing the listings that crossed the
+line; an appeal upheld publishes it.
+
+**The seller** sees « En cours de vérification » in Mes annonces, a sentence saying what happens
+next, and only « Supprimer »; after 24 hours, the link to the statement. **The terms** (§5) and the
+**privacy page** say so, with the two new retention rows.
+
+**Backfill**: every 5 minutes, at most 50 photos and 500 accounts are fingerprinted, then (once
+none remain) 100 online listings of an older version are scored again. The backfill flags, it never
+holds a listing already online.

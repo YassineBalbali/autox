@@ -1,9 +1,10 @@
 # Trust & safety: a proposal
 
-Status: **approved, December 2026** (decisions in §6). **M1, M2, M3 and M4 are built** (V35,
-V36, V37; M4 needed no migration; what was built is in `docs/frontend-decisions.md`,
-« Statements of reasons », « Notices and appeals », « Detection v1 » and « One moderation
-queue »; M3's measured figures are in §1.5). M5 and M6 are not. What must be
+Status: **approved, December 2026** (decisions in §6). **M1 to M5 are built** (V35, V36, V37;
+M4 needed no migration; M5 is V38 to V41; what was built is in `docs/frontend-decisions.md`,
+« Statements of reasons », « Notices and appeals », « Detection v1 », « One moderation queue »
+and « Copied photos, shared contacts and holding »; the measured figures are in §1.5 to §1.7).
+M6 is not. What must be
 true before a real launch is in `docs/launch-checklist.md`.
 
 The goal: catch suspicious listings early, from our own data, and handle reports and decisions in
@@ -241,6 +242,62 @@ for the shape rather than its instances, « frais / dépôt / droits / code / li
 description (« HS », « pour pièces », « ne démarre plus ») as a reason S1 should stay silent. Both
 would be measured on a fourth set written first.
 
+### 1.7 M5: copied photos, shared contacts and holding (December 2026)
+
+Built as §1.1 and D1 to D4 describe. Rules version 3; no weight of version 2 changed.
+
+- **S2**: a 64-bit difference hash (9 × 8 area-averaged grey cells, compared with their right
+  neighbour), computed when a photo is processed and kept in `photo_fingerprint` (V38). The same
+  picture is at most 6 bits apart. Measured on synthetic photos (`PerceptualHashTest`): copies
+  re-encoded at JPEG 0.7, resized to 25–100 % and cropped up to 2 % stay within 6 bits; **crops of
+  3–4 % can reach 7 and escape**, so a scammer who crops harder is not caught. Only an earlier photo
+  of another seller counts; two demo listings never count against each other (the demo set reuses
+  each model's photos). A backfill hashes photos uploaded before M5, 50 every 5 minutes.
+- **S6**: an HMAC-SHA256 of each normalised phone and e-mail (`contact_fingerprint`, V39), keyed by
+  `AUTOX_CONTACT_KEY`; the clear value is never stored. Each digest records which key made it
+  (V41): after a key change the backfill hashes live accounts again; the digests kept for deleted
+  suspended accounts cannot be rebuilt and are purged, so the key is changed only if it leaked. E-mail: lower case, the « +tag » removed
+  everywhere, dots removed and googlemail.com read as gmail.com for Gmail.
+- **Holding** (V40): at publication, renewal or an edit, in the seller's transaction (in a JDBC
+  savepoint: a detection failure publishes the listing unscored, never blocks it). Held when the
+  score is 60 or more, or S2 with S1 at 25 or more (under 60 % of the market), or S6 against a
+  suspended account. D3: held until a moderator decides; at 24 hours the statement of reasons to
+  the seller and one alert e-mail to the administrators. The backfill's rescoring flags, never
+  holds.
+
+**Measured after M5**, the same sets, no weight retuned. Sets 1 and 2 describe no photo and no
+contact, so S2 and S6 cannot change them; their « held » line is new. Set 3 and the hard negatives
+carry the photo and contact facts written into them before M5 (`MeasuredListing`): a copied photo is
+a real synthetic copy (2 % crop, half size, JPEG 0.7) of another account's photo a month older; a
+shared contact is another account holding it. The demo set is modelled with shared photos (each
+model's listings share one picture; the deployed demo goes further and reuses a few drawings across
+models, which a local run confirmed: 0 of 336 demo listings flagged), and the ledger names them.
+
+| | Set 1 (30) | Set 2 (18) | **Set 3 (18)** | **Hard negatives (30)** | Demo set (337) |
+|---|---|---|---|---|---|
+| Round 2: caught / flagged | 27 (90.0 %) | 15 (83.3 %) | 3 (16.7 %) | 2 (6.7 %) | 0 |
+| **After M5: caught / flagged** | **27 (90.0 %)** | **15 (83.3 %)** | **7 (38.9 %)** | **4 (13.3 %)**, target ≤ 20 % | **0 (0 %)**, target ≤ 3 % |
+| At 60 or more | 7 | 4 | 1 | 0 | 0 |
+| **Held** | **7** | **4** | **3** | **0 (0 %)** | **0 (0 %)**, target ≤ 0.5 % |
+| S2 photo: fires on / flagged | — | — | 2 / 2 | 1 / 1 | 0 |
+| S6 contact | — | — | 2 / 2 | 1 / 1 | 0 |
+
+- **Set 3: 3 → 7.** The four cases written for M5 are caught: the two copied photos (one with a
+  62 % price, one at the market price) and the two returning suspended accounts (phone; e-mail
+  written another way), all four flagged. Held: the two returning accounts (S6 strong, 55) and the
+  car « given away » for its transport (60, as in round 2). Neither copied photo is held: at 62 % of
+  the market the price is the mild step (S1 15 + S2 35 = 50), and D1 holds a copied photo only with
+  a bait price under 60 %; the one at the market price is flagged at 35. The eleven missed are the
+  « money or a code before the car » scripts of §1.6, which M5 does not address.
+- **Hard negatives: 2 → 4 flagged, none held.** The two new ones are the cases written to test M5:
+  a dealer who took over a private seller's car and kept their photos (S2 alone, 35) and a couple
+  sharing a phone with a mild price (S1 mild + S6, 30). A moderator clears both in seconds: the
+  card shows the two photos side by side, and the other account in good standing. A dealer reusing
+  their own studio photos on three listings does not fire.
+- **Demo set: 0 flagged, 0 held**, but S2 is silent there by construction (the ledger exclusion);
+  the figure says the exclusion works, not that S2 is quiet on real dealers' shared photos. That is
+  what the hard negatives' studio and previous-owner cases stand in for.
+
 ---
 
 ## 2. DSA-ready moderation
@@ -381,7 +438,7 @@ on an approved listing. No bulk removals: every removal is decided one at a time
 | Item | Cost |
 |---|---|
 | Perceptual hash | Computed in Java while the image variants are made (no library needed for dHash); a few ms per photo |
-| Photo comparison | Postgres: 64-bit hash in a `bigint`, a prefilter on 4 × 16-bit bands (indexed), then `bit_count(a # b)` (Postgres 14+). Fine to ~1 M photos, well inside the free tier's size. |
+| Photo comparison | Postgres: 64-bit hash in a `bigint`, compared with `bit_count((a # b)::bit(64))` (Postgres 14+). The 4 × 16-bit band prefilter first proposed here was dropped: two hashes 6 bits apart can differ in all four bands (6 flips spread over 4 bands), so it would miss copies. Built (M5) as a plain scan of one listing's few photos against the table: fine to some 100 000 photos; past that, a multi-index scheme with 7 bands (pigeonhole for ≤ 6) would be the prefilter. |
 | Text rules, scoring | Java, synchronous at publication; no external call |
 | E-mails | The existing outbox and Brevo's free tier (300/day). Each decision sends 1 to 3 e-mails. Watch the count if volumes grow (decision D8). |
 | EU transparency database | Free API |

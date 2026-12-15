@@ -163,7 +163,7 @@ message lists the paths it looked in and tells you to create one.
 
 ### Editing `.env`
 
-Two values must be filled in; the rest have working defaults.
+Three values must be filled in; the rest have working defaults.
 
 ```bash
 # A password of your choosing, used by both the container and the backend.
@@ -173,6 +173,10 @@ AUTOX_DB_PASSWORD=...     # the same value
 # An HS256 signing key, at least 32 bytes:
 openssl rand -base64 48
 AUTOX_JWT_SECRET=...
+
+# The key of detection's contact digests (S6), at least 32 bytes, another value:
+openssl rand -base64 48
+AUTOX_CONTACT_KEY=...
 ```
 
 There is deliberately **no default for either secret**, nor for the two object-storage keys.
@@ -521,6 +525,7 @@ Secrets have no defaults, on purpose. Everything else does.
 | `AUTOX_DB_USERNAME` | |
 | `AUTOX_DB_PASSWORD` | |
 | `AUTOX_JWT_SECRET` | HS256 key, ≥ 32 bytes. Rotating it invalidates access tokens in flight; refresh tokens are random, not signed, so they survive. |
+| `AUTOX_CONTACT_KEY` | HMAC key of the phone and e-mail digests (detection S6), ≥ 32 bytes. Never change it unless it leaked: live accounts are hashed again by the backfill (a few minutes, S6 blind meanwhile), but the digests kept for deleted suspended accounts cannot be rebuilt and are purged. |
 | `AUTOX_S3_ACCESS_KEY` | |
 | `AUTOX_S3_SECRET_KEY` | |
 
