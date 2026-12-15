@@ -69,6 +69,10 @@ autox:
     registration-throttle:
       enabled: false
 
+  detection:
+    # Test-only key, never used outside the test source set.
+    contact-key: test-only-contact-key-at-least-32-bytes-long-0123
+
   admin:
     # Uncached: a test counts what it has just inserted. The cache itself is tested directly.
     stats-ttl: PT0S
@@ -88,6 +92,8 @@ autox:
     alert-digest-cron: "-"
     data-retention-cron: "-"
     auth-maintenance-cron: "-"
+    detection-backfill-cron: "-"
+    held-listings-cron: "-"
     # Interval jobs cannot be switched off by configuration; ten years is never, for a test run.
     image-cleanup-initial-delay: P3650D
     image-cleanup-interval: P3650D

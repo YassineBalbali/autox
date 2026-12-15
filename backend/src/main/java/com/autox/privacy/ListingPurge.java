@@ -1,5 +1,6 @@
 package com.autox.privacy;
 
+import com.autox.moderation.risk.PhotoFingerprints;
 import com.autox.storage.ObjectStorage;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -34,10 +35,12 @@ class ListingPurge {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ObjectStorage storage;
+    private final PhotoFingerprints fingerprints;
 
-    ListingPurge(NamedParameterJdbcTemplate jdbc, ObjectStorage storage) {
+    ListingPurge(NamedParameterJdbcTemplate jdbc, ObjectStorage storage, PhotoFingerprints fingerprints) {
         this.jdbc = jdbc;
         this.storage = storage;
+        this.fingerprints = fingerprints;
     }
 
     /** What was deleted. */
@@ -58,6 +61,8 @@ class ListingPurge {
                  WHERE i.listing_id IN (:ids)""", ids, String.class));
 
         jdbc.update("UPDATE moderation_action SET note = NULL WHERE listing_id IN (:ids)", ids);
+        // The photos go; their fingerprints stay 90 days from now (S2), then the retention job deletes them.
+        fingerprints.listingsGone(listingIds, java.time.Instant.now());
         int deleted = jdbc.update("DELETE FROM listing WHERE id IN (:ids)", ids);
 
         if (!keys.isEmpty()) {

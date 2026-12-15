@@ -14,6 +14,8 @@ import com.autox.listing.dto.ImageUploadRequest;
 import com.autox.listing.dto.ImageUploadTicket;
 import com.autox.storage.ObjectStorage;
 import com.autox.storage.StorageProperties;
+import com.autox.moderation.risk.PerceptualHash;
+import com.autox.moderation.risk.PhotoFingerprints;
 import java.awt.image.BufferedImage;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -75,6 +77,7 @@ public class ListingImageService {
     private final ImageProperties imageProperties;
     private final ImageResizer resizer;
     private final TransactionTemplate transactions;
+    private final PhotoFingerprints fingerprints;
 
     public ListingImageService(ListingAccessGuard accessGuard,
                                ListingImageRepository images,
@@ -83,7 +86,8 @@ public class ListingImageService {
                                StorageProperties storageProperties,
                                ImageProperties imageProperties,
                                ImageResizer resizer,
-                               PlatformTransactionManager transactionManager) {
+                               PlatformTransactionManager transactionManager,
+                               PhotoFingerprints fingerprints) {
         this.accessGuard = accessGuard;
         this.images = images;
         this.listings = listings;
@@ -92,6 +96,7 @@ public class ListingImageService {
         this.imageProperties = imageProperties;
         this.resizer = resizer;
         this.transactions = new TransactionTemplate(transactionManager);
+        this.fingerprints = fingerprints;
     }
 
     // --- step 1: ask for a slot -------------------------------------------
@@ -214,6 +219,9 @@ public class ListingImageService {
         image.setChecksumSha256(com.autox.common.Sha256.hex(processed.content()));
         image.setUploadedAt(Instant.now());
         image.setStatus(ImageStatus.READY);
+        // S2: the picture's fingerprint, to find it again on another seller's listing.
+        fingerprints.record(image.getId(), listingId, listing.getSeller().getId(), processed.phash(),
+                image.getUploadedAt());
 
         // A photo nobody has seen is now on the listing: an approval given before it
         // arrived does not cover it. See Listing#contentChanged.
@@ -227,7 +235,7 @@ public class ListingImageService {
     }
 
     /** The checked, sanitised upload and its renditions, already written to storage. */
-    private record Processed(int width, int height, byte[] content, List<Variant> variants) {
+    private record Processed(int width, int height, byte[] content, List<Variant> variants, long phash) {
         record Variant(ImageVariantType type, String key, int width, int height, int byteSize) {
         }
     }
@@ -278,7 +286,7 @@ public class ListingImageService {
             variants.add(new Processed.Variant(type, key,
                     rendition.width(), rendition.height(), rendition.content().length));
         }
-        return new Processed(decoded.getWidth(), decoded.getHeight(), content, variants);
+        return new Processed(decoded.getWidth(), decoded.getHeight(), content, variants, PerceptualHash.of(decoded));
     }
 
     /**
@@ -385,6 +393,7 @@ public class ListingImageService {
         List<String> keys = everyKeyOf(image);
         images.delete(image);
         images.flush();
+        fingerprints.forgetImage(imageId);
 
         renumber(listingId);
 

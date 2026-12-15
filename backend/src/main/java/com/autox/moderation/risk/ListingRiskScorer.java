@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Detection v1 (docs/trust-safety-plan.md §1): scores a listing from its own data, its seller's
+ * Detection (docs/trust-safety-plan.md §1): scores a listing from its own data, its seller's
  * and the market's, and stores the score with its reasons in {@code listing_risk}.
  *
  * <p><b>Flag only.</b> A score of {@value #FLAG_AT} or more puts the listing at the front of the
@@ -42,7 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ListingRiskScorer {
 
     /** The rules' version, stored with each score. Raise it when a rule or a weight changes. */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     /** From this score a listing is flagged for the moderators. */
     public static final int FLAG_AT = 30;
@@ -96,12 +96,17 @@ public class ListingRiskScorer {
     private final MarketPrice market;
     private final ObjectMapper json;
     private final Clock clock;
+    private final PhotoFingerprints photos;
+    private final ContactFingerprints contacts;
 
-    public ListingRiskScorer(NamedParameterJdbcTemplate jdbc, MarketPrice market, ObjectMapper json, Clock clock) {
+    public ListingRiskScorer(NamedParameterJdbcTemplate jdbc, MarketPrice market, ObjectMapper json, Clock clock,
+                             PhotoFingerprints photos, ContactFingerprints contacts) {
         this.jdbc = jdbc;
         this.market = market;
         this.json = json;
         this.clock = clock;
+        this.photos = photos;
+        this.contacts = contacts;
     }
 
     /** One reason: the signal, its weight in this score, and what was found. */
@@ -123,6 +128,19 @@ public class ListingRiskScorer {
     /** Scores the listing and stores the result. Empty when the listing does not exist. */
     @Transactional
     public Optional<Assessment> score(UUID listingId) {
+        return scoreInCurrentTransaction(listingId);
+    }
+
+    /**
+     * {@link #score}, without a transaction boundary of its own: for {@link RiskGate}, which runs it
+     * in a savepoint of the seller's transaction. A failure here must roll back to the savepoint
+     * alone, which a nested {@code @Transactional} would not allow: it would mark the seller's
+     * whole transaction for rollback.
+     */
+    public Optional<Assessment> scoreInCurrentTransaction(UUID listingId) {
+        // S6 compares the seller's details as they are now: their digests are written again first.
+        jdbc.queryForList("SELECT seller_id FROM listing WHERE id = :id", new MapSqlParameterSource("id", listingId),
+                UUID.class).forEach(contacts::refresh);
         Optional<Assessment> assessment = assess(listingId);
         assessment.ifPresent(this::store);
         return assessment;
@@ -169,9 +187,11 @@ public class ListingRiskScorer {
 
         List<Reason> reasons = new ArrayList<>();
         priceBelowMarket(facts).ifPresent(reasons::add);
+        photoReused(facts, now).ifPresent(reasons::add);
         reasons.addAll(scamWording(facts));
         contactInText(facts).ifPresent(reasons::add);
         burstPublishing(facts, now).ifPresent(reasons::add);
+        sharedContact(facts).ifPresent(reasons::add);
         impossibleValues(facts, now).ifPresent(reasons::add);
         sellerHistory(facts, now).ifPresent(reasons::add);
 
@@ -217,6 +237,44 @@ public class ListingRiskScorer {
                 : ratio < LOW_RATIO ? RiskSignal.PRICE_BELOW_MARKET.weight()
                 : RiskSignal.MILD_PRICE_WEIGHT;
         return Optional.of(new Reason(RiskSignal.PRICE_BELOW_MARKET, weight, params));
+    }
+
+    /**
+     * S2: the photos of this listing that copy another seller's, and the closest of those copies,
+     * which the moderator sees beside ours.
+     */
+    private Optional<Reason> photoReused(Facts facts, Instant now) {
+        List<PhotoFingerprints.Match> matches = photos.copiedBy(facts.id(), now);
+        if (matches.isEmpty()) {
+            return Optional.empty();
+        }
+        PhotoFingerprints.Match closest = matches.get(0);
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("photos", matches.stream().map(PhotoFingerprints.Match::ourImageId).distinct().count());
+        params.put("listings", matches.stream().map(PhotoFingerprints.Match::theirListingId).distinct().count());
+        params.put("distance", closest.distance());
+        params.put("ourImageId", closest.ourImageId().toString());
+        params.put("theirImageId", closest.theirImageId().toString());
+        params.put("theirListingId", closest.theirListingId().toString());
+        params.put("theirSellerId", closest.theirSellerId().toString());
+        params.put("theirListingGone", closest.theirListingGone());
+        return Optional.of(new Reason(RiskSignal.PHOTO_REUSED, RiskSignal.PHOTO_REUSED.weight(), params));
+    }
+
+    /** S6: the other accounts with the seller's phone or e-mail; strong when one of them is suspended. */
+    private Optional<Reason> sharedContact(Facts facts) {
+        List<ContactFingerprints.Shared> shared = contacts.sharedWith(facts.sellerId());
+        if (shared.isEmpty()) {
+            return Optional.empty();
+        }
+        boolean suspended = shared.stream().anyMatch(ContactFingerprints.Shared::suspended);
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("kinds", shared.stream().map(ContactFingerprints.Shared::kind).distinct().sorted().toList());
+        params.put("accounts", shared.stream().map(ContactFingerprints.Shared::userId).distinct().count());
+        params.put("suspended", suspended);
+        params.put("accountIds", shared.stream().map(found -> found.userId().toString()).distinct().limit(5).toList());
+        int weight = suspended ? RiskSignal.STRONG_SHARED_CONTACT_WEIGHT : RiskSignal.SHARED_CONTACT.weight();
+        return Optional.of(new Reason(RiskSignal.SHARED_CONTACT, weight, params));
     }
 
     /** S3: one reason per rule found, the total capped at {@link RiskSignal#WORDING_CAP}. */

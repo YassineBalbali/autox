@@ -68,6 +68,9 @@ public final class StatementWording {
                     + "Vos autres annonces ne sont pas concernées.";
             case LISTING_REMOVED -> "Votre annonce « " + subjectLabel + " » a été retirée du site : elle n’est plus "
                     + "visible. Vos autres annonces ne sont pas concernées.";
+            case LISTING_HELD -> "Votre annonce « " + subjectLabel + " » est en cours de vérification : elle n’est pas "
+                    + "encore en ligne. Une personne de l’équipe de modération l’examine, et vous recevrez sa décision. "
+                    + "Vos autres annonces ne sont pas concernées.";
             case MESSAGE_HIDDEN -> "Votre message " + subjectLabel + " a été masqué : ni vous ni votre correspondant "
                     + "n’en voyez plus le texte. La conversation reste ouverte.";
             case ACCOUNT_SUSPENDED -> "Votre compte AutoX est suspendu, sans date de fin : vous ne pouvez plus vous "
@@ -103,6 +106,18 @@ public final class StatementWording {
     static String messageRule() {
         return TERMS + ", article 4 (Ce que vous ne pouvez pas publier) : « dans les messages : du démarchage en "
                 + "masse, des propos insultants ou une arnaque ».";
+    }
+
+    /** What the seller of a held listing is told triggered the hold: detection, and no decision yet. */
+    static String heldTrigger() {
+        return "Notre détection automatique a retenu l’annonce avant sa publication, le temps qu’une personne de "
+                + "l’équipe de modération la vérifie. Aucune décision n’a encore été prise sur le fond.";
+    }
+
+    static String heldRule() {
+        return TERMS + ", article 5 (Modération) : « Une annonce peut être retenue avant sa publication quand notre "
+                + "détection automatique relève plusieurs indices de fraude ; elle est publiée ou refusée par une "
+                + "personne de l’équipe de modération. »";
     }
 
     static String accountRule() {

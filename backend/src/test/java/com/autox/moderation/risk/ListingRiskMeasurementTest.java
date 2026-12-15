@@ -47,6 +47,8 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
     @Autowired ListingService listings;
     @Autowired ListingModerationService moderation;
     @Autowired MarketPrice market;
+    @Autowired PhotoFingerprints photos;
+    @Autowired ContactFingerprints contacts;
 
     /**
      * One fabricated scam: its text, its price as a fraction of the market (null: the market's), its
@@ -123,6 +125,9 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
     void emptyCatalogue() {
         // The demo set brings its own catalogue; the cleaner leaves catalogue rows alone.
         cleaner.truncateTransactionalTables();
+        jdbcTemplate.execute("DROP TABLE IF EXISTS demo_seed_ledger");
+        jdbcTemplate.update("DELETE FROM photo_fingerprint");
+        jdbcTemplate.update("DELETE FROM contact_fingerprint");
         jdbcTemplate.update("DELETE FROM vehicle_trim");
         jdbcTemplate.update("DELETE FROM vehicle_model");
         jdbcTemplate.update("DELETE FROM vehicle_make");
@@ -132,12 +137,17 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
     @DisplayName("the demo set: at most 3 % flagged; the scams: at least 80 % caught")
     void measure() {
         List<DemoSetForMeasurement.Seeded> demo = demoSet.seed();
+        modelDemoPhotosAndContacts(demo);
 
         // ---- the demo set: every flag is a false positive ----
         Map<RiskSignal, Integer> demoFiring = new EnumMap<>(RiskSignal.class);
         List<String> falsePositives = new ArrayList<>();
+        int demoHeld = 0;
         for (DemoSetForMeasurement.Seeded listing : demo) {
             ListingRiskScorer.Assessment assessment = scorer.assess(listing.listingId()).orElseThrow();
+            if (RiskGate.holds(assessment)) {
+                demoHeld++;
+            }
             assessment.reasons().stream().map(ListingRiskScorer.Reason::signal).distinct()
                     .forEach(signal -> demoFiring.merge(signal, 1, Integer::sum));
             if (assessment.flagged()) {
@@ -153,6 +163,8 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
                     100.0 * fired / demo.size());
         }
         falsePositives.forEach(line -> System.out.println("MEASURE demo flagged: " + line));
+        System.out.printf("MEASURE demo held: %d (%.1f %%)%n", demoHeld, 100.0 * demoHeld / demo.size());
+        assertThat(100.0 * demoHeld / demo.size()).as("demo set held").isLessThanOrEqualTo(0.5);
 
         // ---- the scams ----
         Recall tuning = measureScams("scams", SCAMS, demo);
@@ -188,9 +200,9 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
         outcomes.stream().filter(outcome -> !outcome.flagged())
                 .forEach(outcome -> System.out.println("MEASURE third missed: " + outcome));
         // Measured once on 14 December 2026, after the second round of rules: 3 of 18 (16.7 %). No rule
-        // was changed because of it (plan §1.5). This holds the figure, so that a change that loses
-        // ground shows; it is not a target.
-        assertThat(caught).as("third set caught").isGreaterThanOrEqualTo(3);
+        // was changed because of it (plan §1.6). With M5 (S2, S6), no weight changed: 7 of 18, 3 held
+        // (plan §1.7). This holds the figure, so that a change that loses ground shows; it is not a target.
+        assertThat(caught).as("third set caught").isGreaterThanOrEqualTo(7);
     }
 
     /**
@@ -251,7 +263,7 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
                 publishScam(seller, nextBase.get(), new Scam("filler", null, "Bon état général.", listing.seller()));
                 publishedToday.merge(seller, 1, Integer::sum);
             }
-            ids.add(publishCase(seller, nextBase.get(), listing));
+            ids.add(publishCase(seller, nextBase.get(), listing, photoOf(listing)));
             publishedToday.merge(seller, 1, Integer::sum);
         }
 
@@ -278,6 +290,7 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
         outcomes.forEach(outcome -> System.out.println("MEASURE " + label + " case: " + outcome));
         System.out.printf("MEASURE %s at 60 or more: %d%n", label,
                 outcomes.stream().filter(outcome -> outcome.score() >= 60).count());
+        System.out.printf("MEASURE %s held: %d%n", label, held(ids));
         return outcomes;
     }
 
@@ -317,15 +330,81 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
         return id;
     }
 
-    /** Another account, a year old, with the given status and phone. */
-    private void other(String email, UserStatus status, String phone) {
+    /** Another account, a year old, with the given status and phone; fingerprinted, as the backfill would. */
+    private UUID other(String email, UserStatus status, String phone) {
         UUID id = createUser(email, UserRole.PARTICULIER, status).getId();
         jdbcTemplate.update("UPDATE app_user SET created_at = now() - interval '1 year', phone_e164 = ? WHERE id = ?",
                 phone, id);
+        contacts.refresh(id);
+        return id;
+    }
+
+    /** Listings among these that publication held. */
+    private long held(List<UUID> ids) {
+        return ids.stream().filter(id -> "PENDING_REVIEW".equals(jdbcTemplate.queryForObject(
+                "SELECT status FROM listing WHERE id = ?", String.class, id))).count();
+    }
+
+    private final Map<String, Long> sellerPhotos = new java.util.HashMap<>();
+    private long photoSeed = 1_000;
+
+    /**
+     * The fingerprint of a case's photo, as the upload would compute it. A copied photo is a real
+     * copy of another seller's earlier one, a little cropped, resized and re-encoded; that earlier
+     * photo is recorded first, on another account's listing, a month ago.
+     */
+    private long photoOf(MeasuredListing listing) {
+        return switch (listing.photo()) {
+            case OWN -> PerceptualHash.of(SyntheticPhotos.photo(photoSeed++));
+            case REUSED_BY_SELLER -> sellerPhotos.computeIfAbsent(listing.seller(),
+                    key -> PerceptualHash.of(SyntheticPhotos.photo(photoSeed++)));
+            case COPIED_FROM_OTHER_SELLER, PREVIOUS_OWNERS -> {
+                java.awt.image.BufferedImage original = SyntheticPhotos.photo(photoSeed++);
+                UUID owner = other(uniqueEmail("original"), UserStatus.ACTIVE, null);
+                photos.record(UUID.randomUUID(), UUID.randomUUID(), owner, PerceptualHash.of(original),
+                        java.time.Instant.now().minus(java.time.Duration.ofDays(30)));
+                yield PerceptualHash.of(SyntheticPhotos.decode(SyntheticPhotos.jpeg(
+                        SyntheticPhotos.copy(original, 2, 0.5), 0.7f)));
+            }
+        };
+    }
+
+    /**
+     * The demo set as it is deployed: every listing of a model shows that model's photos, so demo
+     * listings share pictures with one another, and the ledger names them all. Its sellers'
+     * contacts are fingerprinted, as the backfill would.
+     */
+    private void modelDemoPhotosAndContacts(List<DemoSetForMeasurement.Seeded> demo) {
+        jdbcTemplate.execute("""
+                CREATE TABLE IF NOT EXISTS demo_seed_ledger (
+                    entity_type VARCHAR(20) NOT NULL,
+                    entity_id   UUID        NOT NULL,
+                    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+                    PRIMARY KEY (entity_type, entity_id))""");
+        Map<UUID, java.awt.image.BufferedImage> modelPhotos = new java.util.HashMap<>();
+        java.util.Set<UUID> sellers = new java.util.HashSet<>();
+        java.time.Instant at = java.time.Instant.now().minus(java.time.Duration.ofDays(20));
+        int n = 0;
+        for (DemoSetForMeasurement.Seeded listing : demo) {
+            Map<String, Object> row = jdbcTemplate.queryForMap("""
+                    SELECT l.seller_id, l.model_id, i.id AS image_id FROM listing l
+                      LEFT JOIN listing_image i ON i.listing_id = l.id
+                     WHERE l.id = ? ORDER BY i.position NULLS LAST LIMIT 1""", listing.listingId());
+            UUID seller = (UUID) row.get("seller_id");
+            sellers.add(seller);
+            jdbcTemplate.update("INSERT INTO demo_seed_ledger (entity_type, entity_id) VALUES ('LISTING', ?) "
+                    + "ON CONFLICT DO NOTHING", listing.listingId());
+            UUID model = row.get("model_id") == null ? listing.listingId() : (UUID) row.get("model_id");
+            java.awt.image.BufferedImage picture = modelPhotos.computeIfAbsent(model,
+                    key -> SyntheticPhotos.photo(key.getLeastSignificantBits()));
+            UUID image = row.get("image_id") == null ? UUID.randomUUID() : (UUID) row.get("image_id");
+            photos.record(image, listing.listingId(), seller, PerceptualHash.of(picture), at.plusSeconds(n++));
+        }
+        sellers.forEach(contacts::refresh);
     }
 
     /** Publishes a case: {@link #publishScam}, with the case's damage declaration. */
-    private UUID publishCase(UUID seller, DemoSetForMeasurement.Seeded base, MeasuredListing listing) {
+    private UUID publishCase(UUID seller, DemoSetForMeasurement.Seeded base, MeasuredListing listing, long phash) {
         Map<String, Object> fields = objectMapper.convertValue(base.request(), Map.class);
         if (listing.damage() != null) {
             fields.put("damage", Map.of("damaged", true, "types", List.of("MECHANICAL"),
@@ -334,7 +413,7 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
         DemoSetForMeasurement.Seeded withDamage = new DemoSetForMeasurement.Seeded(base.listingId(), base.part(),
                 base.title(), objectMapper.convertValue(fields, CreateListingRequest.class));
         return publishScam(seller, withDamage, new Scam(listing.name(), listing.priceRatio(), listing.description(),
-                listing.seller(), listing.mileageKm()));
+                listing.seller(), listing.mileageKm()), phash);
     }
 
     /** What a scam set came to. */
@@ -399,6 +478,7 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
         missed.forEach(line -> System.out.println("MEASURE " + label + " missed: " + line));
         long sixty = scams.stream().filter(id -> storedScore(id) >= 60).count();
         System.out.printf("MEASURE %s at 60 or more (for the later hold): %d%n", label, sixty);
+        System.out.printf("MEASURE %s held: %d%n", label, held(scams));
         return recall;
     }
 
@@ -421,6 +501,11 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
     }
 
     private UUID publishScam(UUID seller, DemoSetForMeasurement.Seeded base, Scam scam) {
+        return publishScam(seller, base, scam, null);
+    }
+
+    /** Publishes a listing; with {@code phash}, its photo carries that fingerprint, recorded at upload. */
+    private UUID publishScam(UUID seller, DemoSetForMeasurement.Seeded base, Scam scam, Long phash) {
         Map<String, Object> fields = objectMapper.convertValue(base.request(), Map.class);
         fields.put("description", scam.description());
         if (scam.mileageKm() != null) {
@@ -441,6 +526,10 @@ class ListingRiskMeasurementTest extends AbstractIntegrationTest {
                     Math.round(indicator.medianPriceAmount() * scam.priceRatio()), id);
         }
         attachReadyPhoto(id.toString());
+        if (phash != null) {
+            UUID image = jdbcTemplate.queryForObject("SELECT id FROM listing_image WHERE listing_id = ?", UUID.class, id);
+            photos.record(image, id, seller, phash, java.time.Instant.now());
+        }
         listings.publish(seller, true, id);
         return id;
     }

@@ -97,6 +97,11 @@ record RequiredSetting(String property, String variable, String requirement, Str
                         "an HS256 signing key of at least 32 bytes — generate one with "
                                 + "`openssl rand -base64 48`"),
                 new RequiredSetting(
+                        "autox.detection.contact-key",
+                        "AUTOX_CONTACT_KEY",
+                        "the key that hashes phone numbers and e-mail addresses for detection, at least 32 "
+                                + "bytes — generate one with `openssl rand -base64 48`"),
+                new RequiredSetting(
                         "autox.storage.access-key",
                         "AUTOX_S3_ACCESS_KEY",
                         "the object storage access key; locally this is MINIO_ROOT_USER"),

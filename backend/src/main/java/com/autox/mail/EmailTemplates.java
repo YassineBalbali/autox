@@ -184,6 +184,26 @@ public final class EmailTemplates {
     }
 
     /**
+     * Listings held before publication for more than a day, to an administrator. Titles only: the
+     * evidence stays in the queue, behind sign-in.
+     */
+    public static Rendered heldListingsAlert(int waiting, List<String> titles, String queueLink) {
+        String count = waiting + (waiting > 1 ? " annonces retenues attendent" : " annonce retenue attend");
+        String intro = count + " une décision depuis plus de 24 heures.";
+        String next = "Elles ne sont pas en ligne tant qu’une personne de la modération ne les a pas approuvées ou "
+                + "refusées. Leurs vendeurs viennent de recevoir l’exposé des motifs.";
+        List<String> shown = titles.stream().limit(10).map(t -> withoutAddress(t, "Annonce sans titre")).toList();
+        String more = waiting > shown.size() ? "Et " + (waiting - shown.size()) + " autre(s)." : "";
+        String text = intro + "\n\n" + next + "\n\n" + String.join("\n", shown.stream().map(t -> "- " + t).toList())
+                + (more.isEmpty() ? "" : "\n" + more) + "\n\nLa file de modération :\n\n" + queueLink + "\n\n" + NO_REPLY;
+        String html = "<p style=\"margin:0 0 16px\">" + escape(next) + "</p><ul style=\"margin:0 0 16px\">"
+                + String.join("", shown.stream().map(t -> "<li>" + escape(t) + "</li>").toList()) + "</ul>"
+                + (more.isEmpty() ? "" : "<p style=\"margin:0 0 16px\">" + escape(more) + "</p>")
+                + button("Ouvrir la file de modération", queueLink);
+        return new Rendered("Annonces retenues depuis plus de 24 heures", text, page(escape(intro), html, ""));
+    }
+
+    /**
      * Who wrote, about what, and a link. Never the message's text: it stays on the site, where it
      * can be reported and hidden.
      */

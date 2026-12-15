@@ -65,11 +65,13 @@ public class AdminUserService {
     private final String companyLink;
 
     private final Statements statements;
+    private final com.autox.moderation.risk.ContactFingerprints contacts;
 
     AdminUserService(AppUserRepository users, ProProfileRepository proProfiles, AdminUserRepository reads,
                      AdminUserActionRepository actions, RefreshTokenService refreshTokens,
                      AuthProperties authProperties, AdminProRepository pros, ProVerificationLog verificationLog,
-                     EmailOutbox outbox, MailProperties mail, Statements statements) {
+                     EmailOutbox outbox, MailProperties mail, Statements statements,
+                     com.autox.moderation.risk.ContactFingerprints contacts) {
         this.users = users;
         this.proProfiles = proProfiles;
         this.reads = reads;
@@ -81,6 +83,7 @@ public class AdminUserService {
         this.outbox = outbox;
         this.companyLink = mail.siteUrl() + "/mon-compte/entreprise";
         this.statements = statements;
+        this.contacts = contacts;
     }
 
     @Transactional(readOnly = true)
@@ -109,6 +112,8 @@ public class AdminUserService {
 
         UserStatus previous = target.getStatus();
         target.setStatus(UserStatus.SUSPENDED);
+        // S6: its phone and e-mail, as they are now, to recognise them on a new account.
+        contacts.refresh(target.getId());
         int revoked = refreshTokens.revokeAllSessions(target.getId(), TokenRevocationReason.ADMIN_REVOKED);
         record(actor, target, AdminUserAction.Type.SUSPEND, reason.trim(), previous.name(), UserStatus.SUSPENDED.name());
         // The reason is the statement's facts: the account holder reads it as written.

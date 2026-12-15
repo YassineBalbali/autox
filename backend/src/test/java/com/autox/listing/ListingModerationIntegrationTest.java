@@ -781,17 +781,24 @@ class ListingModerationIntegrationTest extends AbstractIntegrationTest {
         assertThat(ListingStatus.REMOVED.sellerTargets()).isEmpty();
         assertThat(ListingStatus.REMOVED.canSellerTransitionTo(ListingStatus.ACTIVE)).isFalse();
 
-        // Everywhere else a seller's moves are the table's.
+        // Everywhere else a seller's moves are the table's, except into and out of a hold.
         for (ListingStatus status : ListingStatus.values()) {
-            if (status != ListingStatus.REMOVED) {
-                assertThat(status.sellerTargets()).isEqualTo(status.allowedTargets());
+            if (status != ListingStatus.REMOVED && status != ListingStatus.PENDING_REVIEW) {
+                assertThat(status.sellerTargets())
+                        .isEqualTo(java.util.EnumSet.copyOf(status.allowedTargets()).stream()
+                                .filter(target -> target != ListingStatus.PENDING_REVIEW)
+                                .collect(java.util.stream.Collectors.toSet()));
             }
         }
 
-        // PENDING_REVIEW is reserved: nothing leads to it, and nothing leaves it.
-        assertThat(ListingStatus.PENDING_REVIEW.allowedTargets()).isEmpty();
+        // PENDING_REVIEW is the hold (M5): only detection puts an online listing there, only a
+        // moderator puts it online, and its seller may only take it down.
+        assertThat(ListingStatus.PENDING_REVIEW.allowedTargets())
+                .containsExactlyInAnyOrder(ListingStatus.ACTIVE, ListingStatus.REMOVED);
+        assertThat(ListingStatus.PENDING_REVIEW.sellerTargets()).containsExactly(ListingStatus.REMOVED);
         for (ListingStatus status : ListingStatus.values()) {
-            assertThat(status.canTransitionTo(ListingStatus.PENDING_REVIEW)).isFalse();
+            assertThat(status.canTransitionTo(ListingStatus.PENDING_REVIEW)).isEqualTo(status == ListingStatus.ACTIVE);
+            assertThat(status.canSellerTransitionTo(ListingStatus.PENDING_REVIEW)).isFalse();
         }
     }
 

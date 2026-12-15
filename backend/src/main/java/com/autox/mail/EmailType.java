@@ -18,5 +18,7 @@ public enum EmailType {
     /** The link that confirms a notice from someone not signed in. */
     NOTICE_CONFIRMATION,
     /** The answer to an appeal (DSA Art. 20(5)). */
-    APPEAL_DECIDED
+    APPEAL_DECIDED,
+    /** Listings held before publication for more than a day, to the administrators (D3). */
+    HELD_LISTINGS_ALERT
 }

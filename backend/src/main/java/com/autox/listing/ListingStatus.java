@@ -21,8 +21,14 @@ import java.util.Set;
  *                        │                     │
  *                        ├──▶ SOLD ◀───sold────┘
  *                        ├──▶ EXPIRED ──renew──▶ ACTIVE
+ *                        ├──▶ PENDING_REVIEW (detection holds it) ──approve──▶ ACTIVE
+ *                        │                                         └─reject / delete─▶ REMOVED
  *                        └──▶ REMOVED ──reinstate (moderator only)──▶ ACTIVE | PAUSED | EXPIRED
  * </pre>
+ *
+ * <p><b>PENDING_REVIEW is detection's, then a moderator's.</b> A listing goes there in the
+ * transaction that publishes it, when detection holds it (M5, decision D1), and is never online.
+ * Only a moderator takes it out (approved: online; refused: removed); its seller may only delete it.
  *
  * <p><b>Out of REMOVED is a moderator's move, never a seller's.</b> A listing reaches
  * REMOVED two ways. A seller's delete also stamps {@code deleted_at}, and the row then
@@ -37,11 +43,10 @@ public enum ListingStatus {
     DRAFT,
 
     /**
-     * Reserved, and unreachable: no transition leads here. The MVP publishes straight to
-     * ACTIVE and moderates afterwards — "awaiting review" is ACTIVE with a moderation
-     * status of NOT_REVIEWED. The value exists, here and in ck_listing_status, so that
-     * pre-publication review can be switched on without a migration; its transitions are
-     * added to the table the day an endpoint makes them.
+     * Held before publication by detection (M5): off the site, « en cours de vérification » for
+     * its seller, until a moderator decides. Listings are otherwise published straight to ACTIVE
+     * and moderated afterwards — "awaiting review" is ACTIVE with a moderation status of
+     * NOT_REVIEWED.
      */
     PENDING_REVIEW,
 
@@ -66,9 +71,9 @@ public enum ListingStatus {
     private static Map<ListingStatus, Set<ListingStatus>> allowedTransitions() {
         Map<ListingStatus, Set<ListingStatus>> allowed = new EnumMap<>(ListingStatus.class);
         allowed.put(DRAFT, EnumSet.of(ACTIVE, REMOVED));
-        // Nothing leads here and nothing leaves: see the constant.
-        allowed.put(PENDING_REVIEW, EnumSet.noneOf(ListingStatus.class));
-        allowed.put(ACTIVE, EnumSet.of(PAUSED, SOLD, EXPIRED, REMOVED));
+        // Released by a moderator, or refused by one, or deleted by its seller.
+        allowed.put(PENDING_REVIEW, EnumSet.of(ACTIVE, REMOVED));
+        allowed.put(ACTIVE, EnumSet.of(PAUSED, SOLD, EXPIRED, REMOVED, PENDING_REVIEW));
         allowed.put(PAUSED, EnumSet.of(ACTIVE, SOLD, REMOVED));
         // Sold is kept for the record, and can only be withdrawn.
         allowed.put(SOLD, EnumSet.of(REMOVED));
@@ -95,21 +100,32 @@ public enum ListingStatus {
      * The states the listing's own seller may move it to from this one.
      *
      * <p>The same as {@link #allowedTargets()} except out of REMOVED, where it is empty:
-     * a listing a moderator took down is not the seller's to put back. This is what a
+     * a listing a moderator took down is not the seller's to put back; out of PENDING_REVIEW,
+     * where only deletion is the seller's; and into PENDING_REVIEW, which is detection's. This is what a
      * seller-facing response reports as {@code allowedTransitions}, and what the seller's
      * endpoints check.
      */
     public Set<ListingStatus> sellerTargets() {
-        return this == REMOVED ? Set.of() : allowedTargets();
+        return switch (this) {
+            case REMOVED -> Set.of();
+            // Held: the seller may delete it, not put it online nor pause it out of the hold.
+            case PENDING_REVIEW -> Set.of(REMOVED);
+            // Holding is detection's move, never the seller's.
+            case ACTIVE -> Collections.unmodifiableSet(EnumSet.of(PAUSED, SOLD, EXPIRED, REMOVED));
+            default -> allowedTargets();
+        };
     }
 
     public boolean canSellerTransitionTo(ListingStatus target) {
         return target != null && sellerTargets().contains(target);
     }
 
-    /** Counts against the seller's active-listing quota. */
+    /**
+     * Counts against the seller's active-listing quota. A held listing does: released, it goes
+     * online without asking for room again.
+     */
     public boolean occupiesQuota() {
-        return this == ACTIVE;
+        return this == ACTIVE || this == PENDING_REVIEW;
     }
 
     /** May the seller still change the listing's content in this state? */

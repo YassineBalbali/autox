@@ -3,6 +3,7 @@ package com.autox.privacy;
 import com.autox.api.error.ApiException;
 import com.autox.demo.DemoAccounts;
 import com.autox.mail.EmailOutbox;
+import com.autox.moderation.risk.ContactFingerprints;
 import com.autox.mail.EmailTemplates;
 import com.autox.mail.EmailType;
 import com.autox.user.AppUser;
@@ -64,15 +65,18 @@ public class AccountDeletionService {
     private final DemoAccounts demoAccounts;
     private final EmailOutbox outbox;
     private final ListingPurge listings;
+    private final ContactFingerprints contacts;
     private final NamedParameterJdbcTemplate jdbc;
 
     public AccountDeletionService(AppUserRepository users, PasswordEncoder passwordEncoder, DemoAccounts demoAccounts,
-                                  EmailOutbox outbox, ListingPurge listings, NamedParameterJdbcTemplate jdbc) {
+                                  EmailOutbox outbox, ListingPurge listings, NamedParameterJdbcTemplate jdbc,
+                                  ContactFingerprints contacts) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.demoAccounts = demoAccounts;
         this.outbox = outbox;
         this.listings = listings;
+        this.contacts = contacts;
         this.jdbc = jdbc;
     }
 
@@ -144,6 +148,10 @@ public class AccountDeletionService {
                  WHERE m.sender_id = :id AND m.body IS NOT NULL
                    AND NOT EXISTS (SELECT 1 FROM message_report r WHERE r.message_id = m.id AND r.resolution IS NULL)
                 """, params);
+
+        // S6: a suspended account keeps its contact digests 12 months, so it cannot come back by
+        // deleting itself (decision D4); any other account's go now. Before the details are erased.
+        contacts.accountDeleted(userId, user.getStatus() == UserStatus.SUSPENDED, now);
 
         jdbc.update("UPDATE admin_user_action SET target_email = NULL, reason = NULL WHERE target_user_id = :id", params);
         jdbc.update("UPDATE admin_user_action SET admin_email = NULL WHERE admin_id = :id", params);

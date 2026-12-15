@@ -13,10 +13,10 @@ import java.util.UUID;
  * @param kind          what the row is about
  * @param id            the listing's, the message's or the appeal's id, by {@code kind}
  * @param why           why it is here, in the order the chips show it
- * @param priority      the score plus 20 per open report; 30 for an appeal. The queue's order: highest
+ * @param priority      the score plus 20 per open report, plus 1000 when held; 30 for an appeal. The queue's order: highest
  *                      first, then the oldest
- * @param waitingSince  when it started waiting: its first open report, or its publication when it awaits
- *                      review, or the appeal
+ * @param waitingSince  when it started waiting: its first open report, its hold, or its publication when it
+ *                      awaits review, or the appeal
  * @param title         the listing's title (for a message, the listing the conversation is about)
  * @param thumbnailUrl  the listing's cover, small; null without one
  * @param personName    the seller, the message's author or the appellant
@@ -53,6 +53,8 @@ public record QueueItem(
     /** The « why it's here » chips. */
     @Schema(name = "ModerationQueueWhy", enumAsRef = true)
     public enum Why {
+        /** Held before publication by detection: off the site until a moderator decides. */
+        HELD,
         /** Reports on the listing. */
         REPORTED,
         /** Detection's score at or above the flag. */
@@ -69,5 +71,5 @@ public record QueueItem(
 
     /** The queue's filter on where a row comes from. */
     @Schema(name = "ModerationQueueSource", enumAsRef = true)
-    public enum Source { REVIEW, REPORTS, FLAGGED, MESSAGES, APPEALS }
+    public enum Source { HELD, REVIEW, REPORTS, FLAGGED, MESSAGES, APPEALS }
 }

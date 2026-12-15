@@ -10,6 +10,8 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import com.autox.moderation.risk.ContactFingerprints;
+import com.autox.moderation.risk.PhotoFingerprints;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -64,13 +66,18 @@ public class DataRetentionSweeper {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ListingPurge listings;
+    private final PhotoFingerprints photos;
+    private final ContactFingerprints contacts;
     private final ScheduledTaskCoordinator coordinator;
     private final TransactionTemplate transactions;
 
     public DataRetentionSweeper(NamedParameterJdbcTemplate jdbc, ListingPurge listings,
-                                ScheduledTaskCoordinator coordinator, PlatformTransactionManager transactionManager) {
+                                ScheduledTaskCoordinator coordinator, PlatformTransactionManager transactionManager,
+                                PhotoFingerprints photos, ContactFingerprints contacts) {
         this.jdbc = jdbc;
         this.listings = listings;
+        this.photos = photos;
+        this.contacts = contacts;
         this.coordinator = coordinator;
         this.transactions = new TransactionTemplate(transactionManager);
     }
@@ -83,7 +90,8 @@ public class DataRetentionSweeper {
 
     /** What one run erased. */
     public record Swept(int listings, int objects, int conversations, int messagesErased, int adminActions,
-                        int proDecisions, int statements, int notices, int pendingNotices, int appeals) {
+                        int proDecisions, int statements, int notices, int pendingNotices, int appeals,
+                        int fingerprints) {
     }
 
     /** One run, as of {@code now}, in one transaction. Called by {@link #sweep()}, and by tests with a clock of their own. */
@@ -136,18 +144,22 @@ public class DataRetentionSweeper {
         int notices = jdbc.update(
                 "DELETE FROM listing_report WHERE reporter_id IS NULL AND resolved_at < :noticesBefore", params);
         int pending = jdbc.update("DELETE FROM pending_notice WHERE expires_at < :now", params);
+        // Detection's fingerprints: a deleted listing's photos after 90 days, a deleted suspended
+        // account's contact digests after 12 months.
+        int fingerprints = photos.purge(now) + contacts.purge(now);
 
         Swept swept = new Swept(purged.listings(), purged.objects(), conversations, erased, adminActions, proDecisions,
-                statements, notices, pending, appeals);
+                statements, notices, pending, appeals, fingerprints);
         if (swept.listings() + swept.conversations() + swept.messagesErased() + swept.adminActions()
-                + swept.proDecisions() + swept.statements() + notices + pending + appeals > 0) {
+                + swept.proDecisions() + swept.statements() + notices + pending + appeals + fingerprints > 0) {
             log.info("Retention: erased {} deleted listing(s) ({} stored object(s)), {} conversation(s), "
                     + "the text of {} message(s) from deleted accounts, {} administration log entr(ies), "
                     + "{} « Pro vérifié » decision(s) of accounts deleted over six months ago, "
                     + "{} statement(s) of reasons over a year old, {} notice(s) and {} appeal(s) decided over a "
-                    + "year ago, {} unconfirmed notice(s)",
+                    + "year ago, {} unconfirmed notice(s), {} detection fingerprint(s)",
                     swept.listings(), swept.objects(), swept.conversations(), swept.messagesErased(),
-                    swept.adminActions(), swept.proDecisions(), swept.statements(), notices, appeals, pending);
+                    swept.adminActions(), swept.proDecisions(), swept.statements(), notices, appeals, pending,
+                    fingerprints);
         }
         return swept;
     }

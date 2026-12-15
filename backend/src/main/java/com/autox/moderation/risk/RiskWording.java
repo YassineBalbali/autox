@@ -29,6 +29,8 @@ final class RiskWording {
                     Math.round(params.path("ratio").asDouble() * 100),
                     params.path("comparables").asInt(),
                     money(params.path("median").asLong(), params.path("currency").asText("EUR")));
+            case PHOTO_REUSED -> photo(params);
+            case SHARED_CONTACT -> sharedContact(params);
             case SCAM_WORDING -> "Formulation d’arnaque, %s : « %s »".formatted(
                     rule(params.path("rule").asText()), params.path("phrase").asText());
             case CONTACT_IN_TEXT -> contact(params);
@@ -48,6 +50,29 @@ final class RiskWording {
         } catch (IllegalArgumentException unknown) {
             return name;
         }
+    }
+
+    private static String photo(JsonNode params) {
+        int photos = params.path("photos").asInt(1);
+        int listings = params.path("listings").asInt(1);
+        String which = photos == 1 ? "Une photo est celle" : photos + " photos sont celles";
+        String where = listings == 1 ? "d’une annonce d’un autre vendeur"
+                : "de " + listings + " annonces d’autres vendeurs";
+        String gone = params.path("theirListingGone").asBoolean() ? " (supprimée depuis)" : "";
+        int distance = params.path("distance").asInt();
+        String how = distance == 0 ? "image identique" : "image à %d bit%s près sur 64".formatted(distance, distance > 1 ? "s" : "");
+        return "%s %s%s, %s".formatted(which, where, gone, how);
+    }
+
+    private static String sharedContact(JsonNode params) {
+        List<String> kinds = new ArrayList<>();
+        params.path("kinds").forEach(kind -> kinds.add(kind.asText().equals("PHONE") ? "numéro de téléphone"
+                : "adresse e-mail"));
+        int accounts = params.path("accounts").asInt(1);
+        String whose = params.path("suspended").asBoolean()
+                ? (accounts == 1 ? "un compte suspendu" : accounts + " autres comptes, dont au moins un suspendu")
+                : (accounts == 1 ? "un autre compte" : accounts + " autres comptes");
+        return "Même %s que %s".formatted(String.join(" et même ", kinds), whose);
     }
 
     private static String contact(JsonNode params) {

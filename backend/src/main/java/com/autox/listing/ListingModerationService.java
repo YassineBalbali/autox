@@ -87,6 +87,7 @@ public class ListingModerationService {
     private final Statements statements;
     private final ReportNotices reports;
     private final ListingRisks risks;
+    private final ListingProperties properties;
 
     public ListingModerationService(ListingRepository listings,
                                     ListingImageRepository images,
@@ -97,7 +98,8 @@ public class ListingModerationService {
                                     ModerationSearchRepository search,
                                     Statements statements,
                                     ReportNotices reports,
-                                    ListingRisks risks) {
+                                    ListingRisks risks,
+                                    ListingProperties properties) {
         this.listings = listings;
         this.images = images;
         this.actions = actions;
@@ -108,6 +110,7 @@ public class ListingModerationService {
         this.statements = statements;
         this.reports = reports;
         this.risks = risks;
+        this.properties = properties;
     }
 
     // --- reads ------------------------------------------------------------
@@ -160,12 +163,21 @@ public class ListingModerationService {
 
     // --- decisions --------------------------------------------------------
 
-    /** Accepts a listing that is online and has not been reviewed. It stays online. */
+    /**
+     * Accepts a listing that is online and has not been reviewed: it stays online. A listing that
+     * detection held is published now, for a full period from today; the statement its seller may
+     * have received about the hold is marked undone.
+     */
     @Transactional
     public ModeratedListing approve(UUID moderatorId, UUID listingId, String note) {
         Listing listing = load(listingId);
         requireAwaitingReview(listing, "approved");
 
+        if (listing.getStatus() == ListingStatus.PENDING_REVIEW) {
+            move(listing, ListingStatus.ACTIVE);
+            listing.setExpiresAt(Instant.now().plus(properties.expiry()));
+            statements.reversed(listing.getId(), EnumSet.of(Restriction.LISTING_HELD), Instant.now());
+        }
         listing.setModerationStatus(ModerationStatus.APPROVED);
         return record(listing, moderatorId, ModerationActionType.APPROVE, null, note);
     }
@@ -181,8 +193,9 @@ public class ListingModerationService {
         requireAwaitingReview(listing, "rejected");
         requireExplained(reason, note);
 
+        boolean held = listing.getStatus() == ListingStatus.PENDING_REVIEW;
         takeOffline(listing);
-        return restrict(listing, moderatorId, ModerationActionType.REJECT, reason, note, sellerMessage);
+        return restrict(listing, moderatorId, ModerationActionType.REJECT, reason, note, sellerMessage, held);
     }
 
     /**
@@ -200,7 +213,7 @@ public class ListingModerationService {
         requireExplained(reason, note);
 
         takeOffline(listing);
-        return restrict(listing, moderatorId, ModerationActionType.REMOVE, reason, note, sellerMessage);
+        return restrict(listing, moderatorId, ModerationActionType.REMOVE, reason, note, sellerMessage, false);
     }
 
     /**
@@ -258,6 +271,8 @@ public class ListingModerationService {
                             ModerationActionType.REMOVE)
                     : EnumSet.of(ModerationActionType.REMOVE);
             case REMOVED -> EnumSet.of(ModerationActionType.REINSTATE);
+            // Held by detection: published, or refused. It was never online, so nothing to take down.
+            case PENDING_REVIEW -> EnumSet.of(ModerationActionType.APPROVE, ModerationActionType.REJECT);
             default -> EnumSet.noneOf(ModerationActionType.class);
         };
     }
@@ -287,9 +302,11 @@ public class ListingModerationService {
     }
 
     private void requireAwaitingReview(Listing listing, String verb) {
-        if (listing.getStatus() != ListingStatus.ACTIVE
-                || listing.getModerationStatus() != ModerationStatus.NOT_REVIEWED) {
-            throw ApiException.conflict("Only a listing that is online and awaiting review can be " + verb
+        boolean held = listing.getStatus() == ListingStatus.PENDING_REVIEW;
+        boolean unreviewed = listing.getStatus() == ListingStatus.ACTIVE
+                && listing.getModerationStatus() == ModerationStatus.NOT_REVIEWED;
+        if (!held && !unreviewed) {
+            throw ApiException.conflict("Only a listing that is held, or online and awaiting review, can be " + verb
                     + "; this one is " + listing.getStatus() + " and " + listing.getModerationStatus() + ".");
         }
     }
@@ -319,10 +336,14 @@ public class ListingModerationService {
      * the seller receives the statement of reasons.
      */
     private ModeratedListing restrict(Listing listing, UUID moderatorId, ModerationActionType type,
-                                      ModerationReason reason, String note, String sellerMessage) {
+                                      ModerationReason reason, String note, String sellerMessage, boolean wasHeld) {
         Instant now = Instant.now();
         Statements.Trigger trigger = Statements.Trigger.of(
                 reports.firstOpenOnListing(listing.getId()).map(ReportNotices.FirstReport::at));
+        if (wasHeld && trigger.source() == DecisionSource.OWN_INITIATIVE) {
+            // Nobody reported it: detection held it, and that is what led to the decision.
+            trigger = new Statements.Trigger(DecisionSource.AUTOMATED_DETECTION, null);
+        }
         ModeratedListing result = record(listing, moderatorId, type, reason, note, trigger);
         reports.closeOnListing(listing.getId(), ReportNotices.Outcome.ACTION_TAKEN, moderatorId, now);
         statements.listing(moderatorId, listing.getSeller().getId(), listing.getId(), listing.getTitle(),

@@ -243,11 +243,22 @@ autox:
     # Retention: deleted listings and old conversations erased, once a day at 4:20, Paris time
     # (DataRetentionSweeper; the privacy page states the rules).
     data-retention-cron: ${AUTOX_SCHEDULE_DATA_RETENTION:0 20 4 * * *}
+    # Detection's catch-up: photos and accounts without a fingerprint, listings scored by older
+    # rules (DetectionBackfill). Every five minutes, a batch at a time, until none is left.
+    detection-backfill-cron: ${AUTOX_SCHEDULE_DETECTION_BACKFILL:0 */5 * * * *}
+    # Held listings past 24 hours: the seller's statement and the administrators' alert (HeldListings).
+    held-listings-cron: ${AUTOX_SCHEDULE_HELD_LISTINGS:0 */15 * * * *}
 
   # Per account, in fixed windows. A reply costs one message; starting a conversation costs
   # one conversation and one message. Twenty messages in ten minutes is more than anyone types
   # to one buyer, and ten new conversations a day is a buyer shortlisting cars, not a spammer
   # writing to every seller. Over either: 429 RATE_LIMITED with Retry-After.
+  detection:
+    # Key of the keyed hash of phone numbers and e-mail addresses (S6), at least 32 bytes. No
+    # default on purpose; generate one with `openssl rand -base64 48`. Changing it makes every
+    # stored digest unmatchable.
+    contact-key: ${AUTOX_CONTACT_KEY}
+
   messaging:
     throttle:
       enabled: ${AUTOX_MESSAGING_THROTTLE_ENABLED:true}

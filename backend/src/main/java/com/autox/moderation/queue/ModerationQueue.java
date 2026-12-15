@@ -113,6 +113,9 @@ public class ModerationQueue {
         List<QueueItem.Why> why = new ArrayList<>();
         switch (row.kind()) {
             case LISTING -> {
+                if (row.held()) {
+                    why.add(QueueItem.Why.HELD);
+                }
                 if (row.reports() > 0) {
                     why.add(QueueItem.Why.REPORTED);
                 }

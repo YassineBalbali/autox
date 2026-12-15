@@ -27,6 +27,8 @@ class ModerationQueueRepository {
 
     /** What an open report adds to a row's priority. */
     static final int PER_REPORT = 20;
+    /** What a hold before publication adds: a held listing is off the site until someone decides (D3). */
+    static final int HELD = 1000;
     /** An appeal's priority: as a listing just flagged. */
     static final int APPEAL = ListingRiskScorer.FLAG_AT;
 
@@ -46,9 +48,11 @@ class ModerationQueueRepository {
                             AND (SELECT ma.action FROM moderation_action ma WHERE ma.listing_id = l.id
                                   ORDER BY ma.created_at DESC, ma.id DESC LIMIT 1) IN ('APPROVE', 'REINSTATE'))
                            AS edited,
+                       (l.status = 'PENDING_REVIEW') AS held,
                        coalesce(rep.n, 0) AS reports, rep.reasons, rk.score AS risk_score,
-                       coalesce(rk.score, 0) + :perReport * coalesce(rep.n, 0) AS priority,
-                       least(rep.first_at,
+                       coalesce(rk.score, 0) + :perReport * coalesce(rep.n, 0)
+                           + CASE WHEN l.status = 'PENDING_REVIEW' THEN :held ELSE 0 END AS priority,
+                       least(rep.first_at, l.held_at,
                              CASE WHEN l.status = 'ACTIVE' AND l.moderation_status = 'NOT_REVIEWED'
                                   THEN coalesce(l.published_at, l.created_at) END) AS waiting_since,
                        l.title, l.price_amount, l.price_currency_code, l.leasing_monthly,
@@ -58,9 +62,10 @@ class ModerationQueueRepository {
                   LEFT JOIN rep ON rep.listing_id = l.id
                   LEFT JOIN listing_risk rk ON rk.listing_id = l.id
                  WHERE l.deleted_at IS NULL
-                   AND ((l.status = 'ACTIVE' AND l.moderation_status = 'NOT_REVIEWED') OR rep.n > 0)
+                   AND ((l.status = 'ACTIVE' AND l.moderation_status = 'NOT_REVIEWED')
+                        OR l.status = 'PENDING_REVIEW' OR rep.n > 0)
                 UNION ALL
-                SELECT 'MESSAGE', m.id, c.listing_id, false, false,
+                SELECT 'MESSAGE', m.id, c.listing_id, false, false, false,
                        mrep.n, mrep.reasons, NULL, :perReport * mrep.n, mrep.first_at,
                        cl.title, NULL, NULL, NULL,
                        su.display_name, su.role, m.body
@@ -70,7 +75,7 @@ class ModerationQueueRepository {
                   JOIN listing cl ON cl.id = c.listing_id
                   JOIN app_user su ON su.id = m.sender_id
                 UNION ALL
-                SELECT 'APPEAL', a.id, coalesce(sl.id, lr.listing_id, c.listing_id), false, false,
+                SELECT 'APPEAL', a.id, coalesce(sl.id, lr.listing_id, c.listing_id), false, false, false,
                        0, NULL, NULL, :appeal, a.created_at,
                        coalesce(sl.title, ll.title, ml.title, ''), NULL, NULL, NULL,
                        coalesce(u.display_name, lr.reporter_name), u.role, a.text
@@ -78,7 +83,7 @@ class ModerationQueueRepository {
                   LEFT JOIN app_user u ON u.id = a.appellant_id
                   LEFT JOIN statement_of_reasons st ON st.id = a.statement_id
                   LEFT JOIN listing sl ON sl.id = st.subject_id
-                       AND st.restriction IN ('LISTING_REJECTED', 'LISTING_REMOVED')
+                       AND st.restriction IN ('LISTING_REJECTED', 'LISTING_REMOVED', 'LISTING_HELD')
                   LEFT JOIN listing_report lr ON lr.id = a.listing_report_id
                   LEFT JOIN listing ll ON ll.id = lr.listing_id
                   LEFT JOIN message_report mr ON mr.id = a.message_report_id
@@ -92,6 +97,7 @@ class ModerationQueueRepository {
     /** Where a row comes from, as SQL over {@code items}. */
     private static String source(QueueItem.Source source) {
         return switch (source) {
+            case HELD -> "kind = 'LISTING' AND held";
             case REVIEW -> "kind = 'LISTING' AND pending";
             case REPORTS -> "kind = 'LISTING' AND reports > 0";
             case FLAGGED -> "kind = 'LISTING' AND risk_score >= " + ListingRiskScorer.FLAG_AT;
@@ -100,7 +106,8 @@ class ModerationQueueRepository {
         };
     }
 
-    record Row(QueueItem.Kind kind, UUID id, UUID listingId, boolean pending, boolean edited, int reports,
+    record Row(QueueItem.Kind kind, UUID id, UUID listingId, boolean pending, boolean edited, boolean held,
+               int reports,
                List<String> reasons, Integer riskScore, int priority, Instant waitingSince, String title,
                Long priceAmount, String currencyCode, Long leasingMonthly, String personName,
                UserRole personRole, String excerpt) {
@@ -158,7 +165,7 @@ class ModerationQueueRepository {
     }
 
     private static MapSqlParameterSource params(QueueFilter filter) {
-        return new MapSqlParameterSource("perReport", PER_REPORT).addValue("appeal", APPEAL)
+        return new MapSqlParameterSource("perReport", PER_REPORT).addValue("appeal", APPEAL).addValue("held", HELD)
                 .addValue("reason", filter.reason())
                 .addValue("role", filter.personRole() == null ? null : filter.personRole().name());
     }
@@ -174,6 +181,7 @@ class ModerationQueueRepository {
                 rs.getObject("listing_id", UUID.class),
                 rs.getBoolean("pending"),
                 rs.getBoolean("edited"),
+                rs.getBoolean("held"),
                 rs.getInt("reports"),
                 reasons == null ? List.of() : Arrays.stream(reasons.split(",")).sorted().toList(),
                 rs.getObject("risk_score", Integer.class),

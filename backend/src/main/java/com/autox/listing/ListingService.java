@@ -78,6 +78,8 @@ public class ListingService {
     private final EmailVerificationService emailVerification;
     private final ApplicationEventPublisher events;
     private final ListingRisks risks;
+    private final com.autox.moderation.risk.PhotoFingerprints fingerprints;
+    private final com.autox.moderation.risk.RiskGate gate;
 
     public ListingService(ListingRepository listings,
                           ListingPriceHistoryRepository priceHistory,
@@ -97,7 +99,9 @@ public class ListingService {
                           ModerationActionRepository moderationActions,
                           EmailVerificationService emailVerification,
                           ApplicationEventPublisher events,
-                          ListingRisks risks) {
+                          ListingRisks risks,
+                          com.autox.moderation.risk.PhotoFingerprints fingerprints,
+                          com.autox.moderation.risk.RiskGate gate) {
         this.listings = listings;
         this.priceHistory = priceHistory;
         this.users = users;
@@ -117,6 +121,8 @@ public class ListingService {
         this.emailVerification = emailVerification;
         this.events = events;
         this.risks = risks;
+        this.fingerprints = fingerprints;
+        this.gate = gate;
     }
 
     /**
@@ -388,7 +394,12 @@ public class ListingService {
         if (!contentBefore.equals(contentOf(listing)) && listing.contentChanged()) {
             log.info("Listing {} was edited after approval and is back in the moderation queue", listing.getId());
         }
-        if (listing.getStatus() == ListingStatus.ACTIVE || listing.getStatus() == ListingStatus.PAUSED) {
+        if (listing.getStatus() == ListingStatus.ACTIVE && listing.getModerationStatus() != ModerationStatus.APPROVED) {
+            // Online and changed: detection reads it now, and may hold it (bait and switch).
+            screen(listing);
+        }
+        if (listing.getStatus() == ListingStatus.ACTIVE || listing.getStatus() == ListingStatus.PAUSED
+                || listing.getStatus() == ListingStatus.PENDING_REVIEW) {
             // What a buyer reads may have changed: detection reads it again, once this commits.
             events.publishEvent(new ListingToScore(listing.getId()));
         }
@@ -422,7 +433,9 @@ public class ListingService {
             priceHistory.save(ListingPriceHistory.of(listing, PriceChangeReason.INITIAL));
         }
 
-        log.info("Listing {} published until {}", listing.getId(), listing.getExpiresAt());
+        screen(listing);
+        log.info("Listing {} published until {}{}", listing.getId(), listing.getExpiresAt(),
+                listing.getStatus() == ListingStatus.PENDING_REVIEW ? ", held by detection" : "");
         events.publishEvent(new ListingToScore(listing.getId()));
         return respond(listing);
     }
@@ -480,7 +493,8 @@ public class ListingService {
         requireVerifiedAddress(callerId, admin);
         requireLeasingAllowed(listing);
         requireNewCarAllowed(listing);
-        if (listing.getStatus() == ListingStatus.EXPIRED) {
+        boolean backOnline = listing.getStatus() == ListingStatus.EXPIRED;
+        if (backOnline) {
             requireTransition(listing, ListingStatus.ACTIVE);
             requireQuotaAvailable(listing);
             listing.setStatus(ListingStatus.ACTIVE);
@@ -489,8 +503,29 @@ public class ListingService {
         // Measured from now, not from the old expiry, so renewing early is not punished
         // and renewing late does not back-date the window.
         listing.setExpiresAt(Instant.now().plus(properties.expiry()));
+        if (backOnline) {
+            screen(listing);
+        }
         events.publishEvent(new ListingToScore(listing.getId()));
         return respond(listing);
+    }
+
+    /**
+     * Detection, as the listing goes online: scored in this transaction, and held before anyone
+     * sees it when detection says so (M5, decision D1). Never a listing a moderator has accepted
+     * as it stands: an approval holds until the listing changes.
+     */
+    private void screen(Listing listing) {
+        listings.saveAndFlush(listing);
+        gate.screen(listing.getId())
+                .filter(com.autox.moderation.risk.RiskGate::holds)
+                .filter(assessment -> listing.getModerationStatus() != ModerationStatus.APPROVED)
+                .ifPresent(assessment -> {
+                    listing.hold(Instant.now());
+                    log.info("Listing {} held before publication: score {} ({})", listing.getId(),
+                            assessment.score(), assessment.reasons().stream()
+                                    .map(reason -> reason.signal().label()).distinct().toList());
+                });
     }
 
     /**
@@ -509,6 +544,8 @@ public class ListingService {
         listing.setDeletedAt(now);
         // What detection found goes with the listing (the privacy page says so).
         risks.forget(listing.getId());
+        // Its photos' fingerprints stay 90 days, so that its copies are still recognised (S2).
+        fingerprints.listingsGone(List.of(listing.getId()), now);
 
         log.info("Listing {} soft-deleted by {}", listing.getId(), callerId);
     }

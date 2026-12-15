@@ -245,6 +245,18 @@ public class Appeals {
                     statements.reversed(statement.subjectId(), Set.of(statement.restriction()), now);
                 }
             }
+            case LISTING_HELD -> {
+                String status = jdbc.query("SELECT status FROM listing WHERE id = :id",
+                        new MapSqlParameterSource("id", statement.subjectId()), (rs, n) -> rs.getString(1))
+                        .stream().findFirst().orElse(null);
+                if ("PENDING_REVIEW".equals(status)) {
+                    // Contested and upheld: the listing is published, as a moderator's approval would.
+                    listings.approve(adminId, statement.subjectId(), note);
+                } else {
+                    // Decided meanwhile, or deleted by its seller: the statement alone says it.
+                    statements.reversed(statement.subjectId(), Set.of(Restriction.LISTING_HELD), now);
+                }
+            }
             case MESSAGE_HIDDEN -> {
                 jdbc.update("UPDATE message SET hidden_at = NULL, hidden_by = NULL WHERE id = :id",
                         new MapSqlParameterSource("id", statement.subjectId()));
@@ -258,6 +270,7 @@ public class Appeals {
     private static String undone(Restriction restriction) {
         return "Après un nouvel examen, nous annulons cette décision : " + switch (restriction) {
             case LISTING_REJECTED, LISTING_REMOVED -> "votre annonce est de nouveau visible, si elle n’a pas expiré entre-temps.";
+            case LISTING_HELD -> "votre annonce est publiée.";
             case MESSAGE_HIDDEN -> "votre message est de nouveau visible.";
             case ACCOUNT_SUSPENDED -> "votre compte est réactivé.";
             case DEALER_PAGE_HIDDEN -> "votre page professionnelle est de nouveau visible.";
@@ -428,6 +441,7 @@ public class Appeals {
             kind = AdminAppeal.Kind.DECISION;
             Restriction r = Restriction.valueOf(restriction);
             listingId = r == Restriction.LISTING_REJECTED || r == Restriction.LISTING_REMOVED
+                    || r == Restriction.LISTING_HELD
                     ? rs.getObject("statement_subject_id", UUID.class) : null;
             contested = rs.getString("summary_text");
             reason = rs.getString("reason_label");

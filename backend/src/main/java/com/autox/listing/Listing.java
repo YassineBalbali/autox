@@ -291,6 +291,10 @@ public class Listing extends BaseEntity {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
+    /** Since when detection holds it before publication; null whenever it is not held (V40). */
+    @Column(name = "held_at")
+    private Instant heldAt;
+
     @OneToMany(mappedBy = "listing", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("position ASC")
     private List<ListingImage> images = new ArrayList<>();
@@ -329,6 +333,19 @@ public class Listing extends BaseEntity {
 
     public void setStatus(ListingStatus status) {
         this.status = status;
+        if (status != ListingStatus.PENDING_REVIEW) {
+            this.heldAt = null;
+        }
+    }
+
+    /** Detection holds it before publication (M5): off the site until a moderator decides. */
+    public void hold(Instant at) {
+        this.status = ListingStatus.PENDING_REVIEW;
+        this.heldAt = at;
+    }
+
+    public Instant getHeldAt() {
+        return heldAt;
     }
 
     public ModerationStatus getModerationStatus() {

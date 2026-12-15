@@ -52,7 +52,7 @@ public interface ListingRepository extends JpaRepository<Listing, UUID> {
     @Query("""
             select count(l) from Listing l
              where l.seller.id = :sellerId
-               and l.status = com.autox.listing.ListingStatus.ACTIVE
+               and l.status in (com.autox.listing.ListingStatus.ACTIVE, com.autox.listing.ListingStatus.PENDING_REVIEW)
                and l.deletedAt is null
             """)
     long countActiveBySeller(@Param("sellerId") UUID sellerId);

@@ -24,7 +24,7 @@ public final class TransparencyFormat {
         out.put("puid", statement.id().toString());
         switch (statement.restriction()) {
             case LISTING_REJECTED, LISTING_REMOVED -> out.put("decision_visibility", List.of("DECISION_VISIBILITY_CONTENT_REMOVED"));
-            case MESSAGE_HIDDEN, DEALER_PAGE_HIDDEN -> out.put("decision_visibility", List.of("DECISION_VISIBILITY_CONTENT_DISABLED"));
+            case MESSAGE_HIDDEN, DEALER_PAGE_HIDDEN, LISTING_HELD -> out.put("decision_visibility", List.of("DECISION_VISIBILITY_CONTENT_DISABLED"));
             case ACCOUNT_SUSPENDED -> out.put("decision_account", "DECISION_ACCOUNT_SUSPENDED");
         }
         if (statement.ground() == DecisionGround.ILLEGAL) {
@@ -38,7 +38,7 @@ public final class TransparencyFormat {
         }
         out.put("category", category(statement.reasonCode()));
         out.put("content_type", switch (statement.restriction()) {
-            case LISTING_REJECTED, LISTING_REMOVED -> List.of("CONTENT_TYPE_PRODUCT", "CONTENT_TYPE_TEXT", "CONTENT_TYPE_IMAGE");
+            case LISTING_REJECTED, LISTING_REMOVED, LISTING_HELD -> List.of("CONTENT_TYPE_PRODUCT", "CONTENT_TYPE_TEXT", "CONTENT_TYPE_IMAGE");
             case MESSAGE_HIDDEN, DEALER_PAGE_HIDDEN -> List.of("CONTENT_TYPE_TEXT");
             case ACCOUNT_SUSPENDED -> List.of("CONTENT_TYPE_OTHER");
         });

@@ -104,6 +104,16 @@ public class Statements {
                 StatementWording.dealerPageRule(), new Trigger(DecisionSource.OWN_INITIATIVE, null), at);
     }
 
+    /**
+     * A listing held by detection for over 24 hours (decision D3): its seller is told it is being
+     * checked, and how to contest the hold. Not why: that would teach the scam (plan §1.2).
+     */
+    public StatementOfReasons held(UUID sellerId, UUID listingId, String title, Instant at) {
+        return issue(null, sellerId, Restriction.LISTING_HELD, listingId, title, null, "Vérification avant publication",
+                null, StatementWording.heldRule(), new Trigger(DecisionSource.AUTOMATED_DETECTION, null),
+                StatementWording.heldTrigger(), true, at);
+    }
+
     /** The decision on this subject was undone: its open statements say so. */
     public int reversed(UUID subjectId, Set<Restriction> restrictions, Instant at) {
         return jdbc.update("""
@@ -143,27 +153,38 @@ public class Statements {
     private StatementOfReasons issue(UUID moderatorId, UUID userId, Restriction restriction, UUID subjectId, String subjectLabel,
                                      String reasonCode, String reasonLabel, String facts, String rule,
                                      Trigger trigger, Instant at) {
+        return issue(moderatorId, userId, restriction, subjectId, subjectLabel, reasonCode, reasonLabel, facts, rule,
+                trigger, StatementWording.trigger(trigger.source(), trigger.noticeReceivedAt(), false), false, at);
+    }
+
+    /** {@code automatedDecision}: the restriction itself was applied by automatic means (a hold). */
+    private StatementOfReasons issue(UUID moderatorId, UUID userId, Restriction restriction, UUID subjectId, String subjectLabel,
+                                     String reasonCode, String reasonLabel, String facts, String rule,
+                                     Trigger trigger, String triggerText, boolean automatedDecision, Instant at) {
         String kept = facts == null || facts.isBlank() ? null : facts.strip();
         UUID id = UuidV7.generate();
         String summary = StatementWording.summary(restriction, subjectLabel);
-        String triggerText = StatementWording.trigger(trigger.source(), trigger.noticeReceivedAt(), false);
+        boolean automatedDetection = trigger.source() == DecisionSource.AUTOMATED_DETECTION;
         jdbc.update("""
                 INSERT INTO statement_of_reasons
                        (id, user_id, restriction, subject_id, subject_label, reason_code, summary_text, reason_label,
-                        trigger_text, facts, ground, rule_text, source, notice_received_at, decided_at, decided_by)
+                        trigger_text, facts, ground, rule_text, source, automated_detection, automated_decision,
+                        notice_received_at, decided_at, decided_by)
                 VALUES (:id, :user, :restriction, :subject, :label, :reason, :summary, :reasonLabel,
-                        :trigger, :facts, 'CONTRACTUAL', :rule, :source, :notice, :at, :moderator)
+                        :trigger, :facts, 'CONTRACTUAL', :rule, :source, :automatedDetection, :automatedDecision,
+                        :notice, :at, :moderator)
                 """, new MapSqlParameterSource("id", id)
                 .addValue("user", userId).addValue("restriction", restriction.name())
                 .addValue("subject", subjectId).addValue("label", subjectLabel).addValue("reason", reasonCode)
                 .addValue("summary", summary).addValue("reasonLabel", reasonLabel).addValue("trigger", triggerText)
                 .addValue("facts", kept).addValue("rule", rule).addValue("source", trigger.source().name())
+                .addValue("automatedDetection", automatedDetection).addValue("automatedDecision", automatedDecision)
                 .addValue("notice", trigger.noticeReceivedAt() == null ? null : Timestamp.from(trigger.noticeReceivedAt()))
                 .addValue("at", Timestamp.from(at)).addValue("moderator", moderatorId));
 
         StatementOfReasons statement = new StatementOfReasons(id, restriction, subjectId, subjectLabel, summary,
                 reasonCode, reasonLabel, kept, triggerText, DecisionGround.CONTRACTUAL, rule, trigger.source(),
-                false, false, trigger.noticeReceivedAt(), at, null, contestableUntil(at), null);
+                automatedDetection, automatedDecision, trigger.noticeReceivedAt(), at, null, contestableUntil(at), null);
         // The address as it is now; an account already deleted has none to write to.
         jdbc.query("SELECT email FROM app_user WHERE id = :id AND deleted_at IS NULL",
                         new MapSqlParameterSource("id", userId), (rs, n) -> rs.getString("email"))
@@ -181,6 +202,7 @@ public class Statements {
         return switch (restriction) {
             case LISTING_REJECTED -> "Votre annonce a été refusée";
             case LISTING_REMOVED -> "Votre annonce a été retirée";
+            case LISTING_HELD -> "Votre annonce est en cours de vérification";
             case MESSAGE_HIDDEN -> "Un de vos messages a été masqué";
             case ACCOUNT_SUSPENDED -> "Votre compte AutoX est suspendu";
             case DEALER_PAGE_HIDDEN -> "Votre page professionnelle est masquée";

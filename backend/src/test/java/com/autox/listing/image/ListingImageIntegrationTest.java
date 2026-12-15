@@ -54,6 +54,7 @@ class ListingImageIntegrationTest extends AbstractIntegrationTest {
     @Autowired ObjectStorage storage;
     @Autowired ImageProperties imageProperties;
     @Autowired ListingImageService imageService;
+    @Autowired com.autox.moderation.risk.DetectionBackfill backfill;
     @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
 
     @BeforeEach
@@ -119,6 +120,34 @@ class ListingImageIntegrationTest extends AbstractIntegrationTest {
         for (String key : stored.allStorageKeys()) {
             assertThat(storage.stat(key)).as("object %s", key).isPresent();
         }
+
+        // Detection's fingerprint of the picture (S2), recorded with the variants.
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM photo_fingerprint WHERE image_id = ?::uuid",
+                Integer.class, imageId)).isOne();
+    }
+
+    @Test
+    @DisplayName("the backfill fingerprints a photo uploaded before detection hashed photos, from the stored file")
+    void backfillFingerprintsOldPhotos() throws Exception {
+        JsonNode seller = register(uniqueEmail("backfill"), UserRole.PARTICULIER);
+        String listingId = createListing(seller);
+        String imageId = uploadImage(seller, listingId, jpegOf(1200, 900));
+        Long recorded = jdbcTemplate.queryForObject("SELECT phash FROM photo_fingerprint WHERE image_id = ?::uuid",
+                Long.class, imageId);
+        jdbcTemplate.update("DELETE FROM photo_fingerprint WHERE image_id = ?::uuid", imageId);
+
+        backfill.run();
+
+        assertThat(jdbcTemplate.queryForObject("SELECT phash FROM photo_fingerprint WHERE image_id = ?::uuid",
+                Long.class, imageId)).as("the same picture, the same hash").isEqualTo(recorded);
+
+        // Deleting the photo deletes its fingerprint.
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/api/v1/listings/" + listingId + "/images/" + imageId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(seller)))
+                .andExpect(status().is2xxSuccessful());
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM photo_fingerprint WHERE image_id = ?::uuid",
+                Integer.class, imageId)).isZero();
     }
 
     @Test

@@ -33,6 +33,7 @@ class RequiredConfigurationTest {
         properties.put("autox.auth.jwt-secret", "a-signing-key-of-at-least-32-bytes-length");
         properties.put("autox.storage.access-key", "an-access-key");
         properties.put("autox.storage.secret-key", "a-secret-key");
+        properties.put("autox.detection.contact-key", "a-contact-key-of-at-least-32-bytes-long");
         return properties;
     }
 
@@ -210,7 +211,8 @@ class RequiredConfigurationTest {
                         "AUTOX_DB_PASSWORD",
                         "AUTOX_JWT_SECRET",
                         "AUTOX_S3_ACCESS_KEY",
-                        "AUTOX_S3_SECRET_KEY");
+                        "AUTOX_S3_SECRET_KEY",
+                        "AUTOX_CONTACT_KEY");
     }
 
     @Test
@@ -229,7 +231,8 @@ class RequiredConfigurationTest {
 
         // Credentials: referenced with no default, i.e. "${VAR}" and never "${VAR:".
         for (String credential : List.of(
-                "AUTOX_DB_PASSWORD", "AUTOX_JWT_SECRET", "AUTOX_S3_ACCESS_KEY", "AUTOX_S3_SECRET_KEY")) {
+                "AUTOX_DB_PASSWORD", "AUTOX_JWT_SECRET", "AUTOX_S3_ACCESS_KEY", "AUTOX_S3_SECRET_KEY",
+                "AUTOX_CONTACT_KEY")) {
             assertThat(configuration)
                     .as(credential + " must be referenced without a default")
                     .contains("${" + credential + "}")
