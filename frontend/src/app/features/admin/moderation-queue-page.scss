@@ -270,6 +270,13 @@ kbd {
   white-space: nowrap;
 }
 
+.chip--held {
+  border-color: var(--c-danger);
+  background: var(--c-danger);
+  color: var(--c-on-dark);
+  font-weight: var(--fw-bold);
+}
+
 .chip--reported,
 .chip--message_reported {
   background: var(--c-danger-soft);

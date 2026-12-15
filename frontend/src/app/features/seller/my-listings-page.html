@@ -104,6 +104,18 @@
                 @if (row.dateLine) {
                   <p class="meta">{{ row.dateLine }}</p>
                 }
+                @if (row.listing.status === 'PENDING_REVIEW') {
+                  <!-- Held before publication (M5): the seller is told what happens, not what was found. -->
+                  <p class="mine__held" data-held i18n="@@mineHeld">
+                    Notre équipe vérifie cette annonce avant sa mise en ligne : elle n’est pas visible des acheteurs pour
+                    l’instant. Vous recevrez la décision par e-mail. Vous pouvez la supprimer entre-temps.
+                  </p>
+                  @if (row.decisionId) {
+                    <a class="mine__decision" [routerLink]="['/mon-compte/decisions', row.decisionId]" i18n="@@mineHeldDecisionLink"
+                      >Voir les motifs et les contester</a
+                    >
+                  }
+                }
                 @if (row.removal) {
                   <!-- The seller is owed the reason. Not who decided, nor their notes. -->
                   <p class="mine__removal">

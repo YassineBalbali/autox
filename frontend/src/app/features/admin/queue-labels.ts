@@ -3,6 +3,7 @@ import LABELS from '../../../../labels.fr.json';
 
 /** The « why it's here » chips. */
 export const WHY_LABELS: Record<ModerationQueueWhy, string> = {
+  [ModerationQueueWhy.HELD]: 'Retenue avant publication',
   [ModerationQueueWhy.REPORTED]: 'Signalée',
   [ModerationQueueWhy.FLAGGED]: 'Suspecte',
   [ModerationQueueWhy.PENDING_REVIEW]: 'À vérifier',
@@ -13,6 +14,7 @@ export const WHY_LABELS: Record<ModerationQueueWhy, string> = {
 
 /** The source filter, by the word it has in the URL (`?source=`). */
 export const SOURCES: readonly { slug: string; value: ModerationQueueSource; label: string }[] = [
+  { slug: 'retenues', value: ModerationQueueSource.HELD, label: 'Retenues' },
   { slug: 'a-verifier', value: ModerationQueueSource.REVIEW, label: 'À vérifier' },
   { slug: 'signalees', value: ModerationQueueSource.REPORTS, label: 'Signalées' },
   { slug: 'suspectes', value: ModerationQueueSource.FLAGGED, label: 'Suspectes' },

@@ -65,7 +65,8 @@ import { ContactAddress, InfoPage } from './info-page';
 
       <h2 id="moderation">5. Modération</h2>
       <p>
-        Une annonce est en ligne dès sa publication, puis relue par un administrateur. Une annonce contraire à ces
+        Une annonce est en ligne dès sa publication, puis relue par un administrateur, sauf si elle est retenue pour
+        vérification (ci-dessous). Une annonce contraire à ces
         conditions est refusée ou retirée, avec un motif : suspicion de fraude, informations trompeuses, doublon,
         pas un véhicule, photos inappropriées, contenu interdit, coordonnées dans le texte, ou autre. Une annonce
         modifiée après avoir été acceptée est relue de nouveau.
@@ -79,11 +80,21 @@ import { ContactAddress, InfoPage } from './info-page';
         l’annonce ou masque le message, ou classe le signalement. Un compte qui enfreint ces conditions peut être
         suspendu. Une page professionnelle contraire à ces conditions peut être masquée.
       </p>
+      <p data-terms="hold">
+        Quand une annonce présente des signes forts d’arnaque (plusieurs formulations typiques à la fois, une photo
+        déjà publiée par un autre vendeur avec un prix très en dessous du marché, ou des coordonnées partagées avec un
+        compte suspendu), elle est retenue avant sa mise en ligne : elle reste « en cours de vérification » dans Mes
+        annonces, invisible des acheteurs, jusqu’à ce qu’une personne de l’équipe de modération la publie ou la
+        refuse. Elle n’est jamais publiée automatiquement. Vous pouvez la supprimer entre-temps. Si la vérification
+        dure plus de 24 heures, vous en recevez les motifs par e-mail et dans Mon compte, rubrique « Décisions », et
+        pouvez la contester.
+      </p>
       <p data-terms="statements">
         Chaque décision qui restreint votre annonce, votre message, votre page professionnelle ou votre compte vous est
         expliquée par e-mail et dans Mon compte, rubrique « Décisions » : ce que nous avons fait, pourquoi, ce qui y a
         conduit, la règle appliquée et comment la contester. Une personne de l’équipe de modération prend chaque
-        décision. Quand vous signalez un contenu, nous vous confirmons la réception, puis nous vous disons ce qui a été
+        décision, sauf la mise en attente d’une annonce retenue pour vérification, que seule une personne peut lever.
+        Quand vous signalez un contenu, nous vous confirmons la réception, puis nous vous disons ce qui a été
         décidé.
       </p>
       <p data-terms="appeals">

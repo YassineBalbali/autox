@@ -388,7 +388,7 @@ describe('ModerationPage, finding a listing', () => {
           {
             demo: true,
             editedSinceReview: true,
-            risk: { score: 45, flagged: true, reasons: [{ code: 'S1', weight: 25, text: 'Prix à 50 % de la médiane' }] },
+            risk: { score: 45, flagged: true, reasons: [{ code: 'S1', weight: 25, text: 'Prix à 50 % de la médiane', accounts: [] }] },
           },
           { damage: { types: ['BODYWORK'], description: 'Choc' } },
         ),

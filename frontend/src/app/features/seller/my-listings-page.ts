@@ -150,7 +150,7 @@ export class MyListingsPage {
         facts: factsOf(listing),
         dateLine: dateLineOf(listing),
         removal: listing.removalReason ? (MODERATION_REASON_LABELS[listing.removalReason] ?? null) : null,
-        decisionId: listing.removalReason ? decisionFor(this.decisions(), listing.id!) : null,
+        decisionId: concernedByADecision(listing) ? decisionFor(this.decisions(), listing.id!) : null,
         actions: actionsFor(listing),
       })),
   );
@@ -206,7 +206,7 @@ export class MyListingsPage {
       next: (answer) => {
         const items = answer.items ?? [];
         this.listings.update((current) => (append ? [...current, ...items] : items));
-        if (items.some((listing) => listing.removalReason)) {
+        if (items.some(concernedByADecision)) {
           this.loadDecisions();
         }
         this.total.set(answer.totalElements ?? items.length);
@@ -352,7 +352,16 @@ function dateLineOf(listing: ListingSummary): string | null {
   }
 }
 
-const LISTING_RESTRICTIONS: readonly Restriction[] = [Restriction.LISTING_REJECTED, Restriction.LISTING_REMOVED];
+const LISTING_RESTRICTIONS: readonly Restriction[] = [
+  Restriction.LISTING_REJECTED,
+  Restriction.LISTING_REMOVED,
+  Restriction.LISTING_HELD,
+];
+
+/** Taken down by a moderator, or held before publication: a statement may explain it. */
+function concernedByADecision(listing: ListingSummary): boolean {
+  return !!listing.removalReason || listing.status === ListingStatus.PENDING_REVIEW;
+}
 
 /** The newest statement in force on that listing — the list comes newest first. */
 export function decisionFor(statements: readonly StatementOfReasons[], listingId: string): string | null {

@@ -245,9 +245,9 @@ describe('ModerationCard', () => {
             flagged: true,
             computedAt: '2026-12-13T09:00:00Z',
             reasons: [
-              { signal: RiskSignal.PRICE_BELOW_MARKET, code: 'S1', weight: 25, text: 'Prix à 52 % de la médiane de 9 annonces comparables (16 400 €)' },
-              { signal: RiskSignal.SCAM_WORDING, code: 'S3', weight: 20, text: 'Formulation d’arnaque, paiement hors de tout cadre : « mandat cash »' },
-              { signal: RiskSignal.CONTACT_IN_TEXT, code: 'S4', weight: 15, text: 'Coordonnées dans le texte : un numéro de téléphone' },
+              { signal: RiskSignal.PRICE_BELOW_MARKET, code: 'S1', weight: 25, text: 'Prix à 52 % de la médiane de 9 annonces comparables (16 400 €)', accounts: [] },
+              { signal: RiskSignal.SCAM_WORDING, code: 'S3', weight: 20, text: 'Formulation d’arnaque, paiement hors de tout cadre : « mandat cash »', accounts: [] },
+              { signal: RiskSignal.CONTACT_IN_TEXT, code: 'S4', weight: 15, text: 'Coordonnées dans le texte : un numéro de téléphone', accounts: [] },
             ],
           },
         }),
@@ -276,7 +276,7 @@ describe('ModerationCard', () => {
           risk: {
             score: 15,
             flagged: false,
-            reasons: [{ signal: RiskSignal.CONTACT_IN_TEXT, code: 'S4', weight: 15, text: 'Coordonnées dans le texte : un lien' }],
+            reasons: [{ signal: RiskSignal.CONTACT_IN_TEXT, code: 'S4', weight: 15, text: 'Coordonnées dans le texte : un lien', accounts: [] }],
           },
         }),
       );
@@ -287,6 +287,80 @@ describe('ModerationCard', () => {
       expect(el().querySelector('[data-risk]')).toBeNull();
       await render(item([APPROVE]));
       expect(el().querySelector('[data-risk]')).toBeNull();
+    });
+
+    it('puts a copied photo beside the earlier one, and names the accounts sharing a contact, never the contact', async () => {
+      await render(
+        item([APPROVE, REJECT], {
+          risk: {
+            score: 75,
+            computedAt: '2026-12-14T09:00:00Z',
+            flagged: true,
+            reasons: [
+              {
+                signal: RiskSignal.SHARED_CONTACT,
+                code: 'S6',
+                weight: 40,
+                text: 'Téléphone en commun avec 1 compte, dont 1 suspendu',
+                accounts: [{ userId: 'u-9', displayName: 'Jean D.', suspended: true, deleted: false }],
+              },
+              {
+                signal: RiskSignal.PHOTO_REUSED,
+                code: 'S2',
+                weight: 35,
+                text: 'Photo déjà publiée par un autre vendeur',
+                accounts: [],
+                photo: {
+                  ourUrl: 'https://img.test/ours.jpg',
+                  theirUrl: 'https://img.test/theirs.jpg',
+                  theirListingId: 'l-7',
+                  theirTitle: 'Golf 7 TDI',
+                  theirListingGone: false,
+                  distance: 3,
+                },
+              },
+            ],
+          },
+        }),
+      );
+
+      const photos = el().querySelector('[data-risk-photos]')!;
+      expect(Array.from(photos.querySelectorAll('img')).map((img) => img.getAttribute('src'))).toEqual([
+        'https://img.test/ours.jpg',
+        'https://img.test/theirs.jpg',
+      ]);
+      expect(photos.textContent).toContain('Golf 7 TDI');
+      expect(photos.textContent).toContain('3 bits d’écart sur 64');
+      const accounts = el().querySelector('[data-risk-accounts]')!;
+      expect(accounts.querySelector('a')?.getAttribute('href')).toBe('/admin/utilisateurs/u-9');
+      expect(accounts.textContent).toContain('suspendu');
+      expect(el().querySelector('[data-risk]')?.textContent).toContain('jamais publiée ni refusée automatiquement');
+    });
+
+    it('says when the earlier photo went with its listing', async () => {
+      await render(
+        item([APPROVE], {
+          risk: {
+            score: 35,
+            flagged: true,
+            reasons: [
+              {
+                signal: RiskSignal.PHOTO_REUSED,
+                code: 'S2',
+                weight: 35,
+                text: 'Photo déjà publiée par un autre vendeur',
+                accounts: [],
+                photo: { ourUrl: 'https://img.test/ours.jpg', theirListingId: 'l-7', theirListingGone: true, distance: 0 },
+              },
+            ],
+          },
+        }),
+      );
+      const photos = el().querySelector('[data-risk-photos]')!;
+      expect(photos.querySelectorAll('img')).toHaveLength(1);
+      expect(photos.textContent).toContain('Photo effacée avec son annonce');
+      expect(photos.textContent).toContain('Annonce supprimée');
+      expect(photos.textContent).toContain('identique');
     });
 
     it('still prints a line whose reason code this build does not know', async () => {

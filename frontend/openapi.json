@@ -6741,7 +6741,7 @@
       },
       "ListingStatus": {
         "type": "string",
-        "description": "Seller-facing lifecycle, and the authority on which moves between states are legal.\n Mirrors ck_listing_status.\n\n <p>The transition table lives here rather than in the service so there is exactly one\n definition of what is allowed, and an illegal move is rejected rather than quietly\n applied. It describes every move the API can make and no move it cannot. Whether a\n quota permits a move is a separate question, answered by the service.\n\n <pre>\n   DRAFT ──publish──▶ ACTIVE ──unpublish──▶ PAUSED ──publish──▶ ACTIVE\n                        │                     │\n                        ├──▶ SOLD ◀───sold────┘\n                        ├──▶ EXPIRED ──renew──▶ ACTIVE\n                        └──▶ REMOVED ──reinstate (moderator only)──▶ ACTIVE | PAUSED | EXPIRED\n </pre>\n\n <p><b>Out of REMOVED is a moderator's move, never a seller's.</b> A listing reaches\n REMOVED two ways. A seller's delete also stamps <code>deleted_at</code>, and the row then\n exists for no read path at all: it is gone. A moderator's refusal or takedown sets\n REMOVED alone, and that listing can be reinstated — by a moderator. The seller it\n belongs to still sees it, and must not be able to put it back online themselves, which\n is why {@link com.autox.listing.ListingStatus#sellerTargets #sellerTargets()} exists beside {@link com.autox.listing.ListingStatus#allowedTargets #allowedTargets()}.",
+        "description": "Seller-facing lifecycle, and the authority on which moves between states are legal.\n Mirrors ck_listing_status.\n\n <p>The transition table lives here rather than in the service so there is exactly one\n definition of what is allowed, and an illegal move is rejected rather than quietly\n applied. It describes every move the API can make and no move it cannot. Whether a\n quota permits a move is a separate question, answered by the service.\n\n <pre>\n   DRAFT ──publish──▶ ACTIVE ──unpublish──▶ PAUSED ──publish──▶ ACTIVE\n                        │                     │\n                        ├──▶ SOLD ◀───sold────┘\n                        ├──▶ EXPIRED ──renew──▶ ACTIVE\n                        ├──▶ PENDING_REVIEW (detection holds it) ──approve──▶ ACTIVE\n                        │                                         └─reject / delete─▶ REMOVED\n                        └──▶ REMOVED ──reinstate (moderator only)──▶ ACTIVE | PAUSED | EXPIRED\n </pre>\n\n <p><b>PENDING_REVIEW is detection's, then a moderator's.</b> A listing goes there in the\n transaction that publishes it, when detection holds it (M5, decision D1), and is never online.\n Only a moderator takes it out (approved: online; refused: removed); its seller may only delete it.\n\n <p><b>Out of REMOVED is a moderator's move, never a seller's.</b> A listing reaches\n REMOVED two ways. A seller's delete also stamps <code>deleted_at</code>, and the row then\n exists for no read path at all: it is gone. A moderator's refusal or takedown sets\n REMOVED alone, and that listing can be reinstated — by a moderator. The seller it\n belongs to still sees it, and must not be able to put it back online themselves, which\n is why {@link com.autox.listing.ListingStatus#sellerTargets #sellerTargets()} exists beside {@link com.autox.listing.ListingStatus#allowedTargets #allowedTargets()}.",
         "enum": [
           "DRAFT",
           "PENDING_REVIEW",
@@ -11546,6 +11546,7 @@
         "enum": [
           "LISTING_REJECTED",
           "LISTING_REMOVED",
+          "LISTING_HELD",
           "MESSAGE_HIDDEN",
           "ACCOUNT_SUSPENDED",
           "DEALER_PAGE_HIDDEN"
@@ -11948,9 +11949,23 @@
           },
           "phrase": {
             "type": "string",
-            "description": "the words found, as the seller wrote them, for the description to highlight; null\n               when the signal is not about wording"
+            "description": "the words found, as the seller wrote them, for the description to highlight; null\n                 when the signal is not about wording"
+          },
+          "photo": {
+            "$ref": "#/components/schemas/ListingRiskPhotoEvidence",
+            "description": "for a copied photo (S2): ours beside the earlier one; null otherwise"
+          },
+          "accounts": {
+            "type": "array",
+            "description": "for a shared contact (S6): the other accounts, at most five; empty otherwise",
+            "items": {
+              "$ref": "#/components/schemas/ListingRiskSharedAccount"
+            }
           }
-        }
+        },
+        "required": [
+          "accounts"
+        ]
       },
       "ListingRiskView": {
         "type": "object",
@@ -11981,12 +11996,14 @@
       },
       "RiskSignal": {
         "type": "string",
-        "description": "The signals of detection v1 (docs/trust-safety-plan.md §1.1), each with its weight. S2 (copied\n photos) and S6 (contact details shared across accounts) come later.",
+        "description": "The signals of detection (docs/trust-safety-plan.md §1.1), each with its weight. S2 and S6 came\n with M5.",
         "enum": [
           "PRICE_BELOW_MARKET",
+          "PHOTO_REUSED",
           "SCAM_WORDING",
           "CONTACT_IN_TEXT",
           "BURST_PUBLISHING",
+          "SHARED_CONTACT",
           "IMPOSSIBLE_VALUES",
           "SELLER_HISTORY"
         ]
@@ -11995,6 +12012,7 @@
         "type": "string",
         "description": "The queue's filter on where a row comes from.",
         "enum": [
+          "HELD",
           "REVIEW",
           "REPORTS",
           "FLAGGED",
@@ -12025,12 +12043,12 @@
           "priority": {
             "type": "integer",
             "format": "int32",
-            "description": "the score plus 20 per open report; 30 for an appeal. The queue's order: highest\n                      first, then the oldest"
+            "description": "the score plus 20 per open report, plus 1000 when held; 30 for an appeal. The queue's order: highest\n                      first, then the oldest"
           },
           "waitingSince": {
             "type": "string",
             "format": "date-time",
-            "description": "when it started waiting: its first open report, or its publication when it awaits\n                      review, or the appeal"
+            "description": "when it started waiting: its first open report, its hold, or its publication when it\n                      awaits review, or the appeal"
           },
           "title": {
             "type": "string",
@@ -12156,6 +12174,7 @@
         "type": "string",
         "description": "The « why it's here » chips.",
         "enum": [
+          "HELD",
           "REPORTED",
           "FLAGGED",
           "PENDING_REVIEW",
@@ -12374,6 +12393,71 @@
           "listing",
           "reports",
           "seller"
+        ]
+      },
+      "ListingRiskPhotoEvidence": {
+        "type": "object",
+        "description": "A copied photo, for the moderator to compare by eye.",
+        "properties": {
+          "ourUrl": {
+            "type": "string",
+            "description": "this listing's photo, small; null once it is gone"
+          },
+          "theirUrl": {
+            "type": "string",
+            "description": "the earlier photo, small; null once its listing is gone (only the hash is kept)"
+          },
+          "theirListingId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "the listing the earlier photo belongs to"
+          },
+          "theirTitle": {
+            "type": "string",
+            "description": "its title; null once it is gone"
+          },
+          "theirListingGone": {
+            "type": "boolean",
+            "description": "true when that listing was deleted or purged"
+          },
+          "distance": {
+            "type": "integer",
+            "format": "int32",
+            "description": "bits apart out of 64; 0 is the same file"
+          }
+        },
+        "required": [
+          "distance",
+          "theirListingGone",
+          "theirListingId"
+        ]
+      },
+      "ListingRiskSharedAccount": {
+        "type": "object",
+        "description": "Another account with the same phone or e-mail. The contact itself is never shown: only its\n keyed digest is stored.",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "the account"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "its public name; null once deleted"
+          },
+          "suspended": {
+            "type": "boolean",
+            "description": "suspended, or deleted while suspended"
+          },
+          "deleted": {
+            "type": "boolean",
+            "description": "the account was deleted"
+          }
+        },
+        "required": [
+          "deleted",
+          "suspended",
+          "userId"
         ]
       }
     },

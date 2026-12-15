@@ -202,6 +202,25 @@ import { ContactAddress, InfoPage } from './info-page';
               <td>Montrer en premier aux modérateurs les annonces qui ressemblent à une arnaque.</td>
               <td>Remplacé à chaque modification de l’annonce ; effacé avec elle.</td>
             </tr>
+            <tr data-retention="photo-hashes">
+              <td>
+                <strong>L’empreinte de vos photos</strong> : un nombre calculé à partir de chaque photo publiée, qui
+                permet de reconnaître la même image ailleurs, sans pouvoir la reconstituer.
+              </td>
+              <td>Repérer une photo reprise de l’annonce d’un autre vendeur.</td>
+              <td>Effacée avec la photo ; 90 jours après la suppression ou l’expiration de l’annonce.</td>
+            </tr>
+            <tr data-retention="contact-digests">
+              <td>
+                <strong>L’empreinte de votre téléphone et de votre adresse e-mail</strong> : une valeur chiffrée avec
+                une clé secrète, qui permet de reconnaître les mêmes coordonnées sans les conserver en clair.
+              </td>
+              <td>Repérer un compte suspendu qui revient sous un autre nom.</td>
+              <td>
+                Remplacée quand vous modifiez vos coordonnées ; effacée avec votre compte. Si le compte était
+                suspendu, conservée 12 mois après sa suppression.
+              </td>
+            </tr>
             <tr>
               <td>
                 <strong>Les décisions de modération</strong> sur les annonces : la décision, son motif, la date.
@@ -271,16 +290,20 @@ import { ContactAddress, InfoPage } from './info-page';
       <ul data-detection>
         <li><strong>Le prix</strong>, comparé à celui des annonces semblables (même modèle, années et kilométrage proches) ;</li>
         <li><strong>Le texte</strong> : des formules typiques des arnaques (paiement par mandat ou coupon, véhicule à l’étranger livré par transporteur, départ précipité) ;</li>
-        <li><strong>Des coordonnées écrites dans l’annonce</strong> : numéro de téléphone, adresse e-mail, lien, WhatsApp ;</li>
+        <li><strong>Des coordonnées écrites dans l’annonce</strong> : numéro de téléphone, adresse e-mail, lien, WhatsApp, ou la demande d’être contacté uniquement hors du site ;</li>
+        <li><strong>Les photos</strong> : une photo déjà publiée par un autre vendeur, reconnue par son empreinte ;</li>
+        <li><strong>Les coordonnées du compte</strong> : un téléphone ou une adresse e-mail déjà utilisés par un autre compte, notamment un compte suspendu, reconnus par leur empreinte chiffrée ;</li>
         <li><strong>Le rythme de publication</strong> : un compte tout récent qui publie plusieurs annonces en une journée ;</li>
         <li><strong>Des valeurs impossibles</strong> : kilométrage, année, état ou puissance qui ne peuvent pas être vrais ensemble ;</li>
         <li><strong>L’historique du vendeur sur AutoX</strong> : une annonce déjà retirée pour fraude, ou des signalements confirmés.</li>
       </ul>
       <p data-detection-human>
-        <strong>Une personne décide toujours.</strong> Le score ne retire, ne bloque ni ne retarde aucune annonce, et
-        rien n’est décidé automatiquement à votre sujet : il change seulement l’ordre dans lequel les modérateurs
-        examinent les annonces. Si une annonce est ensuite refusée ou retirée, vous en recevez les motifs et pouvez
-        contester la décision. Aucune donnée ne quitte AutoX pour ce calcul. Base : l’intérêt légitime de protéger
+        <strong>Une personne décide toujours.</strong> Le score ne retire et ne refuse aucune annonce : il change
+        l’ordre dans lequel les modérateurs examinent les annonces. Dans les cas les plus nets, une annonce est
+        retenue avant sa mise en ligne, « en cours de vérification », jusqu’à ce qu’une personne la publie ou la
+        refuse ; elle n’est jamais publiée ni refusée automatiquement. Au-delà de 24 heures de vérification, vous en
+        recevez les motifs et pouvez la contester. Si une annonce est refusée ou retirée, vous en recevez les motifs et
+        pouvez contester la décision. Aucune donnée ne quitte AutoX pour ce calcul. Base : l’intérêt légitime de protéger
         les acheteurs et les vendeurs contre la fraude.
       </p>
 

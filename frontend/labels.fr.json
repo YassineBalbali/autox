@@ -196,6 +196,7 @@
     "Restriction": {
       "LISTING_REJECTED": "Annonce refusée",
       "LISTING_REMOVED": "Annonce retirée",
+      "LISTING_HELD": "Annonce en cours de vérification",
       "MESSAGE_HIDDEN": "Message masqué",
       "ACCOUNT_SUSPENDED": "Compte suspendu",
       "DEALER_PAGE_HIDDEN": "Page professionnelle masquée"

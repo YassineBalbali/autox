@@ -53,7 +53,7 @@ const page = (items: ModerationQueueItem[], over: object = {}) => ({
   totalElements: items.length,
   hasNext: false,
   all: items.length,
-  bySource: { REVIEW: 1, REPORTS: 1, FLAGGED: 1, MESSAGES: 0, APPEALS: 0 },
+  bySource: { HELD: 0, REVIEW: 1, REPORTS: 1, FLAGGED: 1, MESSAGES: 0, APPEALS: 0 },
   ...over,
 });
 
@@ -93,7 +93,7 @@ const listingDetail = (id: string, actions: ModerationActionType[], reports = 1)
       score: 65,
       flagged: true,
       computedAt: '2026-12-14T09:00:00Z',
-      reasons: [{ signal: 'SCAM_PHRASE' as never, code: 'S3', weight: 40, text: 'Formule d’arnaque : « western union »', phrase: 'Western Union' }],
+      reasons: [{ signal: 'SCAM_PHRASE' as never, code: 'S3', weight: 40, text: 'Formule d’arnaque : « western union »', phrase: 'Western Union', accounts: [] }],
     },
   },
   reports: Array.from({ length: reports }, (_, index) => ({
@@ -251,8 +251,33 @@ describe('ModerationQueuePage', () => {
       ]);
 
       expect(links[0]).toEqual(['tout', '/admin/moderation?vendeur=pro', '1']);
-      expect(links[1]).toEqual(['a-verifier', '/admin/moderation?source=a-verifier&vendeur=pro', '1']);
-      expect(links.map((link) => link[0])).toEqual(['tout', 'a-verifier', 'signalees', 'suspectes', 'messages', 'contestations']);
+      expect(links[1]).toEqual(['retenues', '/admin/moderation?source=retenues&vendeur=pro', '0']);
+      expect(links[2]).toEqual(['a-verifier', '/admin/moderation?source=a-verifier&vendeur=pro', '1']);
+      expect(links.map((link) => link[0])).toEqual([
+        'tout',
+        'retenues',
+        'a-verifier',
+        'signalees',
+        'suspectes',
+        'messages',
+        'contestations',
+      ]);
+    });
+
+    it('shows a held listing first with how long it has been held, and filters on holds', async () => {
+      await show([
+        listingRow('h', {
+          why: [ModerationQueueWhy.HELD, ModerationQueueWhy.FLAGGED],
+          riskScore: 65,
+          priority: 1065,
+          waitingSince: new Date(Date.now() - 5 * 3_600_000).toISOString(),
+        }),
+      ]);
+      expect(chips('LISTING:h')).toEqual(['Retenue avant publication · 5 h', 'Score 65']);
+      expect(root.querySelector('[data-row="LISTING:h"] [data-why="HELD"]')?.classList).toContain('chip--held');
+
+      await visit('/admin/moderation?source=retenues');
+      expect(open(QUEUE)[0].request.params.get('source')).toBe('HELD');
     });
 
     it('says when nothing waits, and when nothing matches the filters', async () => {

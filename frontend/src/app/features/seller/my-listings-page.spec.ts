@@ -29,7 +29,7 @@ const DECISIONS = `${BASE}/api/v1/me/decisions`;
 @Component({ template: '' })
 class Stub {}
 
-const { DRAFT, ACTIVE, PAUSED, SOLD, EXPIRED, REMOVED } = ListingStatus;
+const { DRAFT, PENDING_REVIEW, ACTIVE, PAUSED, SOLD, EXPIRED, REMOVED } = ListingStatus;
 
 /** A row as the API sends it. `allowedTransitions` arrives as an array. */
 const row = (
@@ -283,6 +283,33 @@ describe('MyListingsPage', () => {
 
       expect(rowOf('r1').querySelector('.mine__removal')).not.toBeNull();
       expect(rowOf('r1').querySelector('.mine__decision')).toBeNull();
+    });
+  });
+
+  describe('a listing held before publication', () => {
+    const held = () => row('h1', PENDING_REVIEW, [REMOVED], { editable: true, renewable: false });
+
+    it('says it is being checked, not online, and offers only to delete it', async () => {
+      await show([held()]);
+      open(DECISIONS)[0].flush([]);
+      await settle();
+
+      expect(rowOf('h1').querySelector('.tag')?.textContent?.trim()).toBe('En cours de vérification');
+      expect(rowOf('h1').querySelector('[data-held]')?.textContent).toContain('pas visible des acheteurs');
+      expect(rowOf('h1').querySelector('.row__title a')).toBeNull();
+      expect(actionsOf('h1')).not.toContain('Mettre en ligne');
+      expect(actionsOf('h1')).toContain('Supprimer');
+      expect(rowOf('h1').querySelector('.mine__decision')).toBeNull();
+    });
+
+    it('links to the statement sent after 24 hours', async () => {
+      await show([held()]);
+      open(DECISIONS)[0].flush([{ id: 'sh', restriction: Restriction.LISTING_HELD, subjectId: 'h1' }] satisfies StatementOfReasons[]);
+      await settle();
+
+      const link = rowOf('h1').querySelector('.mine__decision') as HTMLAnchorElement;
+      expect(link.textContent?.trim()).toBe('Voir les motifs et les contester');
+      expect(link.getAttribute('href')).toBe('/mon-compte/decisions/sh');
     });
   });
 

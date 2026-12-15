@@ -129,6 +129,9 @@
                         @for (why of item.why; track why) {
                           <span [class]="'chip chip--' + why.toLowerCase()" [attr.data-why]="why">
                             @switch (why) {
+                              @case ('HELD') {
+                                {{ whyLabels[why] }} · {{ waited(item.waitingSince) }}
+                              }
                               @case ('REPORTED') {
                                 {{ item.openReports }} signalement{{ item.openReports > 1 ? 's' : '' }}
                               }

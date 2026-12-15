@@ -7,7 +7,8 @@ import { ListingStatus, ListingSummary } from '../../core/api';
 /** Status to French label. Exhaustive: a state added to the API stops this compiling. */
 export const STATUS_LABELS: Record<ListingStatus, string> = {
   [ListingStatus.DRAFT]: 'Brouillon',
-  [ListingStatus.PENDING_REVIEW]: 'En attente de validation',
+  // Held before publication by detection, until a moderator decides (M5).
+  [ListingStatus.PENDING_REVIEW]: 'En cours de vérification',
   [ListingStatus.ACTIVE]: 'En ligne',
   [ListingStatus.PAUSED]: 'En pause',
   [ListingStatus.SOLD]: 'Vendue',

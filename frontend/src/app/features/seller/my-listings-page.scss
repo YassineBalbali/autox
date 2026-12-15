@@ -78,6 +78,13 @@
   font-weight: var(--fw-semibold);
 }
 
+.mine__held {
+  margin-top: var(--s-1);
+  color: var(--c-warn);
+  font-size: var(--t-sm);
+  font-weight: var(--fw-semibold);
+}
+
 .mine__decision {
   display: inline-block;
   margin-top: var(--s-1);

@@ -210,18 +210,24 @@ describe('Politique de confidentialité', () => {
     const human = root.querySelector('[data-detection-human]')?.textContent?.replace(/\s+/g, ' ');
     const row = root.querySelector('[data-retention="detection"]')?.textContent?.replace(/\s+/g, ' ');
 
-    // The six signals of ListingRiskScorer: S1, S3, S4, S5, S7, S8.
+    // The eight signals of ListingRiskScorer: S1, S3, S4, S2, S6, S5, S7, S8.
     expect(checks).toEqual([
       'Le prix',
       'Le texte',
       'Des coordonnées écrites dans l’annonce',
+      'Les photos',
+      'Les coordonnées du compte',
       'Le rythme de publication',
       'Des valeurs impossibles',
       'L’historique du vendeur sur AutoX',
     ]);
-    // Flag only (M3): nothing is held, nothing is decided by the score.
+    // M5: the strongest cases are held, never published nor refused automatically (D3).
     expect(human).toContain('Une personne décide toujours.');
-    expect(human).toContain('ne retire, ne bloque ni ne retarde aucune annonce');
+    expect(human).toContain('ne retire et ne refuse aucune annonce');
+    expect(human).toContain('jamais publiée ni refusée automatiquement');
+    expect(human).toContain('24 heures');
+    expect(root.querySelector('[data-retention="photo-hashes"]')?.textContent).toContain('90 jours');
+    expect(root.querySelector('[data-retention="contact-digests"]')?.textContent).toContain('12 mois');
     expect(human).toContain('intérêt légitime');
     // listing_risk: replaced at each scoring, deleted with the listing (ON DELETE CASCADE).
     expect(row).toContain('effacé avec elle');
@@ -270,6 +276,16 @@ describe('Conditions d’utilisation', () => {
     expect(text).toContain('comment la contester');
     expect(text).toContain('Une personne de l’équipe de modération prend chaque décision');
     expect(text).toContain('nous vous confirmons la réception');
+  });
+
+  it('says a held listing waits for a person, is never published automatically, and is explained at 24 hours', async () => {
+    const root = await render(TermsPage);
+    const text = root.querySelector('[data-terms="hold"]')?.textContent?.replace(/\s+/g, ' ');
+
+    expect(text).toContain('« en cours de vérification »');
+    expect(text).toContain('jamais publiée automatiquement');
+    expect(text).toContain('24 heures');
+    expect(text).toContain('supprimer');
   });
 
   it('says how to contest a decision, once, within 6 months, before someone else, and what undoing it does', async () => {
