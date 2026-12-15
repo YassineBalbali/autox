@@ -53,6 +53,16 @@ class ListingStub {}
 @Component({ template: '<p>accueil</p>' })
 class HomeStub {}
 
+/*
+ * A page-level suite: each test builds the whole page and its router, and the first one also
+ * pays the page's one-off warm-up (about 1.5 s on an idle machine, against 0.3 s after). Nothing
+ * in these tests depends on time — the waits are bounded by attempts, not by a clock — so the
+ * only clock was vitest's 5-second default, which a loaded machine (the three suites side by side)
+ * crossed. A test that times out keeps running and spills its requests and history entries into
+ * the next one, which is why the failures came in clusters. The budget is a ceiling, not a wait.
+ */
+const PAGE_SUITE = { timeout: 30_000 };
+
 /**
  * The search screen, end to end through a real router.
  *
@@ -61,7 +71,7 @@ class HomeStub {}
  * tested with a router that actually navigates, so these tests start from an address,
  * click real controls, and read the address back.
  */
-describe('SearchPage', () => {
+describe('SearchPage', PAGE_SUITE, () => {
   let harness: RouterTestingHarness;
   let backend: HttpTestingController;
   let root: HTMLElement;
