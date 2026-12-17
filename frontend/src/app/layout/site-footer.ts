@@ -66,6 +66,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
       { label: 'Conditions générales', path: 'conditions-generales' },
       { label: 'Politique de confidentialité', path: 'confidentialite' },
       { label: 'Cookies', path: 'cookies' },
+      { label: 'Transparence', path: 'transparence' },
     ],
   },
 ];

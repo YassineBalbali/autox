@@ -36,6 +36,9 @@
                   {{ decision.reason }} ·
                 }
                 {{ decision.date }}
+                @if (decision.until) {
+                  · <span data-until><ng-container i18n="@@decisionUntil">jusqu’au</ng-container> {{ decision.until }}</span>
+                }
               </p>
             </div>
             <a class="btn btn--quiet" [routerLink]="['/mon-compte/decisions', decision.id]" i18n="@@decisionOpen">

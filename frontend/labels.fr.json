@@ -199,7 +199,10 @@
       "LISTING_HELD": "Annonce en cours de vérification",
       "MESSAGE_HIDDEN": "Message masqué",
       "ACCOUNT_SUSPENDED": "Compte suspendu",
-      "DEALER_PAGE_HIDDEN": "Page professionnelle masquée"
+      "DEALER_PAGE_HIDDEN": "Page professionnelle masquée",
+      "ACCOUNT_WARNED": "Avertissement",
+      "REPORTER_WARNED": "Avertissement sur les signalements",
+      "REPORTS_DEPRIORITISED": "Signalements examinés après les autres"
     },
     "AssistantNoAnswerReason": {
       "OUT_OF_SCOPE": "Je ne peux répondre qu’aux questions sur les annonces AutoX, la recherche, le financement et le fonctionnement du site.",

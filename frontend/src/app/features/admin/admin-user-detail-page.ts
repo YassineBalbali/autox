@@ -33,7 +33,7 @@ import { USER_ACTION_LABELS, USER_ROLES, USER_ROLE_LABELS, USER_STATUS_LABELS, u
 type LoadState = 'loading' | 'ready' | 'error' | 'missing';
 
 /** Which confirmation is open. Changing a role takes two steps: choosing it, then confirming it. */
-type Step = 'suspend' | 'reactivate' | 'choose-role' | 'confirm-role' | 'hide-page' | 'show-page' | null;
+type Step = 'suspend' | 'reactivate' | 'choose-role' | 'confirm-role' | 'hide-page' | 'show-page' | 'trusted' | null;
 
 const MAX_REASON = 2000;
 
@@ -284,6 +284,28 @@ export class AdminUserDetailPage {
     this.run(
       this.api.showDealerPage({ id: this.id(), showDealerPageRequest: { note: this.note.value.trim() || undefined } }),
       () => 'Page professionnelle rétablie : elle est de retour dans l’annuaire.',
+    );
+  }
+
+  /**
+   * Trusted flagger (DSA Art. 22): their notices go to the top of the queue, with a badge. Nothing else
+   * changes; the flag is set or removed by an administrator, with an optional note in the history.
+   */
+  protected confirmTrusted(): void {
+    if (this.note.invalid) {
+      this.note.markAsTouched();
+      return;
+    }
+    const trustedFlagger = !this.user()?.trustedFlagger;
+    this.run(
+      this.api.setTrustedFlagger({
+        id: this.id(),
+        trustedFlaggerRequest: { trustedFlagger, note: this.note.value.trim() || undefined },
+      }),
+      () =>
+        trustedFlagger
+          ? 'Signaleur de confiance : ses prochains signalements passeront en tête de la file, avec un badge.'
+          : 'Ce compte n’est plus signaleur de confiance. Ses signalements déjà faits gardent leur badge.',
     );
   }
 

@@ -150,8 +150,8 @@ import { ContactAddress, InfoPage } from './info-page';
             </tr>
             <tr data-retention="admin-log">
               <td>
-                <strong>Le journal d’administration</strong> : suspensions, réactivations et changements de rôle
-                des comptes, avec l’adresse e-mail du compte et de l’administrateur, et le motif.
+                <strong>Le journal d’administration</strong> : suspensions, réactivations, changements de rôle et
+                désignations de signaleurs de confiance des comptes, avec l’adresse e-mail du compte et de l’administrateur, et le motif.
               </td>
               <td>Pouvoir justifier une décision et en retrouver l’auteur.</td>
               <td>
@@ -184,7 +184,8 @@ import { ContactAddress, InfoPage } from './info-page';
             <tr data-retention="statements">
               <td>
                 <strong>Les décisions de modération qui vous concernent</strong> (annonce refusée ou retirée, message
-                masqué, page professionnelle masquée, compte suspendu) : ce qui a été fait, le motif, ce que le
+                masqué, page professionnelle masquée, avertissement, compte suspendu, signalements examinés après les
+                autres) : ce qui a été fait, le motif, ce que le
                 modérateur vous a écrit, ce qui y a conduit (un signalement et sa date, ou un examen), la règle
                 appliquée.
               </td>
@@ -194,13 +195,26 @@ import { ContactAddress, InfoPage } from './info-page';
               </td>
               <td>Un an après la décision, puis effacées ; avec votre compte s’il est supprimé avant.</td>
             </tr>
+            <tr data-retention="account-suggestions">
+              <td>
+                <strong>Une mesure suggérée et écartée</strong> : quand la file de modération suggère un avertissement
+                ou une suspension (<a routerLink="/conditions-generales" fragment="moderation">conditions, article 5</a>)
+                et qu’un modérateur décide de ne rien faire, la date, qui l’a décidé et sa note éventuelle.
+              </td>
+              <td>Ne pas vous suggérer de nouveau la même mesure tant que rien de nouveau ne s’est produit.</td>
+              <td>Un an, puis effacée ; avec votre compte s’il est supprimé avant.</td>
+            </tr>
             <tr data-retention="detection">
               <td>
                 <strong>La détection des annonces suspectes</strong> : pour chaque annonce publiée, un score et ce
                 qui l’a fait monter (<a routerLink="/confidentialite" fragment="detection">ci-dessous</a>).
               </td>
               <td>Montrer en premier aux modérateurs les annonces qui ressemblent à une arnaque.</td>
-              <td>Remplacé à chaque modification de l’annonce ; effacé avec elle.</td>
+              <td>
+                Remplacé à chaque modification de l’annonce ; effacé avec elle. Pour la page
+                <a routerLink="/transparence">Transparence</a>, seule la trace qu’une annonce a été signalée ou retenue
+                par la détection, et quand, est gardée deux ans, sans rien qui vous désigne.
+              </td>
             </tr>
             <tr data-retention="photo-hashes">
               <td>

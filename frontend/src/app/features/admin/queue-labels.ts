@@ -1,4 +1,4 @@
-import { ModerationQueueSource, ModerationQueueWhy, UserRole } from '../../core/api';
+import { ModerationAccountStep, ModerationQueueSource, ModerationQueueWhy, UserRole } from '../../core/api';
 import LABELS from '../../../../labels.fr.json';
 
 /** The « why it's here » chips. */
@@ -10,6 +10,33 @@ export const WHY_LABELS: Record<ModerationQueueWhy, string> = {
   [ModerationQueueWhy.EDITED]: 'Modifiée après validation',
   [ModerationQueueWhy.MESSAGE_REPORTED]: 'Message signalé',
   [ModerationQueueWhy.APPEAL]: 'Contestation',
+  [ModerationQueueWhy.TRUSTED_FLAGGER]: 'Signaleur de confiance',
+  [ModerationQueueWhy.REPEAT_OFFENDER]: 'Récidive',
+  [ModerationQueueWhy.REPORTER_MISUSE]: 'Signalements infondés',
+  [ModerationQueueWhy.LOW_PRIORITY]: 'Priorité basse',
+};
+
+/** What the queue suggests about an account, as the button that applies it says it. */
+export const STEP_LABELS: Record<ModerationAccountStep, string> = {
+  [ModerationAccountStep.WARN]: 'Avertir le compte',
+  [ModerationAccountStep.SUSPEND_30_DAYS]: 'Suspendre 30 jours',
+  [ModerationAccountStep.SUSPEND_PERMANENTLY]: 'Suspendre définitivement',
+  [ModerationAccountStep.WARN_REPORTER]: 'Avertir sur ses signalements',
+  [ModerationAccountStep.DEPRIORITISE_REPORTS]: 'Examiner ses signalements après les autres',
+};
+
+/** Why the step is suggested, in one sentence: the rule (D11, reporter misuse), not a verdict. */
+export const STEP_RULES: Record<ModerationAccountStep, string> = {
+  [ModerationAccountStep.WARN]:
+    'Deux annonces refusées ou retirées pour fraude, ou trois pour tout motif, en douze mois : un avertissement est suggéré.',
+  [ModerationAccountStep.SUSPEND_30_DAYS]:
+    'Une annonce refusée ou retirée après un avertissement : une suspension de 30 jours est suggérée.',
+  [ModerationAccountStep.SUSPEND_PERMANENTLY]:
+    'Une annonce refusée ou retirée après une suspension de 30 jours : une suspension définitive est suggérée.',
+  [ModerationAccountStep.WARN_REPORTER]:
+    'Au moins dix signalements examinés en 90 jours, moins d’un sur dix retenu : un avertissement est suggéré.',
+  [ModerationAccountStep.DEPRIORITISE_REPORTS]:
+    'Un signalement infondé de plus après l’avertissement : ses signalements peuvent passer après les autres pendant 90 jours (ce n’est pas une exclusion).',
 };
 
 /** The source filter, by the word it has in the URL (`?source=`). */
@@ -20,6 +47,7 @@ export const SOURCES: readonly { slug: string; value: ModerationQueueSource; lab
   { slug: 'suspectes', value: ModerationQueueSource.FLAGGED, label: 'Suspectes' },
   { slug: 'messages', value: ModerationQueueSource.MESSAGES, label: 'Messages' },
   { slug: 'contestations', value: ModerationQueueSource.APPEALS, label: 'Contestations' },
+  { slug: 'comptes', value: ModerationQueueSource.ACCOUNTS, label: 'Comptes' },
 ];
 
 export const ROLES: readonly { slug: string; value: UserRole; label: string }[] = [

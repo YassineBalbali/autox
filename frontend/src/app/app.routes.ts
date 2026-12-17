@@ -396,6 +396,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/info/privacy-page').then((m) => m.PrivacyPage),
   },
   {
+    path: 'transparence',
+    title: 'Transparence · AutoX',
+    loadComponent: () => import('./features/info/transparency-page').then((m) => m.TransparencyPage),
+  },
+  {
     path: 'cookies',
     title: 'Cookies · AutoX',
     loadComponent: () => import('./features/info/cookies-page').then((m) => m.CookiesPage),

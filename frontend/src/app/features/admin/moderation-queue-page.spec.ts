@@ -11,13 +11,16 @@ import {
   BASE_PATH,
   ErrorCode,
   ListingStatus,
+  ModerationAccountStep,
   ModerationActionType,
+  ModerationQueueAccount,
   ModerationQueueItem,
   ModerationQueueKind,
   ModerationQueueListing,
   ModerationQueueMessage,
   ModerationQueueWhy,
   ModerationStatus,
+  Restriction,
   UserRole,
   UserStatus,
 } from '../../core/api';
@@ -104,6 +107,7 @@ const listingDetail = (id: string, actions: ModerationActionType[], reports = 1)
     reporterName: 'Camille Martin',
     account: true,
     goodFaith: true,
+    trustedFlagger: false,
     record: { total: 4, upheld: 3, dismissed: 1 },
   })),
   seller,
@@ -130,10 +134,23 @@ const messageDetail: ModerationQueueMessage = {
       reporterName: 'Camille Martin',
       account: true,
       goodFaith: true,
+      trustedFlagger: false,
       record: { total: 1, upheld: 0, dismissed: 0 },
     },
   ],
   author: seller,
+};
+
+const accountDetail: ModerationQueueAccount = {
+  account: { ...seller, id: 'u7', displayName: 'Auto Express', removals: [{ reason: 'SUSPECTED_FRAUD', count: 2 }] },
+  suggestions: [{ step: ModerationAccountStep.WARN, since: '2026-12-12T10:00:00Z' }],
+  countedRemovals: [
+    { statementId: 's1', refused: true, listingId: 'l1', title: 'Golf 7 GTI', reason: 'SUSPECTED_FRAUD', decidedAt: '2026-11-02T10:00:00Z' },
+    { statementId: 's2', refused: false, listingId: 'l2', title: 'Clio 5', reason: 'SUSPECTED_FRAUD', decidedAt: '2026-12-12T10:00:00Z' },
+  ],
+  reportsDecided: { decided: 0, upheld: 0 },
+  steps: [],
+  trustedFlagger: false,
 };
 
 const appeal: AdminAppeal = {
@@ -195,7 +212,7 @@ describe('ModerationQueuePage', () => {
   }
 
   function answerDetail(item: ModerationQueueItem, body: object) {
-    const path = { LISTING: 'listings', MESSAGE: 'messages', APPEAL: 'appeals' }[item.kind];
+    const path = { LISTING: 'listings', MESSAGE: 'messages', APPEAL: 'appeals', ACCOUNT: 'accounts' }[item.kind];
     open(`${QUEUE}/${path}/${item.id}`)[0].flush(body);
   }
 
@@ -261,6 +278,7 @@ describe('ModerationQueuePage', () => {
         'suspectes',
         'messages',
         'contestations',
+        'comptes',
       ]);
     });
 
@@ -353,6 +371,87 @@ describe('ModerationQueuePage', () => {
       open(`${QUEUE}/appeals/a1`)[0].flush(appeal);
       await settle();
       expect(root.querySelector('[data-detail=appeal]')?.textContent).toContain('Deux véhicules distincts.');
+    });
+  });
+
+  describe('accounts, trusted flaggers and reporters (M6)', () => {
+    it('shows a suggested step as a row: the account, the step, why', async () => {
+      await show([
+        row(ModerationQueueKind.ACCOUNT, 'u7', {
+          title: 'Auto Express',
+          personName: 'Auto Express',
+          why: [ModerationQueueWhy.REPEAT_OFFENDER],
+          suggestion: ModerationAccountStep.WARN,
+        }),
+      ]);
+      expect(chips('ACCOUNT:u7')).toEqual(['Récidive']);
+      expect(root.querySelector('[data-row="ACCOUNT:u7"]')?.textContent).toContain('Suggéré : Avertir le compte');
+
+      await visit('/admin/moderation?source=comptes');
+      expect(open(QUEUE)[0].request.params.get('source')).toBe('ACCOUNTS');
+    });
+
+    it('opens what the suggestion rests on, applies it with the moderator’s words, and never by itself', async () => {
+      await show([row(ModerationQueueKind.ACCOUNT, 'u7', { suggestion: ModerationAccountStep.WARN })], accountDetail);
+      const detail = root.querySelector('[data-detail=account]')?.textContent?.replace(/\s+/g, ' ');
+      expect(detail).toContain('Suggestion : Avertir le compte.');
+      expect(detail).toContain('Rien n’est appliqué sans votre décision.');
+      expect(root.querySelectorAll('[data-removals] li')).toHaveLength(2);
+      expect(root.querySelector('[data-removals]')?.textContent).toContain('« Golf 7 GTI », refusée le');
+      expect(open(`${QUEUE}/accounts/u7/apply`)).toHaveLength(0);
+
+      const area = root.querySelector('#step-message') as HTMLTextAreaElement;
+      area.value = 'Merci de vérifier vos annonces.';
+      area.dispatchEvent(new Event('input'));
+      await settle();
+      button('apply-step').click();
+      await settle();
+      expect(open(`${QUEUE}/accounts/u7/apply`)[0].request.body).toEqual({ step: 'WARN', message: 'Merci de vérifier vos annonces.' });
+    });
+
+    it('« Ne rien faire » dismisses the step; a suspension is a danger button', async () => {
+      const suspension = {
+        ...accountDetail,
+        suggestions: [{ step: ModerationAccountStep.SUSPEND_30_DAYS, since: '2026-12-12T10:00:00Z' }],
+        steps: [{ statementId: 's9', restriction: Restriction.ACCOUNT_WARNED, decidedAt: '2026-11-20T10:00:00Z' }],
+      };
+      await show([row(ModerationQueueKind.ACCOUNT, 'u7')], suspension);
+      expect(button('apply-step').classList).toContain('btn--danger');
+      expect(root.querySelector('[data-steps]')?.textContent).toContain('Avertissement');
+
+      button('dismiss-step').click();
+      await settle();
+      expect(open(`${QUEUE}/accounts/u7/dismiss`)[0].request.body).toEqual({ step: 'SUSPEND_30_DAYS' });
+    });
+
+    it('a reporter’s step shows their record, not listings', async () => {
+      await show([row(ModerationQueueKind.ACCOUNT, 'u7')], {
+        ...accountDetail,
+        suggestions: [{ step: ModerationAccountStep.WARN_REPORTER, since: '2026-12-12T10:00:00Z' }],
+        countedRemovals: [],
+        reportsDecided: { decided: 12, upheld: 1 },
+      });
+      expect(root.querySelector('[data-reports-decided]')?.textContent?.replace(/\s+/g, ' ')).toContain('Sur ses 12 signalements');
+      expect(root.querySelector('[data-removals]')).toBeNull();
+    });
+
+    it('badges a trusted flagger’s report, says when a reporter’s reports come last, and flags a reporter only from ten reports', async () => {
+      const detail = listingDetail('a', [REMOVE], 3);
+      detail.reports[0] = { ...detail.reports[0], trustedFlagger: true };
+      detail.reports[1] = { ...detail.reports[1], deprioritisedUntil: '2027-03-01T10:00:00Z', record: { total: 9, upheld: 0, dismissed: 9 } };
+      detail.reports[2] = { ...detail.reports[2], record: { total: 10, upheld: 0, dismissed: 10 } };
+      await show([listingRow('a', { why: [ModerationQueueWhy.REPORTED, ModerationQueueWhy.TRUSTED_FLAGGER], openReports: 3 })], detail);
+
+      expect(chips('LISTING:a')).toContain('Signaleur de confiance');
+      expect(root.querySelectorAll('[data-reports] [data-badge=trusted]')).toHaveLength(1);
+      expect(root.querySelector('[data-reports] [data-badge=low]')?.textContent).toContain('Examiné après les autres jusqu’au');
+      const records = Array.from(root.querySelectorAll('[data-reports] [data-record]'));
+      expect(records.map((record) => record.classList.contains('queue__warn'))).toEqual([false, false, true]);
+    });
+
+    it('marks a row whose only reports come last', async () => {
+      await show([listingRow('a', { why: [ModerationQueueWhy.REPORTED, ModerationQueueWhy.LOW_PRIORITY], openReports: 1 })]);
+      expect(chips('LISTING:a')).toContain('Priorité basse');
     });
   });
 

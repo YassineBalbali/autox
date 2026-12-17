@@ -4,7 +4,8 @@
     <h1 class="page-title">Modération</h1>
     <p class="lede">
       Tout ce qui attend une décision, au même endroit : annonces à vérifier, signalements, alertes de la
-      détection, messages signalés et contestations. Le plus urgent d’abord, puis le plus ancien.
+      détection, messages signalés, contestations et mesures suggérées sur des comptes. Le plus urgent
+      d’abord, puis le plus ancien.
     </p>
   </header>
 
@@ -111,7 +112,7 @@
                       @if (item.thumbnailUrl) {
                         <img [src]="item.thumbnailUrl" alt="" loading="lazy" />
                       } @else {
-                        <span class="queue__thumb-kind">{{ item.kind === 'MESSAGE' ? '✉' : item.kind === 'APPEAL' ? '⚖' : '' }}</span>
+                        <span class="queue__thumb-kind">{{ item.kind === 'MESSAGE' ? '✉' : item.kind === 'APPEAL' ? '⚖' : item.kind === 'ACCOUNT' ? '👤' : '' }}</span>
                       }
                     </span>
                     <span class="queue__main">
@@ -120,7 +121,11 @@
                         @if (price(item); as amount) {
                           <span class="queue__price">{{ amount }}</span> ·
                         }
-                        {{ item.personName ?? 'Personne sans compte' }}
+                        @if (item.kind === 'ACCOUNT' && item.suggestion) {
+                          Suggéré : {{ stepLabels[item.suggestion] }}
+                        } @else {
+                          {{ item.personName ?? 'Personne sans compte' }}
+                        }
                       </span>
                       @if (item.excerpt) {
                         <span class="queue__excerpt">« {{ item.excerpt }} »</span>
@@ -211,6 +216,12 @@
                               <p class="queue__report-head">
                                 <strong>{{ reportReasonLabel(report.reason) }}</strong>
                                 <span class="meta">· {{ sentAtFull(report.reportedAt) }}</span>
+                                @if (report.trustedFlagger) {
+                                  <span class="tag tag--accent" data-badge="trusted">Signaleur de confiance</span>
+                                }
+                                @if (report.deprioritisedUntil) {
+                                  <span class="tag" data-badge="low">Examiné après les autres jusqu’au {{ formatDateFr(report.deprioritisedUntil) }}</span>
+                                }
                               </p>
                               @if (report.note) {
                                 <blockquote class="queue__quote">{{ report.note }}</blockquote>
@@ -308,6 +319,12 @@
                             <p class="queue__report-head">
                               <strong>{{ reportReasonLabel(report.reason) }}</strong>
                               <span class="meta">· {{ sentAtFull(report.reportedAt) }}</span>
+                              @if (report.trustedFlagger) {
+                                <span class="tag tag--accent" data-badge="trusted">Signaleur de confiance</span>
+                              }
+                              @if (report.deprioritisedUntil) {
+                                <span class="tag" data-badge="low">Examiné après les autres jusqu’au {{ formatDateFr(report.deprioritisedUntil) }}</span>
+                              }
                             </p>
                             @if (report.note) {
                               <blockquote class="queue__quote">{{ report.note }}</blockquote>
@@ -333,6 +350,110 @@
                           </div>
                         }
                       </dl>
+                    </section>
+                  </div>
+                }
+
+                @if (accountDetail(); as detail) {
+                  <div class="stack queue__panel" data-detail="account">
+                    <section class="panel queue__block" data-suggestion>
+                      <h2 class="queue__h">
+                        Compte : {{ detail.account.displayName }}
+                        @if (detail.trustedFlagger) {
+                          <span class="tag tag--accent" data-badge="trusted">Signaleur de confiance</span>
+                        }
+                        <a class="queue__h-link" [routerLink]="['/admin/utilisateurs', detail.account.id]">Fiche du compte</a>
+                      </h2>
+                      @if (accountStep(); as step) {
+                        <p class="queue__suggestion">
+                          <strong>Suggestion : {{ stepLabels[step] }}.</strong>
+                          {{ stepRules[step] }} Rien n’est appliqué sans votre décision.
+                        </p>
+
+                        @if (aboutReports()) {
+                          <p data-reports-decided>
+                            Sur ses <strong>{{ detail.reportsDecided.decided }}</strong> signalements examinés ces 90 derniers jours,
+                            <strong>{{ detail.reportsDecided.upheld }}</strong> retenu{{ detail.reportsDecided.upheld > 1 ? 's' : '' }}.
+                          </p>
+                        } @else {
+                          <h3 class="queue__h3">Annonces prises en compte</h3>
+                          <ul class="queue__removals" role="list" data-removals>
+                            @for (removal of detail.countedRemovals; track removal.statementId) {
+                              <li>
+                                « {{ removal.title || 'Annonce' }} », {{ removal.refused ? 'refusée' : 'retirée' }} le
+                                {{ formatDateFr(removal.decidedAt) }}
+                                @if (removalReason(removal.reason); as reason) {
+                                  <span class="meta">· {{ reason }}</span>
+                                }
+                              </li>
+                            }
+                          </ul>
+                        }
+
+                        <div class="field">
+                          <label class="field__label" for="step-message">Message (facultatif)</label>
+                          <p class="field__hint">
+                            Si vous appliquez la mesure, il s’ajoute aux faits de l’exposé des motifs envoyé à la personne. Sinon,
+                            il reste une note interne.
+                          </p>
+                          <textarea id="step-message" class="input" rows="3" maxlength="1000" [ngModel]="stepMessage()" (ngModelChange)="stepMessage.set($event)"></textarea>
+                        </div>
+                        @if (failure()) {
+                          <app-alert kind="error" data-failure>{{ failure() }}</app-alert>
+                        }
+                        <div class="form-actions">
+                          <button
+                            class="btn"
+                            [class.btn--danger]="step === 'SUSPEND_30_DAYS' || step === 'SUSPEND_PERMANENTLY'"
+                            [class.btn--primary]="step !== 'SUSPEND_30_DAYS' && step !== 'SUSPEND_PERMANENTLY'"
+                            type="button"
+                            data-action="apply-step"
+                            [disabled]="busy()"
+                            (click)="applyStep()"
+                          >
+                            {{ stepLabels[step] }}
+                          </button>
+                          <button class="btn btn--quiet" type="button" data-action="dismiss-step" [disabled]="busy()" (click)="dismissStep()">
+                            Ne rien faire
+                          </button>
+                        </div>
+                      } @else {
+                        <p class="meta">Plus rien n’est suggéré pour ce compte.</p>
+                      }
+                    </section>
+
+                    @if (detail.steps.length) {
+                      <section class="panel queue__block" data-steps>
+                        <h2 class="queue__h">Mesures des douze derniers mois</h2>
+                        <ul class="queue__removals" role="list">
+                          @for (taken of detail.steps; track taken.statementId) {
+                            <li>
+                              <strong>{{ restrictionLabel(taken.restriction) }}</strong> le {{ formatDateFr(taken.decidedAt) }}
+                              @if (taken.endsAt) {
+                                <span class="meta">· jusqu’au {{ formatDateFr(taken.endsAt) }}</span>
+                              }
+                              @if (taken.reversedAt) {
+                                <span class="meta">· annulée le {{ formatDateFr(taken.reversedAt) }}</span>
+                              }
+                            </li>
+                          }
+                        </ul>
+                      </section>
+                    }
+
+                    <section class="panel queue__block" data-seller>
+                      <h2 class="queue__h">Historique</h2>
+                      <dl class="queue__facts">
+                        @for (fact of sellerFacts(detail.account); track fact.label) {
+                          <div>
+                            <dt>{{ fact.label }}</dt>
+                            <dd [class.queue__warn]="fact.warn">{{ fact.value }}</dd>
+                          </div>
+                        }
+                      </dl>
+                      @if (detail.reportsDeprioritisedUntil) {
+                        <p class="meta">Ses signalements sont examinés après les autres jusqu’au {{ formatDateFr(detail.reportsDeprioritisedUntil) }}.</p>
+                      }
                     </section>
                   </div>
                 }

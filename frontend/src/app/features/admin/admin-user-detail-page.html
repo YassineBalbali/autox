@@ -33,6 +33,9 @@
             @if (account.demo) {
               <span class="tag" data-tag="demo" i18n="@@userDemoTag">Compte de démonstration</span>
             }
+            @if (account.trustedFlagger) {
+              <span class="tag tag--accent" data-tag="trusted" i18n="@@userTrustedTag">Signaleur de confiance</span>
+            }
           </p>
         </header>
 
@@ -44,6 +47,11 @@
           <app-alert kind="info" data-suspension>
             <ng-container i18n="@@userSuspendedSince">Suspendu le</ng-container> {{ dateTime(current.createdAt) }}
             <ng-container i18n="@@userSuspendedBy">par</ng-container> {{ current.adminEmail }} : {{ current.reason }}
+            @if (account.suspendedUntil) {
+              <strong data-suspended-until>
+                <ng-container i18n="@@userSuspendedUntil">Fin de la suspension le</ng-container> {{ date(account.suspendedUntil) }}.
+              </strong>
+            }
           </app-alert>
         }
 
@@ -224,6 +232,37 @@
                 </form>
               }
 
+              @case ('trusted') {
+                <form class="stack form--rows" (submit)="$event.preventDefault(); confirmTrusted()" novalidate>
+                  @if (account.trustedFlagger) {
+                    <p i18n="@@userUntrustExplain">
+                      Retirer le statut de signaleur de confiance ? Ses prochains signalements seront examinés dans l’ordre
+                      habituel ; ceux déjà faits gardent leur badge.
+                    </p>
+                  } @else {
+                    <p i18n="@@userTrustExplain">
+                      Signaleur de confiance (DSA, art. 22) : ses signalements passent en tête de la file, avec un badge. Rien
+                      d’autre ne change. À réserver aux organismes désignés et aux partenaires vérifiés.
+                    </p>
+                  }
+                  <app-text-field
+                    label="Note"
+                    i18n-label="@@userNote"
+                    type="textarea"
+                    [optional]="true"
+                    [rows]="2"
+                    [maxLength]="maxReason"
+                    [control]="note"
+                  />
+                  <div class="form-actions">
+                    <button class="btn btn--primary" type="submit" data-action="confirm-trusted" [disabled]="busy()">
+                      {{ account.trustedFlagger ? 'Retirer le statut' : 'Désigner signaleur de confiance' }}
+                    </button>
+                    <button class="btn btn--quiet" type="button" (click)="close()" i18n="@@cancel">Annuler</button>
+                  </div>
+                </form>
+              }
+
               @case ('choose-role') {
                 <form class="stack form--rows" (submit)="$event.preventDefault(); chooseRole()" novalidate>
                   <app-select-field
@@ -282,6 +321,9 @@
                   }
                   <button class="btn btn--quiet" type="button" data-action="change-role" (click)="openStep('choose-role')" i18n="@@userChangeRole">
                     Changer le rôle
+                  </button>
+                  <button class="btn btn--quiet" type="button" data-action="trusted" (click)="openStep('trusted')">
+                    {{ account.trustedFlagger ? 'Retirer « signaleur de confiance »' : 'Signaleur de confiance…' }}
                   </button>
                   @if (dealerPage(); as page) {
                     @if (page.hiddenAt) {

@@ -360,6 +360,68 @@ describe('AdminDashboardPage', PAGE_SUITE, () => {
       expect(csv).toContain('Activité;Nouvelles annonces;6;3;');
       expect(csv).toContain('Données de démonstration;exclues');
     });
+
+    it('downloads the public transparency figures of the year as a CSV', async () => {
+      await visit(STATS);
+      const blobs: Blob[] = [];
+      vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+        blobs.push(blob as Blob);
+        return 'blob:test';
+      });
+      vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      const clicked: HTMLAnchorElement[] = [];
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        clicked.push(this);
+      });
+
+      (root.querySelector('[data-action="export-transparency"]') as HTMLButtonElement).click();
+      const request = backend.expectOne((candidate) => candidate.url === `${BASE}/api/v1/transparency`);
+      request.flush({
+        years: [2026],
+        figures: {
+          year: 2026, from: '2026-01-01', to: '2026-12-17', yearInProgress: true, demoPeriod: true,
+          computedAt: '2026-12-17T10:00:00Z',
+          notices: { total: 2, listingReasons: [{ code: 'SCAM', count: 2 }], messageReasons: [], fromAccounts: 2,
+            fromPeopleWithoutAccount: 0, fromTrustedFlaggers: 0, upheld: 1, dismissed: 1, open: 0, medianHoursToDecision: 3 },
+          actions: { total: 1, byRestriction: [{ code: 'LISTING_REMOVED', count: 1 }], bySource: [{ code: 'USER_NOTICE', count: 1 }],
+            automatedDecisions: 0, reversed: 0 },
+          appeals: { received: 0, upheld: 0, reversed: 0, open: 0 },
+          detection: { listingsFlagged: 0, flaggedThenRemoved: 0, listingsHeld: 0, heldThenRemoved: 0 },
+          accounts: { warnings: 0, suspensionsFor30Days: 0, suspensionsWithoutEnd: 0, reporterWarnings: 0, reportersDeprioritised: 0 },
+        },
+      });
+      await settle();
+
+      expect(clicked[0].download).toBe('autox-transparence-2026.csv');
+      const csv = await blobs[0].text();
+      expect(csv).toContain('Période de démonstration');
+      expect(csv).toContain('Signalements reçus;  Arnaque;2');
+    });
+  });
+
+  describe('the e-mail allowance (D8)', () => {
+    const BUDGET_URL = `${BASE}/api/v1/admin/stats/email-budget`;
+
+    it('shows the last 24 hours against Brevo’s daily limit, in red from the alert threshold', async () => {
+      await visit(STATS);
+      backend.expectOne(BUDGET_URL).flush({ sentLast24Hours: 120, dailyLimit: 300, alertAt: 240 });
+      await settle();
+      expect(text('[data-stat="budget"] dd')).toBe('120 / 300');
+      expect(root.querySelector('[data-stat="budget"] dd')?.classList).not.toContain('stats__bad');
+      expect(text('[data-budget-note]')).toContain('À 240 en 24 heures');
+
+      await visit(STATS);
+      backend.expectOne(BUDGET_URL).flush({ sentLast24Hours: 251, dailyLimit: 300, alertAt: 240 });
+      await settle();
+      expect(root.querySelector('[data-stat="budget"] dd')?.classList).toContain('stats__bad');
+    });
+
+    it('leaves the line out when the count cannot be read', async () => {
+      await visit(STATS);
+      backend.expectOne(BUDGET_URL).flush({ code: 'INTERNAL_ERROR' }, { status: 500, statusText: 'Server Error' });
+      await settle();
+      expect(root.querySelector('[data-stat="budget"]')).toBeNull();
+    });
   });
 
   it('shows it is loading, then, on failure, says so and can try again', async () => {

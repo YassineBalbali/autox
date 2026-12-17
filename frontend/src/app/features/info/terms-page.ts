@@ -80,6 +80,18 @@ import { ContactAddress, InfoPage } from './info-page';
         l’annonce ou masque le message, ou classe le signalement. Un compte qui enfreint ces conditions peut être
         suspendu. Une page professionnelle contraire à ces conditions peut être masquée.
       </p>
+      <p data-terms="repeat">
+        Un compte dont deux annonces sont refusées ou retirées pour fraude, ou trois pour tout motif, en douze mois,
+        reçoit un avertissement ; si une autre de ses annonces est ensuite refusée ou retirée, il peut être suspendu
+        trente jours, puis définitivement. Chacune de ces mesures est décidée par une personne de l’équipe de modération.
+      </p>
+      <p data-terms="reporters">
+        Une personne dont au moins dix signalements en quatre-vingt-dix jours ont été examinés, et moins d’un sur dix
+        retenu, reçoit un avertissement ; si cela continue, ses signalements sont examinés après les autres pendant
+        quatre-vingt-dix jours. Elle peut toujours signaler : ce n’est pas une exclusion. Les signalements d’un
+        signaleur de confiance (organisme désigné au titre de l’article 22 du règlement sur les services numériques)
+        sont examinés en priorité.
+      </p>
       <p data-terms="hold">
         Quand une annonce présente des signes forts d’arnaque (plusieurs formulations typiques à la fois, une photo
         déjà publiée par un autre vendeur avec un prix très en dessous du marché, ou des coordonnées partagées avec un
@@ -102,7 +114,7 @@ import { ContactAddress, InfoPage } from './info-page';
         une décision qui vous concerne ; avec le lien reçu par e-mail, si vous avez fait un signalement que nous avons
         classé. Un autre membre de l’équipe que celui qui a décidé réexamine la décision, et nous vous écrivons ce qu’il
         a décidé et pourquoi. Une décision annulée est défaite : l’annonce revient en ligne, le message est de nouveau
-        visible, le compte est réactivé. Vous pouvez aussi vous adresser à un organisme de règlement extrajudiciaire
+        visible, le compte est réactivé, l’avertissement est retiré. Vous pouvez aussi vous adresser à un organisme de règlement extrajudiciaire
         des litiges certifié (article 21 du règlement sur les services numériques), ou saisir le juge. Pour toute
         question : <app-contact-address />.
       </p>

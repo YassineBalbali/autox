@@ -303,6 +303,14 @@ describe('AdminUserDetailPage', () => {
       expect(words(root.querySelector('[data-action-row]'))).toContain('E-mail non vérifié → Suspendu');
     });
 
+    it('says when a 30-day suspension ends', async () => {
+      await open({ ...suspended(), suspendedUntil: '2027-01-16T10:00:00Z' });
+      expect(words(root.querySelector('[data-suspended-until]'))).toBe('Fin de la suspension le 16 janvier 2027.');
+
+      await open(suspended());
+      expect(root.querySelector('[data-suspended-until]')).toBeNull();
+    });
+
     it('reactivates after a confirmation', async () => {
       await open(suspended());
       await submit('reactivate');
@@ -316,6 +324,37 @@ describe('AdminUserDetailPage', () => {
 
       expect(words(root.querySelector('[data-tag="status"]'))).toBe('E-mail non vérifié');
       expect(button('suspend')).not.toBeNull();
+    });
+  });
+
+  describe('trusted flagger (Art. 22)', () => {
+    it('designates an account after a confirmation, with an optional note, then shows the badge', async () => {
+      await open();
+      expect(root.querySelector('[data-tag="trusted"]')).toBeNull();
+      await submit('trusted');
+      expect(words(root.querySelector('form'))).toContain('passent en tête de la file');
+      backend.expectNone(`${USER}/trusted-flagger`);
+
+      await submit('confirm-trusted');
+      const request = backend.expectOne(`${USER}/trusted-flagger`);
+      expect(request.request.body).toEqual({ trustedFlagger: true });
+      request.flush({ user: { ...account(), trustedFlagger: true }, revokedSessions: 0, accessTokenTtlSeconds: 900 });
+      await stable();
+
+      expect(words(root.querySelector('[data-tag="trusted"]'))).toBe('Signaleur de confiance');
+      expect(words(root.querySelector('.alert--success'))).toContain('en tête de la file');
+    });
+
+    it('withdraws it the same way', async () => {
+      await open({ ...account(), trustedFlagger: true });
+      expect(words(button('trusted'))).toContain('Retirer');
+      await submit('trusted');
+      await type('Partenariat terminé.');
+      await submit('confirm-trusted');
+      expect(backend.expectOne(`${USER}/trusted-flagger`).request.body).toEqual({
+        trustedFlagger: false,
+        note: 'Partenariat terminé.',
+      });
     });
   });
 

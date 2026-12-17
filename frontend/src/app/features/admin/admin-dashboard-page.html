@@ -40,8 +40,15 @@
       <button type="button" class="btn btn--quiet btn--sm" data-action="export" [disabled]="!stats()" (click)="exportCsv()">
         <app-icon name="download" [size]="16" /> Exporter (CSV)
       </button>
+      <button type="button" class="btn btn--quiet btn--sm" data-action="export-transparency" [disabled]="exportingTransparency()" (click)="exportTransparency()">
+        <app-icon name="download" [size]="16" /> Transparence (CSV)
+      </button>
     </div>
   </header>
+
+  @if (transparencyFailure()) {
+    <app-alert kind="error" data-transparency-failure>{{ transparencyFailure() }}</app-alert>
+  }
 
   @switch (state()) {
     @case ('loading') {
@@ -260,7 +267,20 @@
                 <dt>Dont alertes</dt>
                 <dd><strong>{{ number(s.emails.alertsSent.current) }}</strong> <app-trend-badge [trend]="trendOf(s.emails.alertsSent)" [versus]="period().versus" /></dd>
               </div>
+              @if (emailBudget(); as budget) {
+                <div data-stat="budget">
+                  <dt>Dernières 24 h</dt>
+                  <dd [class.stats__bad]="budgetWarn()"><strong>{{ number(budget.sentLast24Hours) }}</strong> / {{ number(budget.dailyLimit) }}</dd>
+                </div>
+              }
             </dl>
+            @if (emailBudget(); as budget) {
+              <p class="dash__note meta" data-budget-note>
+                Brevo envoie {{ number(budget.dailyLimit) }} e-mails par jour. À {{ number(budget.alertAt) }} en 24 heures,
+                les administrateurs reçoivent une alerte ; au-delà de la limite, Brevo refuse et chaque e-mail est retenté
+                quelques heures, puis abandonné.
+              </p>
+            }
             <p class="dash__note meta">Envoyés : remis à Brevo, ce qui ne dit pas qu’ils sont arrivés. Échoués : abandonnés après cinq tentatives.</p>
             <div class="dash__digest">
               <button class="btn btn--quiet btn--sm" type="button" data-action="send-my-digest" [disabled]="sendingDigest()" (click)="sendMyDigest()">

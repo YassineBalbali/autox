@@ -3,8 +3,9 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { distinctUntilChanged, map, switchMap, tap } from 'rxjs';
 
-import { AdminService, AdminStats, Point, SavedSearchesService, Split } from '../../core/api';
+import { AdminService, AdminStats, EmailBudget, Point, SavedSearchesService, Split, TransparencyService } from '../../core/api';
 import { ErrorMessageService } from '../../core/errors/error-message.service';
+import { transparencyCsv, transparencyCsvName } from '../info/transparency';
 import { formatDateTimeFr } from '../../shared/format/date';
 import { NBSP, formatIntegerFr } from '../../shared/format/number';
 import { countFr } from '../../shared/format/plural';
@@ -103,6 +104,7 @@ const DAY_LONG = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numer
 export class AdminDashboardPage {
   private readonly api = inject(AdminService);
   private readonly savedSearches = inject(SavedSearchesService);
+  private readonly transparency = inject(TransparencyService);
   private readonly errors = inject(ErrorMessageService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -126,6 +128,15 @@ export class AdminDashboardPage {
   protected readonly state = signal<State>('loading');
   protected readonly failure = signal<string | null>(null);
   protected readonly stats = signal<AdminStats | null>(null);
+
+  /** Decision D8: the last 24 hours' e-mails against Brevo's daily allowance. Null until read, or if it failed. */
+  protected readonly emailBudget = signal<EmailBudget | null>(null);
+  protected readonly budgetWarn = computed(() => {
+    const budget = this.emailBudget();
+    return !!budget && budget.sentLast24Hours >= budget.alertAt;
+  });
+  protected readonly exportingTransparency = signal(false);
+  protected readonly transparencyFailure = signal<string | null>(null);
   protected readonly chartSeries = signal<SeriesKey>('newListings');
 
   /** Moderated from here since the figures were counted, so the counts follow at once. */
@@ -307,6 +318,7 @@ export class AdminDashboardPage {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
+    this.readEmailBudget();
     this.route.queryParamMap
       .pipe(
         map((params) => periodFromSlug(params.get('periode'))),
@@ -331,8 +343,17 @@ export class AdminDashboardPage {
       });
   }
 
+  /** The allowance line is a help, not a figure of the period: if it cannot be read, it is left out. */
+  private readEmailBudget(): void {
+    this.api.emailBudget().subscribe({
+      next: (budget) => this.emailBudget.set(budget),
+      error: () => this.emailBudget.set(null),
+    });
+  }
+
   protected load(): void {
     this.state.set('loading');
+    this.readEmailBudget();
     this.api.stats({ period: this.period().key }).subscribe({
       next: (stats) => {
         this.stats.set(stats);
@@ -376,6 +397,34 @@ export class AdminDashboardPage {
     link.download = csvFileName(this.period(), stats.generatedAt);
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  /**
+   * The public « Transparence » figures of the current year, as a CSV: the same rows as the page, so
+   * the file and the page cannot disagree.
+   */
+  protected exportTransparency(): void {
+    if (this.exportingTransparency()) {
+      return;
+    }
+    this.exportingTransparency.set(true);
+    this.transparencyFailure.set(null);
+    this.transparency.transparency({}).subscribe({
+      next: (page) => {
+        this.exportingTransparency.set(false);
+        const blob = new Blob([transparencyCsv(page.figures)], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = transparencyCsvName(page.figures);
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (error: unknown) => {
+        this.exportingTransparency.set(false);
+        this.transparencyFailure.set(this.errors.translate(error).message);
+      },
+    });
   }
 
   protected moderated(event: Moderated): void {

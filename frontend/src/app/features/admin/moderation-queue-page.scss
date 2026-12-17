@@ -298,6 +298,25 @@ kbd {
   background: transparent;
 }
 
+// A trusted flagger's notice (Art. 22): first in the queue, and it says why.
+.chip--trusted_flagger {
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+}
+
+.chip--repeat_offender,
+.chip--reporter_misuse {
+  background: var(--c-dark);
+  color: var(--c-on-dark);
+}
+
+// Reports from someone whose reports are examined after the others: said, not hidden.
+.chip--low_priority {
+  border: 1px dashed var(--c-line-strong);
+  background: transparent;
+  color: var(--c-ink-soft);
+}
+
 .chip--reason {
   border: var(--border);
   background: transparent;
@@ -389,6 +408,30 @@ kbd {
   dd {
     margin: 0;
   }
+}
+
+.queue__suggestion {
+  margin: 0;
+  padding: var(--s-3);
+  border-left: 3px solid var(--c-accent);
+  background: var(--c-accent-soft);
+}
+
+.queue__h3 {
+  margin: 0;
+  font-size: var(--t-sm);
+}
+
+.queue__removals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin: 0;
+  padding-left: var(--s-4);
+}
+
+.queue__report-head .tag {
+  margin-left: var(--s-1);
 }
 
 .queue__warn {

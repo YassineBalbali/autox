@@ -7,7 +7,9 @@ import {
   AdminAppeal,
   AdminService,
   ModeratedListing,
+  ModerationAccountStep,
   ModerationActionType,
+  ModerationQueueAccount,
   ModerationQueueItem,
   ModerationQueueKind,
   ModerationQueueListing,
@@ -16,8 +18,10 @@ import {
   ModerationQueueSource,
   ModerationSellerHistory,
   ProVerificationStatus,
+  Restriction,
   UserRole,
 } from '../../core/api';
+import LABELS from '../../../../labels.fr.json';
 import { ErrorMessageService } from '../../core/errors/error-message.service';
 import { DEFAULT_MINOR_UNIT, ReferenceStore } from '../../core/reference/reference.store';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -31,7 +35,17 @@ import { sentAtFull } from '../messages/messaging';
 import { AppealPanel, AppealVerdict } from './appeal-panel';
 import { ModerationCard } from './moderation-card';
 import { ModerationDecision } from './moderation-decision';
-import { REPORT_REASON_CHOICES, ROLES, SOURCES, WHY_LABELS, late, reportReasonLabel, waited } from './queue-labels';
+import {
+  REPORT_REASON_CHOICES,
+  ROLES,
+  SOURCES,
+  STEP_LABELS,
+  STEP_RULES,
+  WHY_LABELS,
+  late,
+  reportReasonLabel,
+  waited,
+} from './queue-labels';
 import { USER_STATUS_LABELS } from './user-labels';
 
 export const QUEUE_PAGE_SIZE = 20;
@@ -40,7 +54,8 @@ export const QUEUE_PAGE_SIZE = 20;
 type Detail =
   | { readonly kind: 'LISTING'; readonly key: string; readonly data: ModerationQueueListing }
   | { readonly kind: 'MESSAGE'; readonly key: string; readonly data: ModerationQueueMessage }
-  | { readonly kind: 'APPEAL'; readonly key: string; readonly data: AdminAppeal };
+  | { readonly kind: 'APPEAL'; readonly key: string; readonly data: AdminAppeal }
+  | { readonly kind: 'ACCOUNT'; readonly key: string; readonly data: ModerationQueueAccount };
 
 /** A row's identity in the list: its kind and its id, since a listing and a message may share neither. */
 export function keyOf(item: Pick<ModerationQueueItem, 'kind' | 'id'>): string {
@@ -63,7 +78,11 @@ const DONE = {
   dismiss: 'Signalement classé sans suite. Le message reste visible ; les signaleurs sont prévenus.',
   appeal: 'Contestation tranchée. La personne reçoit votre réponse.',
   suspend: 'Compte suspendu. Ses annonces ne sont plus visibles.',
+  step: 'Mesure appliquée. La personne reçoit l’exposé des motifs, qu’elle peut contester.',
+  nothing: 'Rien n’est fait. La suggestion reviendra si un nouvel élément s’ajoute.',
 } as const;
+
+const RESTRICTION_LABELS: Readonly<Record<string, string>> = LABELS.enums.Restriction;
 
 /**
  * « Modération »: one list for everything that needs a moderator — a listing awaiting review or
@@ -108,6 +127,9 @@ export class ModerationQueuePage {
   protected readonly roles = ROLES;
   protected readonly reasonChoices = REPORT_REASON_CHOICES;
   protected readonly whyLabels = WHY_LABELS;
+  protected readonly stepLabels = STEP_LABELS;
+  protected readonly stepRules = STEP_RULES;
+  protected readonly formatDateFr = formatDateFr;
   protected readonly reportReasonLabel = reportReasonLabel;
   protected readonly waited = waited;
   protected readonly late = late;
@@ -146,6 +168,9 @@ export class ModerationQueuePage {
   /** The suspension form, under the seller's history. */
   protected readonly suspending = signal(false);
   protected readonly suspendReason = signal('');
+
+  /** The account step's optional words: to the person when applied, an internal note otherwise. */
+  protected readonly stepMessage = signal('');
 
   protected readonly selectedIndex = computed(() => this.items().findIndex((item) => keyOf(item) === this.selected()));
   protected readonly selectedItem = computed(() => this.items()[this.selectedIndex()] ?? null);
@@ -267,6 +292,7 @@ export class ModerationQueuePage {
     this.selected.set(key);
     this.suspending.set(false);
     this.suspendReason.set('');
+    this.stepMessage.set('');
     this.failure.set(null);
     this.detailState.set('loading');
     const generation = ++this.detailGeneration;
@@ -298,6 +324,12 @@ export class ModerationQueuePage {
       case ModerationQueueKind.APPEAL:
         this.api.moderationQueueAppeal({ id: item.id }).subscribe({
           next: (data) => done({ kind: 'APPEAL', key, data }),
+          error: failed,
+        });
+        break;
+      case ModerationQueueKind.ACCOUNT:
+        this.api.moderationQueueAccount({ id: item.id }).subscribe({
+          next: (data) => done({ kind: 'ACCOUNT', key, data }),
           error: failed,
         });
         break;
@@ -338,6 +370,24 @@ export class ModerationQueuePage {
     const detail = this.detail();
     return detail?.kind === 'APPEAL' ? detail.data : null;
   });
+  protected accountDetail = computed(() => {
+    const detail = this.detail();
+    return detail?.kind === 'ACCOUNT' ? detail.data : null;
+  });
+  /** The step to decide on: the first suggestion, the seller's ladder before the reports. */
+  protected readonly accountStep = computed(() => this.accountDetail()?.suggestions[0]?.step ?? null);
+  protected readonly aboutReports = computed(() => {
+    const step = this.accountStep();
+    return step === ModerationAccountStep.WARN_REPORTER || step === ModerationAccountStep.DEPRIORITISE_REPORTS;
+  });
+
+  protected restrictionLabel(restriction: Restriction | string): string {
+    return RESTRICTION_LABELS[restriction] ?? restriction;
+  }
+
+  protected removalReason(code: string | undefined): string | null {
+    return code ? labelOf(MODERATION_REASON_LABELS, code) : null;
+  }
 
   /** Whether « Garder en ligne » has something to do: a review, or reports to dismiss. */
   protected readonly canKeep = computed(() => {
@@ -374,10 +424,13 @@ export class ModerationQueuePage {
     return `${countFr(record.total, 'signalement', 'signalements')} : ${record.upheld} retenu${record.upheld > 1 ? 's' : ''}, ${record.dismissed} classé${record.dismissed > 1 ? 's' : ''}`;
   }
 
-  /** A reporter whose reports are mostly dismissed (the plan's Art. 23 threshold, shown, not applied). */
+  /**
+   * A reporter whose reports are mostly dismissed: at least ten decided and under one in ten upheld, the
+   * threshold at which the queue suggests a warning (reporter misuse, Art. 23).
+   */
   protected unreliable(report: ModerationQueueReport): boolean {
     const record = report.record;
-    return record.upheld + record.dismissed >= 5 && record.upheld * 10 < record.upheld + record.dismissed;
+    return record.upheld + record.dismissed >= 10 && record.upheld * 10 < record.upheld + record.dismissed;
   }
 
   protected sellerFacts(seller: ModerationSellerHistory): { label: string; value: string; warn?: boolean }[] {
@@ -475,6 +528,32 @@ export class ModerationQueuePage {
       this.run(
         this.api.decideAppeal({ id: appeal.id, appealDecisionRequest: { decision: verdict.decision, reasons: verdict.reasons } }),
         DONE.appeal,
+      );
+    }
+  }
+
+  /** Applies the suggested step: the person gets the statement of reasons, with « Contester ». */
+  protected applyStep(): void {
+    const account = this.accountDetail();
+    const step = this.accountStep();
+    if (account && step) {
+      const message = this.stepMessage().trim();
+      this.run(
+        this.api.applyAccountStep({ id: account.account.id, accountStepRequest: { step, ...(message ? { message } : {}) } }),
+        DONE.step,
+      );
+    }
+  }
+
+  /** « Ne rien faire »: the suggestion goes until something new calls for it; the words stay as a note. */
+  protected dismissStep(): void {
+    const account = this.accountDetail();
+    const step = this.accountStep();
+    if (account && step) {
+      const message = this.stepMessage().trim();
+      this.run(
+        this.api.dismissAccountStep({ id: account.account.id, accountStepRequest: { step, ...(message ? { message } : {}) } }),
+        DONE.nothing,
       );
     }
   }

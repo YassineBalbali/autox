@@ -16,6 +16,8 @@ interface DecisionRow {
   readonly subject: string | null;
   readonly reason: string | null;
   readonly date: string | null;
+  /** The last day of a measure that ends on its own: a 30-day suspension, reports examined after the others. */
+  readonly until: string | null;
   readonly reversed: boolean;
 }
 
@@ -44,6 +46,7 @@ export class DecisionsPage {
       subject: decision.subjectLabel ?? null,
       reason: decision.reasonLabel ?? null,
       date: formatDateFr(decision.decidedAt),
+      until: decision.endsAt ? formatDateFr(decision.endsAt) : null,
       reversed: !!decision.reversedAt,
     })) ?? null,
   );

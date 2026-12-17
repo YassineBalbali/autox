@@ -20,6 +20,8 @@ export const USER_ACTION_LABELS: Record<AdminUserActionType, string> = {
   [AdminUserActionType.CHANGE_ROLE]: 'Changement de rôle',
   [AdminUserActionType.HIDE_DEALER_PAGE]: 'Page professionnelle masquée',
   [AdminUserActionType.SHOW_DEALER_PAGE]: 'Page professionnelle rétablie',
+  [AdminUserActionType.GRANT_TRUSTED_FLAGGER]: 'Signaleur de confiance',
+  [AdminUserActionType.REVOKE_TRUSTED_FLAGGER]: 'Signaleur de confiance retiré',
 };
 
 /** What a dealer-page action records as its before and after. */

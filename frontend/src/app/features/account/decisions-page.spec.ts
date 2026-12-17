@@ -89,6 +89,18 @@ describe('DecisionsPage', () => {
     expect(text(root)).not.toContain('LISTING_REMOVED');
   });
 
+  it('says until when a measure that ends on its own lasts', async () => {
+    const root = await render([
+      { ...STATEMENT, id: 's2', restriction: Restriction.ACCOUNT_SUSPENDED, subjectLabel: undefined, endsAt: '2027-01-16T10:00:00Z' },
+      { ...STATEMENT, id: 's3', restriction: Restriction.ACCOUNT_WARNED, subjectLabel: undefined },
+    ]);
+
+    const rows = Array.from(root.querySelectorAll('.row'));
+    expect(text(rows[0].querySelector('[data-until]'))).toBe('jusqu’au 16 janvier 2027');
+    expect(text(rows[1].querySelector('.row__title'))).toBe('Avertissement');
+    expect(rows[1].querySelector('[data-until]')).toBeNull();
+  });
+
   it('offers to try again when the list cannot be loaded', async () => {
     backend = configure();
     fixture = TestBed.createComponent(DecisionsPage);
