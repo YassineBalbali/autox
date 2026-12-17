@@ -221,6 +221,9 @@ hand (New → Web Service → the repository), these are all of them:
 | `AUTOX_SCHEDULE_LISTING_EXPIRY` | `PT6H` | 〃 |
 | `AUTOX_SCHEDULE_IMAGE_CLEANUP` | `PT6H` | 〃 |
 | `AUTOX_SCHEDULE_AUTH_MAINTENANCE` | `0 17 */6 * * *` | 〃 |
+| `AUTOX_SCHEDULE_SUSPENSION_ENDS` | `0 35 */6 * * *` | 〃 A 30-day suspension ends up to six hours late |
+| `AUTOX_SCHEDULE_EMAIL_BUDGET` | `0 5 */6 * * *` | 〃 The 80 % alert of Brevo's 300 a day comes up to six hours late |
+| `AUTOX_LAUNCH_DATE` | unset until the launch day, then that day (`YYYY-MM-DD`) | Until it is set, the « Transparence » page labels every figure as the demonstration's. Not before the launch |
 | `SERVER_TOMCAT_THREADS_MAX` | `20` | 200 threads' stacks do not fit in 512 MB |
 | `AUTOX_LISTING_EXPIRYDAYS` | `3650` | The default 60 days would expire every seeded listing two months in |
 | `AUTOX_LISTING_PROFESSIONNELACTIVELIMIT` | `3` | Dealers are uncapped by default, and anyone can register as one |
@@ -613,7 +616,7 @@ has 730. **Neon must therefore sleep for most of the month**, and three things w
 | What | How it is prevented |
 |---|---|
 | The connection pool pinging its open connections every two minutes | `AUTOX_DB_POOL_MIN_IDLE=0`, `AUTOX_DB_IDLE_TIMEOUT_MS=60000`: the pool empties after a minute idle |
-| The background sweeps, every 10 and 15 minutes | Every 6 hours (`AUTOX_SCHEDULE_*`) |
+| The background sweeps, every 10 and 15 minutes | Every 6 hours (`AUTOX_SCHEDULE_*`); the transparency figures once a night |
 | The email poller, every 30 seconds | It asks the database only when mail is known to be waiting or due, or every 6 hours (`docs/email.md`) |
 | Saved searches' alerts | One run a day, at 7:00 Paris time, and nothing in between (`docs/saved-searches.md`) |
 | Health checks that query the database | Render and the uptime monitor both use `/actuator/health/liveness`, which does not |

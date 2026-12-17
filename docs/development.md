@@ -568,6 +568,11 @@ code.
 | `AUTOX_SCHEDULE_LISTING_EXPIRY`, `AUTOX_SCHEDULE_IMAGE_CLEANUP` | `PT10M`, `PT15M` | Intervals of the two background sweeps |
 | `AUTOX_SCHEDULE_AUTH_MAINTENANCE` | `0 17 * * * *` | Cron of the token and counter purge |
 | `AUTOX_SCHEDULE_STORAGE_CHECK` | `PT12H` | How often the API checks the bucket: reports a storage outage, and keeps a free Supabase project from pausing |
+| `AUTOX_SCHEDULE_SUSPENSION_ENDS` | `0 35 * * * *` | Ends the 30-day suspensions that have run their course (trust & safety M6) |
+| `AUTOX_SCHEDULE_EMAIL_BUDGET` | `0 */10 * * * *` | Counts the e-mails of the last 24 hours; alerts the administrators at 80 % of the daily limit |
+| `AUTOX_SCHEDULE_TRANSPARENCY` | `0 15 0 * * *` | Paris time. Stores the « Transparence » figures and freezes a year that has ended |
+| `AUTOX_MAIL_DAILY_LIMIT` | `300` | Brevo's daily allowance, which the alert above is measured against |
+| `AUTOX_LAUNCH_DATE` | — | `YYYY-MM-DD`. Unset or still to come, the « Transparence » page labels its figures as the demonstration's |
 | `AUTOX_CLIENT_IP_HEADER` | `X-Forwarded-For` | Which proxy header carries the client address; `True-Client-IP` on Render. See below |
 | `AUTOX_JWT_ISSUER` | `https://api.autox.local` | |
 | `AUTOX_CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | Comma-separated. Browsers only — a native app is not subject to CORS. |

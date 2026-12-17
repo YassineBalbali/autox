@@ -91,6 +91,16 @@ services:
         value: PT6H
       - key: AUTOX_SCHEDULE_AUTH_MAINTENANCE
         value: "0 17 */6 * * *"
+      # 30-day suspensions that have ended, and the e-mail count against Brevo's 300 a day: every
+      # 6 hours, not hourly and every 10 minutes, so Neon can sleep.
+      - key: AUTOX_SCHEDULE_SUSPENSION_ENDS
+        value: "0 35 */6 * * *"
+      - key: AUTOX_SCHEDULE_EMAIL_BUDGET
+        value: "0 5 */6 * * *"
+      # The day the site opens to the public (YYYY-MM-DD). Until it is set, the « Transparence »
+      # page labels every figure as the demonstration's. Set it on the launch day, not before.
+      # - key: AUTOX_LAUNCH_DATE
+      #   value: "2027-03-01"
 
       # ---- demo ----
       # Ten years: the default sixty days would expire every seeded listing two months in.

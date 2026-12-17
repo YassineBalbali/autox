@@ -774,3 +774,52 @@ next, and only « Supprimer »; after 24 hours, the link to the statement. **The
 **Backfill**: every 5 minutes, at most 50 photos and 500 accounts are fingerprinted, then (once
 none remain) 100 online listings of an older version are scored again. The backfill flags, it never
 holds a listing already online.
+
+## Repeat offenders, trusted flaggers and transparency: trust & safety M6 (December 2026)
+
+API, web and app. **Migration V42.** No new required setting; three optional ones
+(`AUTOX_LAUNCH_DATE`, `AUTOX_MAIL_DAILY_LIMIT`, and the schedules). The plan is
+`docs/trust-safety-plan.md` §7. Screenshots: `docs/screenshots/moderation-m6/` (1440 and 360 px; a
+local API with fabricated accounts; nothing in production).
+
+**Suggested, never applied.** The queue computes, from the decision log each time it is read, a step
+per account, shown as a row of a new kind (`ACCOUNT`, filter « Comptes », `?source=comptes`). Only
+a moderator's « Ne rien faire » is stored (`account_suggestion_dismissal`, a year); it holds until
+something new happens (a later refusal, a later unfounded report).
+
+- **The ladder (D11, Art. 23)**: two refusals or removals for fraud, or three for any reason, in 12
+  months → « Avertir le compte »; one more after the warning → « Suspendre 30 jours »; one more after
+  that → « Suspendre définitivement ». Only decisions that still stand count (reversed on appeal or
+  put back: not). Each step is a statement of reasons (`ACCOUNT_WARNED`, `ACCOUNT_SUSPENDED` with its
+  end date) with the counted listings as the facts, the moderator's words after them, and
+  « Contester ». A 30-day suspension ends by itself (`SuspensionEnds`, hourly), logged as a
+  reactivation under the name of the moderator who decided it.
+- **Reporter misuse**: at least ten reports decided in 90 days, under one in ten upheld → « Avertir
+  sur ses signalements » (`REPORTER_WARNED`); one more report filed after the warning and dismissed →
+  « Examiner ses signalements après les autres » (`REPORTS_DEPRIORITISED`, 90 days). Not a ban: the
+  reports still reach the queue, with no priority, and a row whose only reports are theirs sits at
+  the bottom with a dashed « Priorité basse » chip. People without an account are not counted.
+- The statements' source is « détection automatique » (a count found it, a person decided); the
+  EU-database export leaves these three restrictions out (they are not in its format).
+
+**Trusted flaggers (Art. 22)**: an administrator sets or removes the flag on the account page (with
+an optional note, in the account's history). Their notices are marked when filed, go to the top of
+the queue (priority + 500) with a blue « Signaleur de confiance » chip, and the report carries the
+badge. Nothing else changes.
+
+**« Transparence »** (`/transparence`, in the footer; D9): yearly figures from the decision log —
+notices by reason and source, median time to decision, measures by kind and by what led to them,
+appeals and their outcome, detection's flags and holds with the share then refused or removed by a
+person (a two-year `detection_event` log, backfilled from M3–M5), and the account steps. Until
+`AUTOX_LAUNCH_DATE` every figure is labelled « Période de démonstration »; in the launch year the
+figures start on that day. A closed year is frozen at 00:15 on 1 January (`transparency_report`),
+before the retention sweep deletes its oldest decisions. The admin dashboard's « Transparence
+(CSV) » downloads the current year's figures, built in the browser from the same rows as the page.
+
+**Brevo's allowance (D8)**: the e-mails sent in the last 24 hours against 300 a day, on the
+dashboard's « E-mails » panel; at 80 % (240) every administrator gets one alert e-mail, and no other
+for 24 hours. Nothing is held back.
+
+**The terms** (§5) carry the two rules word for word (a test compares them with the statements'
+« règle appliquée ») and say that trusted flaggers' notices come first; **the privacy page** has the
+new rows. The queue's « unreliable reporter » warning now uses the same threshold (ten decided).

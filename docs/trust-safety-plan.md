@@ -1,11 +1,11 @@
 # Trust & safety: a proposal
 
-Status: **approved, December 2026** (decisions in §6). **M1 to M5 are built** (V35, V36, V37;
-M4 needed no migration; M5 is V38 to V41; what was built is in `docs/frontend-decisions.md`,
-« Statements of reasons », « Notices and appeals », « Detection v1 », « One moderation queue »
-and « Copied photos, shared contacts and holding »; the measured figures are in §1.5 to §1.7).
-M6 is not. What must be
-true before a real launch is in `docs/launch-checklist.md`.
+Status: **approved, December 2026** (decisions in §6). **M1 to M6 are built** (V35, V36, V37;
+M4 needed no migration; M5 is V38 to V41; M6 is V42; what was built is in
+`docs/frontend-decisions.md`, « Statements of reasons », « Notices and appeals », « Detection v1 »,
+« One moderation queue », « Copied photos, shared contacts and holding » and « Repeat offenders,
+trusted flaggers and transparency »; the measured figures are in §1.5 to §1.7, M6 in §7). What must
+be true before a real launch is in `docs/launch-checklist.md`.
 
 The goal: catch suspicious listings early, from our own data, and handle reports and decisions in
 the way the DSA expects, with one queue for moderators. Every flag goes to a person.
@@ -298,6 +298,14 @@ models, which a local run confirmed: 0 of 336 demo listings flagged), and the le
   the figure says the exclusion works, not that S2 is quiet on real dealers' shared photos. That is
   what the hard negatives' studio and previous-owner cases stand in for.
 
+**The rule from here on (owner, December 2026).** The detection rules are no longer tuned on
+fabricated sets: sets 1 to 3, the hard negatives and the demo set stay as regression tests (a change
+must not make them worse), but they are written by us and only measure what we imagined. The next
+improvements come from real moderation decisions after launch: which flags a moderator refused or
+removed, which ones they kept online, which held listings were published, and what the queue missed
+and a report caught. The transparency page's « share then refused or removed by a person » (§7) is
+the first such figure.
+
 ---
 
 ## 2. DSA-ready moderation
@@ -484,3 +492,29 @@ comes only with M5, once demo measurement and a few weeks of flags show the fals
 | D13 | Scam wording lives in the repo, with tests. |
 
 §1.2's 24 h / 72 h rule and M5's « 24 h / 72 h » read as D3 above.
+
+---
+
+## 7. M6: repeat offenders, reporter misuse, trusted flaggers, transparency (December 2026)
+
+Built as D8, D9 and D11 say; the details are in `docs/frontend-decisions.md`, « Repeat offenders,
+trusted flaggers and transparency ». Migration V42.
+
+- **D11, the ladder**: 2 refusals or removals for fraud, or 3 for any reason, in 12 months → a
+  warning; one more → 30 days' suspension; one more → definitive. Always a suggestion in the queue;
+  a moderator applies it or chooses « Ne rien faire »; each step is a statement of reasons with
+  « Contester ». Counted: refusals as well as removals, only those that still stand, within the 12
+  months and after the last step in force.
+- **Reporter misuse**: ≥ 10 reports decided in 90 days, < 10 % upheld → a warning; one more
+  unfounded report filed after it → their reports examined after the others for 90 days. Also only
+  suggested, also a statement of reasons. Accounts only.
+- **Trusted flaggers**: an administrator's flag; their notices first, with a badge. No other change
+  (the decision's source stays « signalement d'un utilisateur »).
+- **D9, transparency**: `/transparence`, computed from the decision log, a closed year frozen; the
+  demo period labelled until `AUTOX_LAUNCH_DATE`. Detection's « share upheld » comes from a new
+  `detection_event` log (flags and holds, kept two years), backfilled from the scores and holds of
+  M3 to M5. The administrators' CSV is the same figures.
+- **D8**: a rolling 24-hour count of e-mails sent, shown on the dashboard; at 80 % of 300 one alert
+  to the administrators a day. Nothing is held back.
+- The figures of 30 days and 90 days are code constants (`AccountSuggestions`), as the plan's
+  thresholds are; changing them means changing the terms, §5, in the same commit (a test compares).
