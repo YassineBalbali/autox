@@ -204,6 +204,22 @@ public final class EmailTemplates {
     }
 
     /**
+     * The administrators' alert when the day's e-mail nears the provider's free allowance (decision D8):
+     * how many went out in the last 24 hours, of how many, and what happens past it.
+     */
+    public static Rendered emailBudgetAlert(long sent, int limit, String dashboardLink) {
+        String intro = sent + " e-mails envoyés ces dernières 24 heures, sur " + limit + " par jour dans l’offre gratuite "
+                + "de Brevo.";
+        String next = "Au-delà, Brevo refuse les envois : chaque e-mail est retenté pendant quelques heures, puis "
+                + "abandonné. Une réinitialisation de mot de passe ou un exposé des motifs pourrait ne jamais arriver. "
+                + "Les alertes de recherche quotidiennes en sont souvent la plus grande part.";
+        String text = intro + "\n\n" + next + "\n\nLe tableau de bord :\n\n" + dashboardLink + "\n\n" + NO_REPLY;
+        String html = "<p style=\"margin:0 0 16px\">" + escape(next) + "</p>"
+                + button("Ouvrir le tableau de bord", dashboardLink);
+        return new Rendered("E-mails : 80 % du quota quotidien atteint", text, page(escape(intro), html, ""));
+    }
+
+    /**
      * Who wrote, about what, and a link. Never the message's text: it stays on the site, where it
      * can be reported and hidden.
      */

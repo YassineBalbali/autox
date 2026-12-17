@@ -213,6 +213,13 @@ class ListingRiskIntegrationTest extends AbstractIntegrationTest {
                                 "Paiement par mandat cash, véhicule se trouve en Belgique, appelez le 0612345678."))))
                 .andExpect(status().isOk());
         assertThat(storedScore(id)).isEqualTo(55);
+        // The transparency figures count a listing flagged once, when it first crosses the line.
+        assertThat(detectionEvents(id, "FLAGGED")).isOne();
+        mockMvc.perform(patch("/api/v1/listings/" + id).header(HttpHeaders.AUTHORIZATION, bearer(seller))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("title", "BMW 320d Touring"))))
+                .andExpect(status().isOk());
+        assertThat(detectionEvents(id, "FLAGGED")).isOne();
 
         // Deleted by its seller: what detection found goes with it.
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/listings/" + id)
@@ -220,6 +227,11 @@ class ListingRiskIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().is2xxSuccessful());
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM listing_risk WHERE listing_id = ?::uuid",
                 Integer.class, id)).isZero();
+    }
+
+    private int detectionEvents(String listingId, String kind) {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM detection_event WHERE listing_id = ?::uuid AND kind = ?",
+                Integer.class, listingId, kind);
     }
 
     @Test

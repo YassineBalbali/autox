@@ -35,6 +35,9 @@ public record StatementOfReasons(
         Instant noticeReceivedAt,
         Instant decidedAt,
         Instant reversedAt,
+        @Schema(description = "When a time-limited restriction ends (a 30-day suspension, reports at the bottom of "
+                + "the queue for 90 days); null when it has no end.")
+        Instant endsAt,
         @Schema(description = "Until when the decision can be contested: six months after it.")
         Instant contestableUntil,
         AppealSummary appeal) {

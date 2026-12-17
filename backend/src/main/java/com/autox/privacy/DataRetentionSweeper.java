@@ -63,6 +63,10 @@ public class DataRetentionSweeper {
     static final Duration STATEMENTS = Duration.ofDays(365);
     static final Duration NOTICES = Duration.ofDays(365);
     static final Duration APPEALS = Duration.ofDays(365);
+    /** A suggestion a moderator dismissed (M6): the ladder's window, after which it would not count anyway. */
+    static final Duration DISMISSED_SUGGESTIONS = Duration.ofDays(365);
+    /** Detection's flags and holds, for the yearly figures: the year they belong to, and the next. */
+    static final Duration DETECTION_EVENTS = Duration.ofDays(2 * 365);
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ListingPurge listings;
@@ -147,6 +151,13 @@ public class DataRetentionSweeper {
         // Detection's fingerprints: a deleted listing's photos after 90 days, a deleted suspended
         // account's contact digests after 12 months.
         int fingerprints = photos.purge(now) + contacts.purge(now);
+        int dismissals = jdbc.update("DELETE FROM account_suggestion_dismissal WHERE dismissed_at < :dismissalsBefore",
+                new MapSqlParameterSource("dismissalsBefore", Timestamp.from(now.minus(DISMISSED_SUGGESTIONS))));
+        int events = jdbc.update("DELETE FROM detection_event WHERE at < :eventsBefore",
+                new MapSqlParameterSource("eventsBefore", Timestamp.from(now.minus(DETECTION_EVENTS))));
+        if (dismissals + events > 0) {
+            log.info("Retention: erased {} dismissed suggestion(s) and {} detection event(s)", dismissals, events);
+        }
 
         Swept swept = new Swept(purged.listings(), purged.objects(), conversations, erased, adminActions, proDecisions,
                 statements, notices, pending, appeals, fingerprints);

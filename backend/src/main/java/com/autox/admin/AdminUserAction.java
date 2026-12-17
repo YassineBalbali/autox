@@ -26,7 +26,10 @@ public class AdminUserAction extends CreatedEntity {
         CHANGE_ROLE,
         /** A dealer's public page taken off the site; a reason is required, as for a suspension. */
         HIDE_DEALER_PAGE,
-        SHOW_DEALER_PAGE
+        SHOW_DEALER_PAGE,
+        /** The account made a trusted flagger (DSA Art. 22), by an administrator. */
+        GRANT_TRUSTED_FLAGGER,
+        REVOKE_TRUSTED_FLAGGER
     }
 
     @Column(name = "admin_id", nullable = false, updatable = false)
@@ -42,7 +45,7 @@ public class AdminUserAction extends CreatedEntity {
     private String targetEmail;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "action", length = 16, nullable = false, updatable = false)
+    @Column(name = "action", length = 24, nullable = false, updatable = false)
     private Type action;
 
     @Column(name = "reason", updatable = false)

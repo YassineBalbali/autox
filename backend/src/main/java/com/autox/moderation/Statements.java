@@ -42,6 +42,9 @@ public class Statements {
     /** How long a decision can be contested (Art. 20(1): at least six months). */
     public static final Period CONTEST_PERIOD = Period.ofMonths(6);
 
+    /** The column's bound (ck_sor_facts). */
+    static final int MAX_FACTS = 2000;
+
     private final NamedParameterJdbcTemplate jdbc;
     private final EmailOutbox outbox;
     private final String decisionsLink;
@@ -98,6 +101,42 @@ public class Statements {
                 StatementWording.accountRule(), new Trigger(DecisionSource.OWN_INITIATIVE, null), at);
     }
 
+    /**
+     * A suspension the repeat-offender ladder suggested and a moderator decided (D11): for 30 days
+     * ({@code endsAt} set), or definitively ({@code endsAt} null). {@code facts}: what the person reads.
+     */
+    public StatementOfReasons ladderSuspension(UUID adminId, UUID userId, String facts, Instant endsAt, Instant at) {
+        return ladder(adminId, userId, Restriction.ACCOUNT_SUSPENDED, facts, endsAt, endsAt == null, at);
+    }
+
+    /** The ladder's first step: a warning, the account not restricted (D11). */
+    public StatementOfReasons warning(UUID adminId, UUID userId, String facts, Instant at) {
+        return ladder(adminId, userId, Restriction.ACCOUNT_WARNED, facts, null, false, at);
+    }
+
+    /** Someone whose reports are mostly unfounded, warned (Art. 23(2)). */
+    public StatementOfReasons reporterWarning(UUID adminId, UUID userId, String facts, Instant at) {
+        return issue(adminId, userId, Restriction.REPORTER_WARNED, userId, null, null, StatementWording.UNFOUNDED_REPORTS,
+                facts, StatementWording.reporterRule(), new Trigger(DecisionSource.AUTOMATED_DETECTION, null),
+                StatementWording.reporterTrigger(), false, null, false, at);
+    }
+
+    /** Their reports examined after the others until {@code endsAt} (Art. 23(2)). Not a ban. */
+    public StatementOfReasons reportsDeprioritised(UUID adminId, UUID userId, String facts, Instant endsAt, Instant at) {
+        return issue(adminId, userId, Restriction.REPORTS_DEPRIORITISED, userId, null, null,
+                StatementWording.UNFOUNDED_REPORTS, facts, StatementWording.reporterRule(),
+                new Trigger(DecisionSource.AUTOMATED_DETECTION, null), StatementWording.reporterTrigger(), false,
+                endsAt, false, at);
+    }
+
+    private StatementOfReasons ladder(UUID adminId, UUID userId, Restriction restriction, String facts, Instant endsAt,
+                                      boolean definitive, Instant at) {
+        // The count that suggested it is automatic; the decision is a moderator's (Art. 17(3)(c)).
+        return issue(adminId, userId, restriction, userId, null, null, StatementWording.REPEATED_REMOVALS, facts,
+                StatementWording.ladderRule(), new Trigger(DecisionSource.AUTOMATED_DETECTION, null),
+                StatementWording.ladderTrigger(), false, endsAt, definitive, at);
+    }
+
     /** A dealer page hidden. {@code reason}: the administrator's, as typed. */
     public StatementOfReasons dealerPage(UUID adminId, UUID userId, String reason, Instant at) {
         return issue(adminId, userId, Restriction.DEALER_PAGE_HIDDEN, userId, null, null, null, reason,
@@ -111,7 +150,7 @@ public class Statements {
     public StatementOfReasons held(UUID sellerId, UUID listingId, String title, Instant at) {
         return issue(null, sellerId, Restriction.LISTING_HELD, listingId, title, null, "Vérification avant publication",
                 null, StatementWording.heldRule(), new Trigger(DecisionSource.AUTOMATED_DETECTION, null),
-                StatementWording.heldTrigger(), true, at);
+                StatementWording.heldTrigger(), true, null, false, at);
     }
 
     /** The decision on this subject was undone: its open statements say so. */
@@ -154,25 +193,31 @@ public class Statements {
                                      String reasonCode, String reasonLabel, String facts, String rule,
                                      Trigger trigger, Instant at) {
         return issue(moderatorId, userId, restriction, subjectId, subjectLabel, reasonCode, reasonLabel, facts, rule,
-                trigger, StatementWording.trigger(trigger.source(), trigger.noticeReceivedAt(), false), false, at);
+                trigger, StatementWording.trigger(trigger.source(), trigger.noticeReceivedAt(), false), false, null,
+                false, at);
     }
 
-    /** {@code automatedDecision}: the restriction itself was applied by automatic means (a hold). */
+    /**
+     * {@code automatedDecision}: the restriction itself was applied by automatic means (a hold).
+     * {@code endsAt}: when a time-limited restriction ends. {@code definitive}: a suspension said to be final.
+     */
     private StatementOfReasons issue(UUID moderatorId, UUID userId, Restriction restriction, UUID subjectId, String subjectLabel,
                                      String reasonCode, String reasonLabel, String facts, String rule,
-                                     Trigger trigger, String triggerText, boolean automatedDecision, Instant at) {
-        String kept = facts == null || facts.isBlank() ? null : facts.strip();
+                                     Trigger trigger, String triggerText, boolean automatedDecision, Instant endsAt,
+                                     boolean definitive, Instant at) {
+        String stripped = facts == null || facts.isBlank() ? null : facts.strip();
+        String kept = stripped == null || stripped.length() <= MAX_FACTS ? stripped : stripped.substring(0, MAX_FACTS - 1) + "…";
         UUID id = UuidV7.generate();
-        String summary = StatementWording.summary(restriction, subjectLabel);
+        String summary = StatementWording.summary(restriction, subjectLabel, endsAt, definitive);
         boolean automatedDetection = trigger.source() == DecisionSource.AUTOMATED_DETECTION;
         jdbc.update("""
                 INSERT INTO statement_of_reasons
                        (id, user_id, restriction, subject_id, subject_label, reason_code, summary_text, reason_label,
                         trigger_text, facts, ground, rule_text, source, automated_detection, automated_decision,
-                        notice_received_at, decided_at, decided_by)
+                        notice_received_at, decided_at, decided_by, ends_at)
                 VALUES (:id, :user, :restriction, :subject, :label, :reason, :summary, :reasonLabel,
                         :trigger, :facts, 'CONTRACTUAL', :rule, :source, :automatedDetection, :automatedDecision,
-                        :notice, :at, :moderator)
+                        :notice, :at, :moderator, :endsAt)
                 """, new MapSqlParameterSource("id", id)
                 .addValue("user", userId).addValue("restriction", restriction.name())
                 .addValue("subject", subjectId).addValue("label", subjectLabel).addValue("reason", reasonCode)
@@ -180,11 +225,12 @@ public class Statements {
                 .addValue("facts", kept).addValue("rule", rule).addValue("source", trigger.source().name())
                 .addValue("automatedDetection", automatedDetection).addValue("automatedDecision", automatedDecision)
                 .addValue("notice", trigger.noticeReceivedAt() == null ? null : Timestamp.from(trigger.noticeReceivedAt()))
-                .addValue("at", Timestamp.from(at)).addValue("moderator", moderatorId));
+                .addValue("at", Timestamp.from(at)).addValue("moderator", moderatorId)
+                .addValue("endsAt", endsAt == null ? null : Timestamp.from(endsAt)));
 
         StatementOfReasons statement = new StatementOfReasons(id, restriction, subjectId, subjectLabel, summary,
                 reasonCode, reasonLabel, kept, triggerText, DecisionGround.CONTRACTUAL, rule, trigger.source(),
-                automatedDetection, automatedDecision, trigger.noticeReceivedAt(), at, null, contestableUntil(at), null);
+                automatedDetection, automatedDecision, trigger.noticeReceivedAt(), at, null, endsAt, contestableUntil(at), null);
         // The address as it is now; an account already deleted has none to write to.
         jdbc.query("SELECT email FROM app_user WHERE id = :id AND deleted_at IS NULL",
                         new MapSqlParameterSource("id", userId), (rs, n) -> rs.getString("email"))
@@ -206,13 +252,16 @@ public class Statements {
             case MESSAGE_HIDDEN -> "Un de vos messages a été masqué";
             case ACCOUNT_SUSPENDED -> "Votre compte AutoX est suspendu";
             case DEALER_PAGE_HIDDEN -> "Votre page professionnelle est masquée";
+            case ACCOUNT_WARNED -> "Avertissement concernant votre compte AutoX";
+            case REPORTER_WARNED -> "Avertissement concernant vos signalements";
+            case REPORTS_DEPRIORITISED -> "Vos signalements seront examinés après les autres";
         };
     }
 
     private static final String SELECT = """
             SELECT s.id, s.restriction, s.subject_id, s.subject_label, s.summary_text, s.reason_code, s.reason_label,
                    s.facts, s.trigger_text, s.ground, s.rule_text, s.source, s.automated_detection,
-                   s.automated_decision, s.notice_received_at, s.decided_at, s.reversed_at,
+                   s.automated_decision, s.notice_received_at, s.decided_at, s.reversed_at, s.ends_at,
                    a.created_at AS appeal_at, a.decision AS appeal_decision, a.decided_at AS appeal_decided_at,
                    a.reasons AS appeal_reasons
               FROM statement_of_reasons s
@@ -222,12 +271,14 @@ public class Statements {
         Instant decided = rs.getTimestamp("decided_at").toInstant();
         Timestamp notice = rs.getTimestamp("notice_received_at");
         Timestamp reversed = rs.getTimestamp("reversed_at");
+        Timestamp ends = rs.getTimestamp("ends_at");
         return new StatementOfReasons(rs.getObject("id", UUID.class), Restriction.valueOf(rs.getString("restriction")),
                 rs.getObject("subject_id", UUID.class), rs.getString("subject_label"), rs.getString("summary_text"),
                 rs.getString("reason_code"), rs.getString("reason_label"), rs.getString("facts"),
                 rs.getString("trigger_text"), DecisionGround.valueOf(rs.getString("ground")), rs.getString("rule_text"),
                 DecisionSource.valueOf(rs.getString("source")), rs.getBoolean("automated_detection"),
                 rs.getBoolean("automated_decision"), notice == null ? null : notice.toInstant(), decided,
-                reversed == null ? null : reversed.toInstant(), contestableUntil(decided), Appeals.summary(rs));
+                reversed == null ? null : reversed.toInstant(), ends == null ? null : ends.toInstant(),
+                contestableUntil(decided), Appeals.summary(rs));
     }
 }

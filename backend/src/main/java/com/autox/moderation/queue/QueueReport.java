@@ -13,6 +13,8 @@ import java.util.UUID;
  * @param account     false for a notice from someone not signed in
  * @param goodFaith   whether the good-faith statement was ticked (listing reports)
  * @param record      the author's reports, this one included
+ * @param trustedFlagger      made by a trusted flagger (Art. 22), as the account was then
+ * @param deprioritisedUntil  until when its author's reports are at the bottom of the queue; null when they are not
  */
 @Schema(name = "ModerationQueueReport")
 public record QueueReport(
@@ -23,7 +25,9 @@ public record QueueReport(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String reporterName,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean account,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean goodFaith,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ReporterRecord record) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ReporterRecord record,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean trustedFlagger,
+        Instant deprioritisedUntil) {
 
     /**
      * @param total     every report by this person, on listings and messages

@@ -90,6 +90,13 @@ public class AdminUserController {
         return service.suspend(CurrentUser.id(token), id, request.reason());
     }
 
+    /** Makes the account a trusted flagger (DSA Art. 22), or no longer one. 409 when it already is (or is not). */
+    @PostMapping("/{id}/trusted-flagger")
+    public AdminUserActionResult setTrustedFlagger(@AuthenticationPrincipal Jwt token, @PathVariable UUID id,
+                                                   @Valid @RequestBody AdminUsers.TrustedFlaggerRequest request) {
+        return service.setTrustedFlagger(CurrentUser.id(token), id, request.trustedFlagger(), request.note());
+    }
+
     @PostMapping("/{id}/reactivate")
     public AdminUserActionResult reactivateUser(@AuthenticationPrincipal Jwt token, @PathVariable UUID id,
                                             @Valid @RequestBody(required = false) ReactivateUserRequest request) {

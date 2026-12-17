@@ -77,6 +77,37 @@ public class AdminQueueController {
         return queue.appeal(CurrentUser.id(token), id);
     }
 
+    /** An account's detail panel: the step suggested about it, and what it rests on. */
+    @GetMapping("/accounts/{id}")
+    public com.autox.moderation.queue.QueueAccount moderationQueueAccount(@PathVariable UUID id) {
+        return queue.account(id);
+    }
+
+    /** What applying or dismissing a step takes: the step, as a guard, and the moderator's words. */
+    public record AccountStepRequest(@jakarta.validation.constraints.NotNull com.autox.moderation.queue.AccountStep step,
+                                     @jakarta.validation.constraints.Size(max = 1000) String message) {
+    }
+
+    /**
+     * Applies the step suggested: a warning, a suspension, or reports at the bottom for 90 days. The person
+     * receives a statement of reasons with {@code message}, if any, and can contest it. 409 when that step
+     * is not suggested now.
+     */
+    @PostMapping("/accounts/{id}/apply")
+    public ResponseEntity<Void> applyAccountStep(@AuthenticationPrincipal Jwt token, @PathVariable UUID id,
+                                                 @Valid @RequestBody AccountStepRequest request) {
+        queue.applyStep(CurrentUser.id(token), id, request.step(), request.message());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** « Ne rien faire »: the suggestion goes until something new calls for it. {@code message}: an internal note. */
+    @PostMapping("/accounts/{id}/dismiss")
+    public ResponseEntity<Void> dismissAccountStep(@AuthenticationPrincipal Jwt token, @PathVariable UUID id,
+                                                   @Valid @RequestBody AccountStepRequest request) {
+        queue.dismissStep(CurrentUser.id(token), id, request.step(), request.message());
+        return ResponseEntity.noContent().build();
+    }
+
     /**
      * The listing stays: accepted if it awaits review, its open reports dismissed (each reporter told).
      * 409 when there is nothing to decide.

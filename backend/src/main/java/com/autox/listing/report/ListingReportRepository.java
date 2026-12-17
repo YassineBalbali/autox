@@ -32,8 +32,10 @@ public class ListingReportRepository {
     /** Files a report. False when this person has already reported this listing. */
     public boolean insert(UUID listingId, UUID reporterId, ListingReportReason reason, String note, Instant now) {
         return jdbc.update("""
-                INSERT INTO listing_report (id, listing_id, reporter_id, reason, note, created_at, good_faith)
-                     VALUES (:id, :listing, :reporter, :reason, :note, :now, TRUE)
+                INSERT INTO listing_report (id, listing_id, reporter_id, reason, note, created_at, good_faith,
+                                            trusted_flagger)
+                     VALUES (:id, :listing, :reporter, :reason, :note, :now, TRUE,
+                             (SELECT trusted_flagger FROM app_user WHERE id = :reporter))
                 ON CONFLICT (listing_id, reporter_id) DO NOTHING
                 """, new MapSqlParameterSource("id", UuidV7.generate())
                 .addValue("listing", listingId).addValue("reporter", reporterId)

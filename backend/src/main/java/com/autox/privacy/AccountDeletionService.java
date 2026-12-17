@@ -121,6 +121,8 @@ public class AccountDeletionService {
         jdbc.update("DELETE FROM saved_search WHERE user_id = :id", params);
         // The decisions they were told about: theirs to read, and nobody's once they are gone.
         jdbc.update("DELETE FROM statement_of_reasons WHERE user_id = :id", params);
+        // Suggestions about them a moderator dismissed (M6): nothing left to suggest about.
+        jdbc.update("DELETE FROM account_suggestion_dismissal WHERE user_id = :id", params);
         // Their appeals, against those decisions (gone with them above) or against dismissed reports.
         jdbc.update("DELETE FROM moderation_appeal WHERE appellant_id = :id", params);
         jdbc.update("DELETE FROM refresh_token WHERE user_id = :id", params);

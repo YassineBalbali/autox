@@ -19,6 +19,18 @@ public final class TransparencyFormat {
     private TransparencyFormat() {
     }
 
+    /**
+     * Whether a statement belongs in the database: a restriction of content or of an account. A warning
+     * restricts nothing, and reports examined later are about how we read someone's notices (Art. 23),
+     * not a decision on their content or their account.
+     */
+    public static boolean exported(Restriction restriction) {
+        return switch (restriction) {
+            case LISTING_REJECTED, LISTING_REMOVED, LISTING_HELD, MESSAGE_HIDDEN, ACCOUNT_SUSPENDED, DEALER_PAGE_HIDDEN -> true;
+            case ACCOUNT_WARNED, REPORTER_WARNED, REPORTS_DEPRIORITISED -> false;
+        };
+    }
+
     public static Map<String, Object> of(StatementOfReasons statement) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("puid", statement.id().toString());
@@ -26,6 +38,8 @@ public final class TransparencyFormat {
             case LISTING_REJECTED, LISTING_REMOVED -> out.put("decision_visibility", List.of("DECISION_VISIBILITY_CONTENT_REMOVED"));
             case MESSAGE_HIDDEN, DEALER_PAGE_HIDDEN, LISTING_HELD -> out.put("decision_visibility", List.of("DECISION_VISIBILITY_CONTENT_DISABLED"));
             case ACCOUNT_SUSPENDED -> out.put("decision_account", "DECISION_ACCOUNT_SUSPENDED");
+            case ACCOUNT_WARNED, REPORTER_WARNED, REPORTS_DEPRIORITISED ->
+                    throw new IllegalArgumentException(statement.restriction() + " is not exported (see exported)");
         }
         if (statement.ground() == DecisionGround.ILLEGAL) {
             out.put("decision_ground", "DECISION_GROUND_ILLEGAL_CONTENT");
@@ -40,7 +54,7 @@ public final class TransparencyFormat {
         out.put("content_type", switch (statement.restriction()) {
             case LISTING_REJECTED, LISTING_REMOVED, LISTING_HELD -> List.of("CONTENT_TYPE_PRODUCT", "CONTENT_TYPE_TEXT", "CONTENT_TYPE_IMAGE");
             case MESSAGE_HIDDEN, DEALER_PAGE_HIDDEN -> List.of("CONTENT_TYPE_TEXT");
-            case ACCOUNT_SUSPENDED -> List.of("CONTENT_TYPE_OTHER");
+            case ACCOUNT_SUSPENDED, ACCOUNT_WARNED, REPORTER_WARNED, REPORTS_DEPRIORITISED -> List.of("CONTENT_TYPE_OTHER");
         });
         if (statement.restriction() == Restriction.ACCOUNT_SUSPENDED) {
             out.put("content_type_other", "Compte utilisateur");

@@ -25,6 +25,7 @@ import com.autox.user.UserStatus;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -103,6 +104,26 @@ public class AdminUserService {
      */
     @Transactional
     public AdminUserActionResult suspend(UUID actorId, UUID userId, String reason) {
+        return suspend(actorId, userId, reason,
+                (actor, target, now) -> statements.suspension(actor.getId(), target.getId(), reason.trim(), now));
+    }
+
+    /**
+     * A suspension the repeat-offender ladder suggested (decision D11), decided by an administrator: for
+     * 30 days when {@code endsAt} is set, otherwise definitive. {@code facts}: what the person reads.
+     */
+    @Transactional
+    public AdminUserActionResult suspendForRepeatedRemovals(UUID actorId, UUID userId, String facts,
+                                                            java.time.Duration length) {
+        return suspend(actorId, userId, facts, (actor, target, now) -> statements.ladderSuspension(actor.getId(),
+                target.getId(), facts, length == null ? null : now.plus(length), now));
+    }
+
+    private interface SuspensionStatement {
+        void issue(AppUser actor, AppUser target, Instant now);
+    }
+
+    private AdminUserActionResult suspend(UUID actorId, UUID userId, String reason, SuspensionStatement statement) {
         List<AppUser> locked = users.lockAdministratorsAnd(userId);
         AppUser target = targetIn(locked, userId);
         AppUser actor = requirePermitted(actorId, target, locked, true);
@@ -115,11 +136,71 @@ public class AdminUserService {
         // S6: its phone and e-mail, as they are now, to recognise them on a new account.
         contacts.refresh(target.getId());
         int revoked = refreshTokens.revokeAllSessions(target.getId(), TokenRevocationReason.ADMIN_REVOKED);
-        record(actor, target, AdminUserAction.Type.SUSPEND, reason.trim(), previous.name(), UserStatus.SUSPENDED.name());
+        record(actor, target, AdminUserAction.Type.SUSPEND, truncated(reason.trim()), previous.name(),
+                UserStatus.SUSPENDED.name());
         // The reason is the statement's facts: the account holder reads it as written.
-        statements.suspension(actor.getId(), target.getId(), reason.trim(), Instant.now());
+        statement.issue(actor, target, Instant.now());
         log.warn("Admin {} suspended user {}; {} session(s) revoked", actor.getId(), target.getId(), revoked);
         return result(target, revoked);
+    }
+
+    /**
+     * A 30-day suspension has run its course: the account is back to the status it had. Logged in the
+     * administration log under the administrator who decided the suspension, since its end was part of
+     * that decision; the statement is not reversed, the decision stood.
+     *
+     * @return false when there was nothing to end (reactivated meanwhile, or suspended again without an end)
+     */
+    @Transactional
+    public boolean endSuspension(UUID userId, Instant now) {
+        List<AppUser> locked = users.lockAdministratorsAnd(userId);
+        AppUser target = locked.stream().filter(user -> user.getId().equals(userId)).findFirst().orElse(null);
+        if (target == null || target.getStatus() != UserStatus.SUSPENDED || target.getDeletedAt() != null) {
+            return false;
+        }
+        Optional<UUID> decidedBy = reads.endedSuspensionDecidedBy(userId, now);
+        if (decidedBy.isEmpty()) {
+            return false;
+        }
+        AppUser actor = users.findById(decidedBy.get()).orElseThrow();
+        UserStatus restored = actions.findLatestSuspension(target.getId())
+                .map(suspension -> UserStatus.valueOf(suspension.getPreviousValue()))
+                .orElse(target.isEmailVerified() ? UserStatus.ACTIVE : UserStatus.PENDING_VERIFICATION);
+        if (restored == UserStatus.PENDING_VERIFICATION && target.isEmailVerified()) {
+            restored = UserStatus.ACTIVE;
+        }
+        target.setStatus(restored);
+        record(actor, target, AdminUserAction.Type.REACTIVATE, "Fin de la suspension de 30 jours.",
+                UserStatus.SUSPENDED.name(), restored.name());
+        log.info("The 30-day suspension of user {} ended", target.getId());
+        return true;
+    }
+
+    /**
+     * Makes an account a trusted flagger (DSA Art. 22), or no longer one: its reports go first in the
+     * queue, with a badge. Readiness only: no such organisation reports to AutoX today.
+     */
+    @Transactional
+    public AdminUserActionResult setTrustedFlagger(UUID actorId, UUID userId, boolean trustedFlagger, String note) {
+        List<AppUser> locked = users.lockAdministratorsAnd(userId);
+        AppUser target = targetIn(locked, userId);
+        AppUser actor = requirePermitted(actorId, target, locked, false);
+        if (target.isTrustedFlagger() == trustedFlagger) {
+            throw ApiException.conflict(trustedFlagger ? "This account is already a trusted flagger."
+                    : "This account is not a trusted flagger.");
+        }
+        target.setTrustedFlagger(trustedFlagger);
+        record(actor, target, trustedFlagger ? AdminUserAction.Type.GRANT_TRUSTED_FLAGGER
+                        : AdminUserAction.Type.REVOKE_TRUSTED_FLAGGER, blankToNull(note),
+                Boolean.toString(!trustedFlagger), Boolean.toString(trustedFlagger));
+        log.warn("Admin {} {} user {} as a trusted flagger", actor.getId(), trustedFlagger ? "marked" : "unmarked",
+                target.getId());
+        return result(target, 0);
+    }
+
+    /** The administration log's reason column holds 2 000 characters. */
+    private static String truncated(String text) {
+        return text.length() <= 2000 ? text : text.substring(0, 1999) + "…";
     }
 
     /**
@@ -385,7 +466,9 @@ public class AdminUserService {
                                         .map(entry -> new AdminPros.ProVerificationEntry(entry.decision(),
                                                 entry.adminEmail(), entry.reason(), entry.companyName(),
                                                 entry.registrationNumber(), entry.at()))
-                                        .toList()));
+                                        .toList()),
+                user.isTrustedFlagger(),
+                user.getStatus() == UserStatus.SUSPENDED ? reads.suspendedUntil(user.getId()).orElse(null) : null);
     }
 
     private static String blankToNull(String text) {

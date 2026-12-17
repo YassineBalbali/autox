@@ -20,5 +20,7 @@ public enum EmailType {
     /** The answer to an appeal (DSA Art. 20(5)). */
     APPEAL_DECIDED,
     /** Listings held before publication for more than a day, to the administrators (D3). */
-    HELD_LISTINGS_ALERT
+    HELD_LISTINGS_ALERT,
+    /** The administrators' alert at 80 % of the daily allowance (decision D8). */
+    EMAIL_BUDGET_ALERT
 }

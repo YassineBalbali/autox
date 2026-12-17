@@ -17,6 +17,7 @@ class StatementWordingTest {
 
     private static final Path WEB_REASONS = Path.of("..", "frontend", "src", "app", "shared", "listing", "moderation.fr.ts");
     private static final Path LABELS = Path.of("..", "frontend", "labels.fr.json");
+    private static final Path TERMS = Path.of("..", "frontend", "src", "app", "features", "info", "terms-page.ts");
 
     @Test
     @DisplayName("a listing's reason reads as on the seller's « Mes annonces »")
@@ -47,6 +48,24 @@ class StatementWordingTest {
         }
         assertThat(StatementWording.listingRule(ModerationReason.OTHER)).contains("articles 3").contains("et 4");
         assertThat(StatementWording.accountRule()).contains("article 5");
+    }
+
+    @Test
+    @DisplayName("the ladder's and the reporters' rules quote the terms, article 5, word for word")
+    void accountRulesAreInTheTerms() throws Exception {
+        String terms = Files.readString(TERMS).replaceAll("\\s+", " ");
+        assertThat(terms).contains(StatementWording.LADDER_SENTENCE).contains(StatementWording.REPORTER_SENTENCE);
+        assertThat(StatementWording.ladderRule()).contains("article 5").contains(StatementWording.LADDER_SENTENCE);
+        assertThat(StatementWording.reporterRule()).contains(StatementWording.REPORTER_SENTENCE);
+    }
+
+    @Test
+    @DisplayName("every restriction has its label, shared with the web and the app")
+    void restrictionLabels() throws Exception {
+        JsonNode labels = new ObjectMapper().readTree(Files.readString(LABELS)).at("/enums/Restriction");
+        for (Restriction restriction : Restriction.values()) {
+            assertThat(labels.get(restriction.name())).as(restriction.name()).isNotNull();
+        }
     }
 
     @Test

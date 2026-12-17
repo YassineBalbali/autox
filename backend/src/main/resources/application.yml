@@ -172,6 +172,10 @@ autox:
     # because every URL the user sees is — it must match the Angular route exactly, since a
     # mismatch produces a link that reaches the app and renders nothing.
     password-reset-url: ${AUTOX_PASSWORD_RESET_URL:http://localhost:4200/reinitialiser-mot-de-passe}
+    # Brevo's free plan: 300 e-mails a day. Past 80 % in the last 24 hours, the administrators
+    # get one alert (EmailBudget). Nothing is held back: past the limit Brevo refuses, and the
+    # outbox retries each e-mail for a few hours before giving up.
+    daily-limit: ${AUTOX_MAIL_DAILY_LIMIT:300}
 
   public-api:
     # Per-IP limit on the unauthenticated GETs (search, listing detail, reference).
@@ -248,11 +252,23 @@ autox:
     detection-backfill-cron: ${AUTOX_SCHEDULE_DETECTION_BACKFILL:0 */5 * * * *}
     # Held listings past 24 hours: the seller's statement and the administrators' alert (HeldListings).
     held-listings-cron: ${AUTOX_SCHEDULE_HELD_LISTINGS:0 */15 * * * *}
+    # 30-day suspensions that have run their course: the account is reactivated (SuspensionEnds).
+    suspension-ends-cron: ${AUTOX_SCHEDULE_SUSPENSION_ENDS:0 35 * * * *}
+    # The e-mail count of the last 24 hours against the daily limit (EmailBudget).
+    email-budget-cron: ${AUTOX_SCHEDULE_EMAIL_BUDGET:0 */10 * * * *}
+    # The transparency figures: the current year refreshed, closed years frozen. Paris time,
+    # before the 04:20 retention sweep deletes a year's oldest decisions.
+    transparency-cron: ${AUTOX_SCHEDULE_TRANSPARENCY:0 15 0 * * *}
 
   # Per account, in fixed windows. A reply costs one message; starting a conversation costs
   # one conversation and one message. Twenty messages in ten minutes is more than anyone types
   # to one buyer, and ten new conversations a day is a buyer shortlisting cars, not a spammer
   # writing to every seller. Over either: 429 RATE_LIMITED with Retry-After.
+  transparency:
+    # The public launch day (YYYY-MM-DD). Unset, or still to come, every figure on the
+    # transparency page is labelled as the demo period; in the launch year, figures start on it.
+    launch-date: ${AUTOX_LAUNCH_DATE:}
+
   detection:
     # Key of the keyed hash of phone numbers and e-mail addresses (S6), at least 32 bytes. No
     # default on purpose; generate one with `openssl rand -base64 48`. Changing it makes every

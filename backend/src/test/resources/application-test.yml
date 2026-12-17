@@ -94,6 +94,9 @@ autox:
     auth-maintenance-cron: "-"
     detection-backfill-cron: "-"
     held-listings-cron: "-"
+    suspension-ends-cron: "-"
+    email-budget-cron: "-"
+    transparency-cron: "-"
     # Interval jobs cannot be switched off by configuration; ten years is never, for a test run.
     image-cleanup-initial-delay: P3650D
     image-cleanup-interval: P3650D

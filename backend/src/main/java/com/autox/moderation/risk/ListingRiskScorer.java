@@ -433,6 +433,14 @@ public class ListingRiskScorer {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("A risk reason could not be written as JSON", e);
         }
+        // The yearly figures count flags: one each time a listing crosses the line, not each rescoring.
+        Instant now = clock.instant();
+        boolean wasFlagged = jdbc.query("SELECT score FROM listing_risk WHERE listing_id = :id",
+                        new MapSqlParameterSource("id", assessment.listingId()), (rs, n) -> rs.getInt("score"))
+                .stream().anyMatch(previous -> previous >= FLAG_AT);
+        if (assessment.score() >= FLAG_AT && !wasFlagged) {
+            recordEvent(jdbc, assessment.listingId(), "FLAGGED", assessment.score(), now);
+        }
         jdbc.update("""
                 INSERT INTO listing_risk (listing_id, score, reasons, computed_at, version)
                 VALUES (:id, :score, CAST(:reasons AS jsonb), :at, :version)
@@ -442,8 +450,20 @@ public class ListingRiskScorer {
                 new MapSqlParameterSource("id", assessment.listingId())
                         .addValue("score", assessment.score())
                         .addValue("reasons", body)
-                        .addValue("at", Timestamp.from(clock.instant()))
+                        .addValue("at", Timestamp.from(now))
                         .addValue("version", VERSION));
+    }
+
+    /** A listing held before publication, for the transparency figures. In the caller's transaction. */
+    public void recordHold(UUID listingId, int score) {
+        recordEvent(jdbc, listingId, "HELD", score, clock.instant());
+    }
+
+    /** A flag or a hold, for the transparency figures ({@code detection_event}). */
+    static void recordEvent(NamedParameterJdbcTemplate jdbc, UUID listingId, String kind, int score, Instant at) {
+        jdbc.update("INSERT INTO detection_event (listing_id, kind, score, at) VALUES (:id, :kind, :score, :at)",
+                new MapSqlParameterSource("id", listingId).addValue("kind", kind).addValue("score", score)
+                        .addValue("at", Timestamp.from(at)));
     }
 
     /** What the signals read about the listing and its seller, in one query. */

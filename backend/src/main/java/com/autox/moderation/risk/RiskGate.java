@@ -57,6 +57,11 @@ public class RiskGate {
                 || returningSuspended;
     }
 
+    /** The listing was held on this assessment: kept for the yearly figures. */
+    public void recordHold(UUID listingId, ListingRiskScorer.Assessment assessment) {
+        scorer.recordHold(listingId, assessment.score());
+    }
+
     /** Scores the listing as it stands in the current transaction. Empty when scoring failed. */
     public Optional<ListingRiskScorer.Assessment> screen(UUID listingId) {
         Connection connection = DataSourceUtils.getConnection(dataSource);

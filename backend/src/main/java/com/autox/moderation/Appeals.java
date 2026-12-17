@@ -262,8 +262,22 @@ public class Appeals {
                         new MapSqlParameterSource("id", statement.subjectId()));
                 statements.reversed(statement.subjectId(), Set.of(Restriction.MESSAGE_HIDDEN), now);
             }
-            case ACCOUNT_SUSPENDED -> users.reactivate(adminId, statement.subjectId(), note);
+            case ACCOUNT_SUSPENDED -> {
+                String status = jdbc.query("SELECT status FROM app_user WHERE id = :id",
+                        new MapSqlParameterSource("id", statement.subjectId()), (rs, n) -> rs.getString(1))
+                        .stream().findFirst().orElse(null);
+                if ("SUSPENDED".equals(status)) {
+                    users.reactivate(adminId, statement.subjectId(), note);
+                } else {
+                    // A 30-day suspension already over: the statement alone says it, and the ladder forgets the step.
+                    statements.reversed(statement.subjectId(), Set.of(Restriction.ACCOUNT_SUSPENDED), now);
+                }
+            }
             case DEALER_PAGE_HIDDEN -> users.showDealerPage(adminId, statement.subjectId(), note);
+            // Nothing else to undo: the statement reversed, the step no longer counts (and reports
+            // deprioritised go back to their usual place at once).
+            case ACCOUNT_WARNED, REPORTER_WARNED, REPORTS_DEPRIORITISED ->
+                    statements.reversed(statement.subjectId(), Set.of(statement.restriction()), now);
         }
     }
 
@@ -274,6 +288,8 @@ public class Appeals {
             case MESSAGE_HIDDEN -> "votre message est de nouveau visible.";
             case ACCOUNT_SUSPENDED -> "votre compte est réactivé.";
             case DEALER_PAGE_HIDDEN -> "votre page professionnelle est de nouveau visible.";
+            case ACCOUNT_WARNED, REPORTER_WARNED -> "l’avertissement est retiré de votre dossier.";
+            case REPORTS_DEPRIORITISED -> "vos signalements sont de nouveau examinés dans l’ordre habituel.";
         };
     }
 

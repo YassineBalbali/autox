@@ -92,6 +92,29 @@ class AdminUserRepository {
                 new MapSqlParameterSource("id", userId), String.class).stream().findFirst().orElse(null);
     }
 
+    /** The suspension in force: its latest statement, not reversed. */
+    private static final String CURRENT_SUSPENSION = """
+            SELECT s.ends_at, s.decided_by FROM statement_of_reasons s
+             WHERE s.user_id = :id AND s.restriction = 'ACCOUNT_SUSPENDED' AND s.reversed_at IS NULL
+             ORDER BY s.decided_at DESC, s.id DESC LIMIT 1""";
+
+    /** When the account's suspension ends; empty when it has no end. */
+    java.util.Optional<java.time.Instant> suspendedUntil(UUID userId) {
+        return jdbc.query(CURRENT_SUSPENSION, new MapSqlParameterSource("id", userId),
+                        (rs, n) -> rs.getTimestamp("ends_at"))
+                .stream().filter(java.util.Objects::nonNull).map(java.sql.Timestamp::toInstant).findFirst();
+    }
+
+    /** Who decided the account's suspension, when it is one that has ended by {@code now}. */
+    java.util.Optional<UUID> endedSuspensionDecidedBy(UUID userId, java.time.Instant now) {
+        return jdbc.query(CURRENT_SUSPENSION, new MapSqlParameterSource("id", userId),
+                        (rs, n) -> {
+                            java.sql.Timestamp ends = rs.getTimestamp("ends_at");
+                            return ends != null && !ends.toInstant().isAfter(now) ? rs.getObject("decided_by", UUID.class) : null;
+                        })
+                .stream().filter(java.util.Objects::nonNull).findFirst();
+    }
+
     boolean isDemoAccount(UUID userId) {
         Boolean demo = jdbc.queryForObject("SELECT " + isDemo() + " FROM app_user u WHERE u.id = :id",
                 new MapSqlParameterSource("id", userId), Boolean.class);

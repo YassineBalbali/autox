@@ -111,6 +111,8 @@ public class SecurityConfig {
                         // Vocabularies a client needs before it can render a login form, let
                         // alone a search form. Public for the same reason the search is.
                         .requestMatchers(HttpMethod.GET, "/api/v1/reference/**").permitAll()
+                        // The yearly transparency figures (DSA Art. 15 and 24): counts only, for anyone.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/transparency").permitAll()
                         // The search bar's suggestions, typed by anyone who can search.
                         .requestMatchers(HttpMethod.GET, "/api/v1/catalogue/suggestions").permitAll()
                         // Natural-language search: describing a car is searching for one. A POST

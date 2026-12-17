@@ -1,5 +1,6 @@
 package com.autox.admin;
 
+import com.autox.mail.EmailBudget;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -28,9 +29,11 @@ public class AdminStatsController {
     private static final CacheControl CACHE = CacheControl.noStore();
 
     private final AdminStatsService stats;
+    private final EmailBudget emailBudget;
 
-    public AdminStatsController(AdminStatsService stats) {
+    public AdminStatsController(AdminStatsService stats, EmailBudget emailBudget) {
         this.stats = stats;
+        this.emailBudget = emailBudget;
     }
 
     /**
@@ -40,5 +43,14 @@ public class AdminStatsController {
     @GetMapping
     public ResponseEntity<AdminStats> stats(@RequestParam(defaultValue = "WEEK") DashboardPeriod period) {
         return ResponseEntity.ok().cacheControl(CACHE).body(stats.stats(period));
+    }
+
+    /**
+     * Decision D8: the e-mails sent in the last 24 hours against the provider's daily allowance, and
+     * the count at which the administrators are alerted. Not cached: it is one count.
+     */
+    @GetMapping("/email-budget")
+    public ResponseEntity<EmailBudget.Usage> emailBudget() {
+        return ResponseEntity.ok().cacheControl(CACHE).body(emailBudget.usage());
     }
 }

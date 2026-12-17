@@ -522,6 +522,7 @@ public class ListingService {
                 .filter(assessment -> listing.getModerationStatus() != ModerationStatus.APPROVED)
                 .ifPresent(assessment -> {
                     listing.hold(Instant.now());
+                    gate.recordHold(listing.getId(), assessment);
                     log.info("Listing {} held before publication: score {} ({})", listing.getId(),
                             assessment.score(), assessment.reasons().stream()
                                     .map(reason -> reason.signal().label()).distinct().toList());

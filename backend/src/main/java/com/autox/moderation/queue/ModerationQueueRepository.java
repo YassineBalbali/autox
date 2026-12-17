@@ -29,34 +29,39 @@ class ModerationQueueRepository {
     static final int PER_REPORT = 20;
     /** What a hold before publication adds: a held listing is off the site until someone decides (D3). */
     static final int HELD = 1000;
+    /** What a trusted flagger's report adds (Art. 22): after held listings, before everything else. */
+    static final int TRUSTED = 500;
+    /**
+     * What a row loses when its only reason to be here is reports from people whose reports are at the
+     * bottom for now (Art. 23(2)): it goes after everything else, and is still decided.
+     */
+    static final int LOW = 1000;
     /** An appeal's priority: as a listing just flagged. */
     static final int APPEAL = ListingRiskScorer.FLAG_AT;
+    /** A suggestion about an account: as an appeal. */
+    static final int ACCOUNT = APPEAL;
 
-    private static final String ITEMS = """
-            WITH rep AS (
-                SELECT listing_id, count(*) AS n, min(created_at) AS first_at,
-                       string_agg(DISTINCT reason, ',') AS reasons
-                  FROM listing_report WHERE resolution IS NULL GROUP BY listing_id
+    private static final String ITEMS = "WITH " + AccountSuggestions.CTES + """
+            , rep AS (
+                SELECT r.listing_id, count(*) AS n, min(r.created_at) AS first_at,
+                       string_agg(DISTINCT r.reason, ',') AS reasons,
+                       count(*) FILTER (WHERE r.trusted_flagger) AS trusted,
+                       count(*) FILTER (WHERE NOT r.trusted_flagger
+                                          AND r.reporter_id IN (SELECT user_id FROM deprioritised)) AS low
+                  FROM listing_report r WHERE r.resolution IS NULL GROUP BY r.listing_id
             ), mrep AS (
-                SELECT message_id, count(*) AS n, min(created_at) AS first_at,
-                       string_agg(DISTINCT reason, ',') AS reasons
-                  FROM message_report WHERE resolution IS NULL GROUP BY message_id
-            ), items AS (
-                SELECT 'LISTING' AS kind, l.id, l.id AS listing_id,
-                       (l.status = 'ACTIVE' AND l.moderation_status = 'NOT_REVIEWED') AS pending,
-                       (l.status = 'ACTIVE' AND l.moderation_status = 'NOT_REVIEWED'
-                            AND (SELECT ma.action FROM moderation_action ma WHERE ma.listing_id = l.id
-                                  ORDER BY ma.created_at DESC, ma.id DESC LIMIT 1) IN ('APPROVE', 'REINSTATE'))
-                           AS edited,
-                       (l.status = 'PENDING_REVIEW') AS held,
-                       coalesce(rep.n, 0) AS reports, rep.reasons, rk.score AS risk_score,
-                       coalesce(rk.score, 0) + :perReport * coalesce(rep.n, 0)
-                           + CASE WHEN l.status = 'PENDING_REVIEW' THEN :held ELSE 0 END AS priority,
-                       least(rep.first_at, l.held_at,
-                             CASE WHEN l.status = 'ACTIVE' AND l.moderation_status = 'NOT_REVIEWED'
-                                  THEN coalesce(l.published_at, l.created_at) END) AS waiting_since,
-                       l.title, l.price_amount, l.price_currency_code, l.leasing_monthly,
-                       s.display_name AS person_name, s.role AS person_role, NULL::text AS excerpt
+                SELECT r.message_id, count(*) AS n, min(r.created_at) AS first_at,
+                       string_agg(DISTINCT r.reason, ',') AS reasons,
+                       count(*) FILTER (WHERE r.trusted_flagger) AS trusted,
+                       count(*) FILTER (WHERE NOT r.trusted_flagger
+                                          AND r.reporter_id IN (SELECT user_id FROM deprioritised)) AS low
+                  FROM message_report r WHERE r.resolution IS NULL GROUP BY r.message_id
+            ), listing_rows AS (
+                SELECT l.*, s.display_name AS person_name, s.role AS person_role,
+                       rep.n AS rep_n, rep.first_at AS rep_first_at, rep.reasons AS rep_reasons,
+                       coalesce(rep.trusted, 0) AS rep_trusted, coalesce(rep.low, 0) AS rep_low, rk.score AS risk_score,
+                       (l.status = 'ACTIVE' AND l.moderation_status = 'NOT_REVIEWED') AS is_pending,
+                       (l.status = 'PENDING_REVIEW') AS is_held
                   FROM listing l
                   JOIN app_user s ON s.id = l.seller_id
                   LEFT JOIN rep ON rep.listing_id = l.id
@@ -64,11 +69,38 @@ class ModerationQueueRepository {
                  WHERE l.deleted_at IS NULL
                    AND ((l.status = 'ACTIVE' AND l.moderation_status = 'NOT_REVIEWED')
                         OR l.status = 'PENDING_REVIEW' OR rep.n > 0)
+            ), items AS (
+                SELECT 'LISTING' AS kind, l.id, l.id AS listing_id,
+                       l.is_pending AS pending,
+                       (l.is_pending
+                            AND (SELECT ma.action FROM moderation_action ma WHERE ma.listing_id = l.id
+                                  ORDER BY ma.created_at DESC, ma.id DESC LIMIT 1) IN ('APPROVE', 'REINSTATE'))
+                           AS edited,
+                       l.is_held AS held,
+                       coalesce(l.rep_n, 0) AS reports, l.rep_reasons AS reasons, l.risk_score,
+                       coalesce(l.risk_score, 0) + :perReport * (coalesce(l.rep_n, 0) - l.rep_low)
+                           + CASE WHEN l.is_held THEN :held ELSE 0 END
+                           + CASE WHEN l.rep_trusted > 0 THEN :trusted ELSE 0 END
+                           - CASE WHEN l.rep_n > 0 AND l.rep_n = l.rep_low AND NOT l.is_held AND NOT l.is_pending
+                                       AND coalesce(l.risk_score, 0) < :flagAt THEN :low ELSE 0 END AS priority,
+                       least(l.rep_first_at, l.held_at,
+                             CASE WHEN l.is_pending THEN coalesce(l.published_at, l.created_at) END) AS waiting_since,
+                       l.title, l.price_amount, l.price_currency_code, l.leasing_monthly,
+                       l.person_name, l.person_role, NULL::text AS excerpt,
+                       l.rep_trusted > 0 AS trusted,
+                       (l.rep_n > 0 AND l.rep_n = l.rep_low AND NOT l.is_held AND NOT l.is_pending
+                            AND coalesce(l.risk_score, 0) < :flagAt) AS low,
+                       NULL::text AS suggestion
+                  FROM listing_rows l
                 UNION ALL
                 SELECT 'MESSAGE', m.id, c.listing_id, false, false, false,
-                       mrep.n, mrep.reasons, NULL, :perReport * mrep.n, mrep.first_at,
+                       mrep.n, mrep.reasons, NULL,
+                       :perReport * (mrep.n - mrep.low) + CASE WHEN mrep.trusted > 0 THEN :trusted ELSE 0 END
+                           - CASE WHEN mrep.n = mrep.low THEN :low ELSE 0 END,
+                       mrep.first_at,
                        cl.title, NULL, NULL, NULL,
-                       su.display_name, su.role, m.body
+                       su.display_name, su.role, m.body,
+                       mrep.trusted > 0, mrep.n = mrep.low, NULL
                   FROM mrep
                   JOIN message m ON m.id = mrep.message_id
                   JOIN conversation c ON c.id = m.conversation_id
@@ -78,7 +110,8 @@ class ModerationQueueRepository {
                 SELECT 'APPEAL', a.id, coalesce(sl.id, lr.listing_id, c.listing_id), false, false, false,
                        0, NULL, NULL, :appeal, a.created_at,
                        coalesce(sl.title, ll.title, ml.title, ''), NULL, NULL, NULL,
-                       coalesce(u.display_name, lr.reporter_name), u.role, a.text
+                       coalesce(u.display_name, lr.reporter_name), u.role, a.text,
+                       false, false, NULL
                   FROM moderation_appeal a
                   LEFT JOIN app_user u ON u.id = a.appellant_id
                   LEFT JOIN statement_of_reasons st ON st.id = a.statement_id
@@ -91,6 +124,16 @@ class ModerationQueueRepository {
                   LEFT JOIN conversation c ON c.id = m.conversation_id
                   LEFT JOIN listing ml ON ml.id = c.listing_id
                  WHERE a.decision IS NULL
+                UNION ALL
+                -- One row per account: the sellers' ladder before the reporters' rule when both apply.
+                SELECT 'ACCOUNT', sg.user_id, NULL, false, false, false,
+                       0, NULL, NULL, :account, sg.since,
+                       au.display_name, NULL, NULL, NULL,
+                       au.display_name, au.role, NULL,
+                       false, false, sg.step
+                  FROM (SELECT DISTINCT ON (user_id) user_id, step, since FROM suggestion
+                         ORDER BY user_id, kind DESC) sg
+                  JOIN app_user au ON au.id = sg.user_id
             )
             """;
 
@@ -103,6 +146,7 @@ class ModerationQueueRepository {
             case FLAGGED -> "kind = 'LISTING' AND risk_score >= " + ListingRiskScorer.FLAG_AT;
             case MESSAGES -> "kind = 'MESSAGE'";
             case APPEALS -> "kind = 'APPEAL'";
+            case ACCOUNTS -> "kind = 'ACCOUNT'";
         };
     }
 
@@ -110,7 +154,7 @@ class ModerationQueueRepository {
                int reports,
                List<String> reasons, Integer riskScore, int priority, Instant waitingSince, String title,
                Long priceAmount, String currencyCode, Long leasingMonthly, String personName,
-               UserRole personRole, String excerpt) {
+               UserRole personRole, String excerpt, boolean trusted, boolean low, AccountStep suggestion) {
     }
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -166,6 +210,8 @@ class ModerationQueueRepository {
 
     private static MapSqlParameterSource params(QueueFilter filter) {
         return new MapSqlParameterSource("perReport", PER_REPORT).addValue("appeal", APPEAL).addValue("held", HELD)
+                .addValue("trusted", TRUSTED).addValue("low", LOW).addValue("account", ACCOUNT)
+                .addValue("flagAt", ListingRiskScorer.FLAG_AT)
                 .addValue("reason", filter.reason())
                 .addValue("role", filter.personRole() == null ? null : filter.personRole().name());
     }
@@ -193,7 +239,10 @@ class ModerationQueueRepository {
                 rs.getObject("leasing_monthly", Long.class),
                 rs.getString("person_name"),
                 role == null ? null : UserRole.valueOf(role),
-                rs.getString("excerpt"));
+                rs.getString("excerpt"),
+                rs.getBoolean("trusted"),
+                rs.getBoolean("low"),
+                rs.getString("suggestion") == null ? null : AccountStep.valueOf(rs.getString("suggestion")));
     }
 
     // ---- the detail panel ------------------------------------------------------------------------
@@ -201,8 +250,8 @@ class ModerationQueueRepository {
     /** The open reports on a listing, oldest first. */
     List<QueueReport> listingReports(UUID listingId) {
         return jdbc.query("""
-                SELECT r.id, r.reason, r.note, r.created_at, r.good_faith, r.reporter_id,
-                       coalesce(u.display_name, r.reporter_name) AS reporter_name, r.reporter_email
+                SELECT r.id, r.reason, r.note, r.created_at, r.good_faith, r.reporter_id, r.trusted_flagger,
+                       coalesce(u.display_name, r.reporter_name) AS reporter_name, r.reporter_email, """ + LOW_UNTIL + """
                   FROM listing_report r
                   LEFT JOIN app_user u ON u.id = r.reporter_id
                  WHERE r.listing_id = :id AND r.resolution IS NULL
@@ -213,7 +262,8 @@ class ModerationQueueRepository {
     /** The open reports on a message, oldest first. */
     List<QueueReport> messageReports(UUID messageId) {
         return jdbc.query("""
-                SELECT r.id, r.reason, r.note, r.created_at, r.reporter_id, u.display_name AS reporter_name
+                SELECT r.id, r.reason, r.note, r.created_at, r.reporter_id, r.trusted_flagger,
+                       u.display_name AS reporter_name, """ + LOW_UNTIL + """
                   FROM message_report r
                   JOIN app_user u ON u.id = r.reporter_id
                  WHERE r.message_id = :id AND r.resolution IS NULL
@@ -221,11 +271,19 @@ class ModerationQueueRepository {
                 (rs, n) -> report(rs, true, null));
     }
 
+    /** Until when the reporter's reports are at the bottom of the queue, as a column. */
+    private static final String LOW_UNTIL = """
+            (SELECT max(d.ends_at) FROM statement_of_reasons d
+              WHERE d.user_id = r.reporter_id AND d.restriction = 'REPORTS_DEPRIORITISED'
+                AND d.reversed_at IS NULL AND d.ends_at > now()) AS low_until""";
+
     private QueueReport report(ResultSet rs, boolean goodFaith, String email) throws SQLException {
         UUID reporterId = rs.getObject("reporter_id", UUID.class);
+        Timestamp lowUntil = rs.getTimestamp("low_until");
         return new QueueReport(rs.getObject("id", UUID.class), rs.getString("reason"), rs.getString("note"),
                 rs.getTimestamp("created_at").toInstant(), rs.getString("reporter_name"), reporterId != null,
-                goodFaith, reporterId != null ? recordOf(reporterId) : recordOfNotices(email));
+                goodFaith, reporterId != null ? recordOf(reporterId) : recordOfNotices(email),
+                rs.getBoolean("trusted_flagger"), lowUntil == null ? null : lowUntil.toInstant());
     }
 
     /** An account's reports, on listings and on messages. */

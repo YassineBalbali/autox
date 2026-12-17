@@ -284,8 +284,9 @@ public class MessagingRepository {
      */
     public boolean report(UUID messageId, UUID reporterId, MessageReportReason reason, String note, Instant now) {
         return jdbc.update("""
-                INSERT INTO message_report (id, message_id, reporter_id, reason, note, created_at)
-                     VALUES (:id, :message, :reporter, :reason, :note, :now)
+                INSERT INTO message_report (id, message_id, reporter_id, reason, note, created_at, trusted_flagger)
+                     VALUES (:id, :message, :reporter, :reason, :note, :now,
+                             (SELECT trusted_flagger FROM app_user WHERE id = :reporter))
                 ON CONFLICT (message_id, reporter_id) DO NOTHING
                 """, new MapSqlParameterSource("id", UuidV7.generate())
                 .addValue("message", messageId).addValue("reporter", reporterId)

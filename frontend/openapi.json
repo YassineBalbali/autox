@@ -48,6 +48,10 @@
       "description": "Tendances du marché: aggregates of live listings' asking prices. No authentication. Off, the capabilities say unavailable and the figures are 404."
     },
     {
+      "name": "Transparency",
+      "description": "Yearly moderation figures. Public."
+    },
+    {
       "name": "La Cote",
       "description": "Public valuation of a described car against live listings. No authentication."
     },
@@ -5513,6 +5517,289 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/users/{id}/trusted-flagger": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Makes the account a trusted flagger (DSA Art.",
+        "description": "Makes the account a trusted flagger (DSA Art. 22), or no longer one. 409 when it already is (or is not).",
+        "operationId": "setTrustedFlagger",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrustedFlaggerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserActionResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/queue/accounts/{id}/dismiss": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "« Ne rien faire »: the suggestion goes until something new calls for it.",
+        "description": "« Ne rien faire »: the suggestion goes until something new calls for it. <code>message</code>: an internal note.",
+        "operationId": "dismissAccountStep",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountStepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/queue/accounts/{id}/apply": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Applies the step suggested: a warning, a suspension, or reports at the bottom for 90 days.",
+        "description": "Applies the step suggested: a warning, a suspension, or reports at the bottom for 90 days. The person\n receives a statement of reasons with <code>message</code>, if any, and can contest it. 409 when that step\n is not suggested now.",
+        "operationId": "applyAccountStep",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountStepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/transparency": {
+      "get": {
+        "tags": [
+          "Transparency"
+        ],
+        "summary": "A year's figures, the latest year by default.",
+        "description": "A year's figures, the latest year by default. 404 for a year the page does not cover.",
+        "operationId": "transparency",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransparencyPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/stats/email-budget": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Decision D8: the e-mails sent in the last 24 hours against the provider's daily allowance, and\n the count at which the administrators are alerted.",
+        "description": "Decision D8: the e-mails sent in the last 24 hours against the provider's daily allowance, and\n the count at which the administrators are alerted. Not cached: it is one count.",
+        "operationId": "emailBudget",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailBudget"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/queue/accounts/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "An account's detail panel: the step suggested about it, and what it rests on.",
+        "description": "An account's detail panel: the step suggested about it, and what it rests on.",
+        "operationId": "moderationQueueAccount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationQueueAccount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -7340,7 +7627,9 @@
           "REACTIVATE",
           "CHANGE_ROLE",
           "HIDE_DEALER_PAGE",
-          "SHOW_DEALER_PAGE"
+          "SHOW_DEALER_PAGE",
+          "GRANT_TRUSTED_FLAGGER",
+          "REVOKE_TRUSTED_FLAGGER"
         ]
       },
       "AdminUserActivity": {
@@ -7466,6 +7755,13 @@
           },
           "verification": {
             "$ref": "#/components/schemas/ProVerificationState"
+          },
+          "trustedFlagger": {
+            "type": "boolean"
+          },
+          "suspendedUntil": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -11549,7 +11845,10 @@
           "LISTING_HELD",
           "MESSAGE_HIDDEN",
           "ACCOUNT_SUSPENDED",
-          "DEALER_PAGE_HIDDEN"
+          "DEALER_PAGE_HIDDEN",
+          "ACCOUNT_WARNED",
+          "REPORTER_WARNED",
+          "REPORTS_DEPRIORITISED"
         ]
       },
       "StatementOfReasons": {
@@ -11627,6 +11926,11 @@
           "appeal": {
             "$ref": "#/components/schemas/AppealSummary",
             "description": "the person's appeal against it, if they made one"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a time-limited restriction ends (a 30-day suspension, reports at the bottom of the queue for 90 days); null when it has no end."
           }
         }
       },
@@ -12017,12 +12321,13 @@
           "REPORTS",
           "FLAGGED",
           "MESSAGES",
-          "APPEALS"
+          "APPEALS",
+          "ACCOUNTS"
         ]
       },
       "ModerationQueueItem": {
         "type": "object",
-        "description": "One row of the moderation queue: a listing, a message or an appeal that needs a decision, whatever\n brought it there.",
+        "description": "One row of the moderation queue: a listing, a message, an appeal or an account that needs a decision,\n whatever brought it there.",
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/ModerationQueueKind",
@@ -12031,7 +12336,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "the listing's, the message's or the appeal's id, by <code>kind</code>"
+            "description": "the listing's, the message's, the appeal's or the account's id, by <code>kind</code>"
           },
           "why": {
             "type": "array",
@@ -12043,7 +12348,7 @@
           "priority": {
             "type": "integer",
             "format": "int32",
-            "description": "the score plus 20 per open report, plus 1000 when held; 30 for an appeal. The queue's order: highest\n                      first, then the oldest"
+            "description": "the score plus 20 per open report, plus 1000 when held, plus 500 with a trusted flagger's\n                      report, minus 1000 when its only reports are deprioritised ones; 30 for an appeal or an\n                      account. The queue's order: highest first, then the oldest"
           },
           "waitingSince": {
             "type": "string",
@@ -12102,6 +12407,10 @@
             "type": "string",
             "format": "uuid",
             "description": "the listing concerned, when there is one"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/ModerationAccountStep",
+            "description": "for an account: the step suggested"
           }
         },
         "required": [
@@ -12120,7 +12429,8 @@
         "enum": [
           "LISTING",
           "MESSAGE",
-          "APPEAL"
+          "APPEAL",
+          "ACCOUNT"
         ]
       },
       "ModerationQueuePage": {
@@ -12175,12 +12485,16 @@
         "description": "The « why it's here » chips.",
         "enum": [
           "HELD",
+          "TRUSTED_FLAGGER",
           "REPORTED",
           "FLAGGED",
           "PENDING_REVIEW",
           "EDITED",
           "MESSAGE_REPORTED",
-          "APPEAL"
+          "APPEAL",
+          "REPEAT_OFFENDER",
+          "REPORTER_MISUSE",
+          "LOW_PRIORITY"
         ]
       },
       "ModerationQueueMessage": {
@@ -12241,6 +12555,15 @@
           "record": {
             "$ref": "#/components/schemas/ModerationReporterRecord",
             "description": "the author's reports, this one included"
+          },
+          "trustedFlagger": {
+            "type": "boolean",
+            "description": "made by a trusted flagger (Art. 22), as the account was then"
+          },
+          "deprioritisedUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "until when its author's reports are at the bottom of the queue; null when they are not"
           }
         },
         "required": [
@@ -12250,7 +12573,8 @@
           "record",
           "reportId",
           "reportedAt",
-          "reporterName"
+          "reporterName",
+          "trustedFlagger"
         ]
       },
       "ModerationReporterRecord": {
@@ -12458,6 +12782,528 @@
           "deleted",
           "suspended",
           "userId"
+        ]
+      },
+      "TrustedFlaggerRequest": {
+        "type": "object",
+        "description": "Makes an account a trusted flagger, or no longer one. The note goes in the administration log.",
+        "properties": {
+          "trustedFlagger": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 0
+          }
+        }
+      },
+      "AccountStepRequest": {
+        "type": "object",
+        "description": "What applying or dismissing a step takes: the step, as a guard, and the moderator's words.",
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/ModerationAccountStep"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "step"
+        ]
+      },
+      "ModerationAccountStep": {
+        "type": "string",
+        "description": "A step the queue can suggest about an account (DSA Art. 23, decision D11). Suggested only: a\n moderator applies it or dismisses it.\n\n <p><b>Sellers, the ladder</b>: two refusals or removals for fraud, or three for any reason, within\n 12 months, that still stand → {@link com.autox.moderation.queue.AccountStep#WARN #WARN}; one more after the warning → {@link com.autox.moderation.queue.AccountStep#SUSPEND_30_DAYS #SUSPEND_30_DAYS};\n one more after that suspension → {@link com.autox.moderation.queue.AccountStep#SUSPEND_PERMANENTLY #SUSPEND_PERMANENTLY}. A step more than 12 months old no\n longer counts.\n\n <p><b>Reporters</b>: at least ten of their reports decided in 90 days, fewer than one in ten upheld →\n {@link com.autox.moderation.queue.AccountStep#WARN_REPORTER #WARN_REPORTER}; still so, with a report dismissed since the warning →\n {@link com.autox.moderation.queue.AccountStep#DEPRIORITISE_REPORTS #DEPRIORITISE_REPORTS}, their reports at the bottom of the queue for 90 days. Not a ban.",
+        "enum": [
+          "WARN",
+          "SUSPEND_30_DAYS",
+          "SUSPEND_PERMANENTLY",
+          "WARN_REPORTER",
+          "DEPRIORITISE_REPORTS"
+        ]
+      },
+      "TransparencyAccounts": {
+        "type": "object",
+        "description": "Measures on accounts (Art. 23): the repeat-offender ladder, and reporters' misuse.",
+        "properties": {
+          "warnings": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "suspensionsFor30Days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "suspensionsWithoutEnd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reporterWarnings": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reportersDeprioritised": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "reporterWarnings",
+          "reportersDeprioritised",
+          "suspensionsFor30Days",
+          "suspensionsWithoutEnd",
+          "warnings"
+        ]
+      },
+      "TransparencyActions": {
+        "type": "object",
+        "description": "Decisions taken (Art. 17): one per statement of reasons.",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "byRestriction": {
+            "type": "array",
+            "description": "by what was done (Restriction)",
+            "items": {
+              "$ref": "#/components/schemas/TransparencyCount"
+            }
+          },
+          "bySource": {
+            "type": "array",
+            "description": "by what led to it (DecisionSource)",
+            "items": {
+              "$ref": "#/components/schemas/TransparencyCount"
+            }
+          },
+          "automatedDecisions": {
+            "type": "integer",
+            "format": "int64",
+            "description": "applied by automatic means: holds before publication past 24 hours"
+          },
+          "reversed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "undone since, on appeal or by a moderator"
+          }
+        },
+        "required": [
+          "automatedDecisions",
+          "byRestriction",
+          "bySource",
+          "reversed",
+          "total"
+        ]
+      },
+      "TransparencyAppeals": {
+        "type": "object",
+        "description": "Appeals (Art. 20), by sellers and by reporters.",
+        "properties": {
+          "received": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "upheld": {
+            "type": "integer",
+            "format": "int64",
+            "description": "the decision kept"
+          },
+          "reversed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "the decision undone"
+          },
+          "open": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "medianHoursToDecision": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "open",
+          "received",
+          "reversed",
+          "upheld"
+        ]
+      },
+      "TransparencyCount": {
+        "type": "object",
+        "description": "One line of a breakdown: a code (a reason, a restriction, a source) and its count.",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "code",
+          "count"
+        ]
+      },
+      "TransparencyDetection": {
+        "type": "object",
+        "description": "Automatic detection: listings it flagged to moderators or held before publication, and how many of\n those a moderator then refused or took down.",
+        "properties": {
+          "listingsFlagged": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "flaggedThenRemoved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "listingsHeld": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "heldThenRemoved": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "flaggedThenRemoved",
+          "heldThenRemoved",
+          "listingsFlagged",
+          "listingsHeld"
+        ]
+      },
+      "TransparencyFigures": {
+        "type": "object",
+        "description": "A year's moderation figures, computed from the decision log (DSA Art. 15 and 24; decision D9). Counts\n only, nothing about anyone.",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "format": "int32",
+            "description": "the calendar year, Paris time"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "the first day counted: 1 January, or the launch day in the year of the launch"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "the last day counted: 31 December, or yesterday while the year runs"
+          },
+          "yearInProgress": {
+            "type": "boolean",
+            "description": "the year is not over: the figures are as of <code>computedAt</code>"
+          },
+          "demoPeriod": {
+            "type": "boolean",
+            "description": "before the public launch: test and demonstration activity, not real users'"
+          },
+          "computedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "when they were computed; a year once over is frozen"
+          },
+          "notices": {
+            "$ref": "#/components/schemas/TransparencyNotices"
+          },
+          "actions": {
+            "$ref": "#/components/schemas/TransparencyActions"
+          },
+          "appeals": {
+            "$ref": "#/components/schemas/TransparencyAppeals"
+          },
+          "detection": {
+            "$ref": "#/components/schemas/TransparencyDetection"
+          },
+          "accounts": {
+            "$ref": "#/components/schemas/TransparencyAccounts"
+          }
+        },
+        "required": [
+          "accounts",
+          "actions",
+          "appeals",
+          "computedAt",
+          "demoPeriod",
+          "detection",
+          "from",
+          "notices",
+          "to",
+          "year",
+          "yearInProgress"
+        ]
+      },
+      "TransparencyNotices": {
+        "type": "object",
+        "description": "Reports received (Art. 16), on listings and on messages.",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "listingReasons": {
+            "type": "array",
+            "description": "by reason, listing reports (ListingReportReason)",
+            "items": {
+              "$ref": "#/components/schemas/TransparencyCount"
+            }
+          },
+          "messageReasons": {
+            "type": "array",
+            "description": "by reason, message reports (MessageReportReason)",
+            "items": {
+              "$ref": "#/components/schemas/TransparencyCount"
+            }
+          },
+          "fromAccounts": {
+            "type": "integer",
+            "format": "int64",
+            "description": "made by signed-in users (trusted flaggers apart)"
+          },
+          "fromPeopleWithoutAccount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "notices from people not signed in, address confirmed"
+          },
+          "fromTrustedFlaggers": {
+            "type": "integer",
+            "format": "int64",
+            "description": "made by trusted flaggers (Art. 22)"
+          },
+          "upheld": {
+            "type": "integer",
+            "format": "int64",
+            "description": "that led to a listing taken down or a message hidden"
+          },
+          "dismissed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "dismissed"
+          },
+          "open": {
+            "type": "integer",
+            "format": "int64",
+            "description": "not decided yet"
+          },
+          "medianHoursToDecision": {
+            "type": "number",
+            "format": "double",
+            "description": "from the report to its decision, for those decided; null when none was"
+          }
+        },
+        "required": [
+          "dismissed",
+          "fromAccounts",
+          "fromPeopleWithoutAccount",
+          "fromTrustedFlaggers",
+          "listingReasons",
+          "messageReasons",
+          "open",
+          "total",
+          "upheld"
+        ]
+      },
+      "TransparencyPage": {
+        "type": "object",
+        "properties": {
+          "years": {
+            "type": "array",
+            "description": "every year the page can show, oldest first",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "figures": {
+            "$ref": "#/components/schemas/TransparencyFigures",
+            "description": "the year asked for, or the latest"
+          }
+        },
+        "required": [
+          "figures",
+          "years"
+        ]
+      },
+      "EmailBudget": {
+        "type": "object",
+        "description": "E-mails sent in the last 24 hours against the provider’s daily allowance.",
+        "properties": {
+          "sentLast24Hours": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dailyLimit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alertAt": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The count at which the administrators are alerted"
+          }
+        },
+        "required": [
+          "alertAt",
+          "dailyLimit",
+          "sentLast24Hours"
+        ]
+      },
+      "ModerationAccountStepTaken": {
+        "type": "object",
+        "description": "A warning, a suspension or reports put at the bottom, as decided.",
+        "properties": {
+          "statementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "restriction": {
+            "$ref": "#/components/schemas/Restriction"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reversedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "decidedAt",
+          "restriction",
+          "statementId"
+        ]
+      },
+      "ModerationAccountSuggestion": {
+        "type": "object",
+        "description": "A step suggested, and the latest fact it rests on.",
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/ModerationAccountStep"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "since",
+          "step"
+        ]
+      },
+      "ModerationCountedRemoval": {
+        "type": "object",
+        "description": "A refusal or removal that counts: its statement, the listing as it was named, the reason.",
+        "properties": {
+          "statementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "refused": {
+            "type": "boolean"
+          },
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "decidedAt",
+          "listingId",
+          "refused",
+          "statementId"
+        ]
+      },
+      "ModerationQueueAccount": {
+        "type": "object",
+        "description": "An account's detail panel in the queue: what is suggested about it, and the facts the suggestion\n rests on, for a moderator to apply it or not (DSA Art. 23, decision D11).",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/ModerationSellerHistory",
+            "description": "the account's history, as for a seller"
+          },
+          "suggestions": {
+            "type": "array",
+            "description": "what is suggested now; empty once decided",
+            "items": {
+              "$ref": "#/components/schemas/ModerationAccountSuggestion"
+            }
+          },
+          "countedRemovals": {
+            "type": "array",
+            "description": "the refusals and removals the ladder counts now, oldest first",
+            "items": {
+              "$ref": "#/components/schemas/ModerationCountedRemoval"
+            }
+          },
+          "reportsDecided": {
+            "$ref": "#/components/schemas/ModerationReportsDecided",
+            "description": "their reports decided in the last 90 days"
+          },
+          "steps": {
+            "type": "array",
+            "description": "warnings, suspensions and deprioritisations of the last 12 months, newest first",
+            "items": {
+              "$ref": "#/components/schemas/ModerationAccountStepTaken"
+            }
+          },
+          "trustedFlagger": {
+            "type": "boolean",
+            "description": "a trusted flagger (Art. 22)"
+          },
+          "reportsDeprioritisedUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "until when their reports are at the bottom of the queue; null when they are not"
+          }
+        },
+        "required": [
+          "account",
+          "countedRemovals",
+          "reportsDecided",
+          "steps",
+          "suggestions",
+          "trustedFlagger"
+        ]
+      },
+      "ModerationReportsDecided": {
+        "type": "object",
+        "description": "A reporter's last 90 days.",
+        "properties": {
+          "decided": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "upheld": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "decided",
+          "upheld"
         ]
       }
     },

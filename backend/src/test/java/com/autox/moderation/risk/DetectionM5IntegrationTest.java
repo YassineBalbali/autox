@@ -257,6 +257,9 @@ class DetectionM5IntegrationTest extends AbstractIntegrationTest {
             assertThat(statusOf(id)).isEqualTo("PENDING_REVIEW");
             assertThat(jdbcTemplate.queryForObject("SELECT held_at IS NOT NULL FROM listing WHERE id = ?::uuid",
                     Boolean.class, id)).isTrue();
+            assertThat(jdbcTemplate.queryForObject("""
+                    SELECT count(*) FROM detection_event WHERE listing_id = ?::uuid AND kind = 'HELD'""",
+                    Integer.class, id)).as("kept for the transparency figures").isOne();
 
             mockMvc.perform(get("/api/v1/listings/" + id)).andExpect(status().isNotFound());
             JsonNode mine = json(mockMvc.perform(get("/api/v1/listings/mine/" + id)

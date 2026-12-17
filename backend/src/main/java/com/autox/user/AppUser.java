@@ -84,6 +84,10 @@ public class AppUser extends BaseEntity {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    /** A trusted flagger (DSA Art. 22): its reports go first in the queue, with a badge. Set by an administrator. */
+    @Column(name = "trusted_flagger", nullable = false)
+    private boolean trustedFlagger;
+
     /** Soft delete: listings and moderation history must survive account closure. */
     @Column(name = "deleted_at")
     private Instant deletedAt;
@@ -247,6 +251,14 @@ public class AppUser extends BaseEntity {
 
     public void setLastLoginAt(Instant lastLoginAt) {
         this.lastLoginAt = lastLoginAt;
+    }
+
+    public boolean isTrustedFlagger() {
+        return trustedFlagger;
+    }
+
+    public void setTrustedFlagger(boolean trustedFlagger) {
+        this.trustedFlagger = trustedFlagger;
     }
 
     public Instant getDeletedAt() {

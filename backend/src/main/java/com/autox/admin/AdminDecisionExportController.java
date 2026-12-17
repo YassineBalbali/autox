@@ -44,6 +44,7 @@ public class AdminDecisionExportController {
         }
         return statements.decidedBetween(from.atStartOfDay(PARIS).toInstant(),
                         to.plusDays(1).atStartOfDay(PARIS).toInstant())
-                .stream().map(TransparencyFormat::of).toList();
+                .stream().filter(statement -> TransparencyFormat.exported(statement.restriction()))
+                .map(TransparencyFormat::of).toList();
     }
 }

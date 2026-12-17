@@ -62,7 +62,11 @@ public final class AdminUsers {
             /** A professional's public page; null for anyone else. */
             DealerPageState dealerPage,
             /** « Pro vérifié »: a professional's standing and the decisions about it; null for anyone else. */
-            AdminPros.ProVerificationState verification) {
+            AdminPros.ProVerificationState verification,
+            /** A trusted flagger (DSA Art. 22): its reports go first in the moderation queue. */
+            boolean trustedFlagger,
+            /** When a 30-day suspension ends; null when the account is not suspended, or suspended without an end. */
+            Instant suspendedUntil) {
     }
 
     /** Where a dealer's public page is, and whether an administrator has hidden it. */
@@ -126,6 +130,10 @@ public final class AdminUsers {
             AdminUserDetail user,
             int revokedSessions,
             long accessTokenTtlSeconds) {
+    }
+
+    /** Makes an account a trusted flagger, or no longer one. The note goes in the administration log. */
+    public record TrustedFlaggerRequest(boolean trustedFlagger, @Size(max = MAX_REASON) String note) {
     }
 
     public record SuspendUserRequest(@NotBlank @Size(max = MAX_REASON) String reason) {
