@@ -264,6 +264,10 @@ Built as §1.1 and D1 to D4 describe. Rules version 3; no weight of version 2 ch
   suspended account. D3: held until a moderator decides; at 24 hours the statement of reasons to
   the seller and one alert e-mail to the administrators. The backfill's rescoring flags, never
   holds.
+  Schedules (December 2026, after M6): the held-listings job runs hourly, so the statement goes
+  out between 24 and 25 hours after the hold (the terms and privacy pages say « dans l’heure
+  qui suit »); the backfill stops asking the database after its first run with nothing left, until
+  the next restart. Neon's estimate is in `docs/deployment.md`.
 
 **Measured after M5**, the same sets, no weight retuned. Sets 1 and 2 describe no photo and no
 contact, so S2 and S6 cannot change them; their « held » line is new. Set 3 and the hard negatives
