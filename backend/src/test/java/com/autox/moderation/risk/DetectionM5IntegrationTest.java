@@ -145,6 +145,26 @@ class DetectionM5IntegrationTest extends AbstractIntegrationTest {
                     Integer.class, id)).isEqualTo(ListingRiskScorer.VERSION);
             assertThat(statusOf(id)).isEqualTo("ACTIVE");
         }
+
+        @Test
+        @DisplayName("once a run finds nothing left, the scheduled backfill stops asking the database until a restart")
+        void stopsWhenDone() throws Exception {
+            for (int i = 0; i < 200 && !backfill.complete(); i++) {
+                backfill.scheduled();
+            }
+            assertThat(backfill.complete()).isTrue();
+
+            JsonNode seller = register(uniqueEmail("backfill-done"), UserRole.PROFESSIONNEL);
+            String id = publish(seller, text("Clio", HOLDS), null, null);
+            jdbcTemplate.update("UPDATE listing SET status = 'ACTIVE', held_at = NULL WHERE id = ?::uuid", id);
+            jdbcTemplate.update("UPDATE listing_risk SET version = 1 WHERE listing_id = ?::uuid", id);
+            backfill.scheduled();
+            assertThat(jdbcTemplate.queryForObject("SELECT version FROM listing_risk WHERE listing_id = ?::uuid",
+                    Integer.class, id)).isEqualTo(1);
+
+            // What a restart would do: a direct run still finds it.
+            assertThat(backfill.run().listingsScored()).isGreaterThanOrEqualTo(1);
+        }
     }
 
     @Nested

@@ -19,7 +19,11 @@ import org.springframework.stereotype.Component;
  * fingerprint (S2), accounts without contact digests (S6), and then the listings online whose
  * score was computed by older rules, scored again.
  *
- * <p>A batch of each per run, every few minutes, until there is nothing left. Listings are scored
+ * <p>A batch of each per run, every few minutes, until there is nothing left. Then it stops: the
+ * first run that finds nothing sets a flag kept in memory, and every later scheduled run returns
+ * without asking the database, so that Neon can sleep. New photos and accounts are fingerprinted
+ * as they arrive, and a new scoring version or contact key comes with a restart, which clears the
+ * flag; the next run then picks up whatever that left to do. Listings are scored
  * again only once every photo and account has its fingerprint, so that none is scored by the new
  * rules without what S2 and S6 read. <b>Flag only</b>: a listing already online is never held by
  * the backfill; holding is for publication (docs/trust-safety-plan.md §1.2).
@@ -41,6 +45,9 @@ public class DetectionBackfill {
     private final NamedParameterJdbcTemplate jdbc;
     private final ScheduledTaskCoordinator coordinator;
 
+    /** Set by the first run that found nothing to do: later scheduled runs skip the database. */
+    private volatile boolean complete;
+
     /** Photos that could not be read: skipped until the next restart rather than tried every run. */
     private final Set<UUID> unreadable = ConcurrentHashMap.newKeySet();
 
@@ -58,11 +65,24 @@ public class DetectionBackfill {
 
     @Scheduled(cron = "${autox.scheduling.detection-backfill-cron}", zone = "Europe/Paris")
     public void scheduled() {
-        coordinator.runExclusively("detection-backfill", this::run);
+        if (complete) {
+            return;
+        }
+        coordinator.runExclusively("detection-backfill", () -> {
+            if (run().nothingLeft()) {
+                complete = true;
+                log.info("Detection backfill complete: no further runs until the next restart");
+            }
+        });
     }
 
-    /** What one run did. */
-    public record Ran(int photosHashed, int accountsHashed, int listingsScored) {
+    /** Whether the backfill has finished and stopped asking the database. */
+    public boolean complete() {
+        return complete;
+    }
+
+    /** What one run did; {@code nothingLeft} when it found no photo, account or listing to do. */
+    public record Ran(int photosHashed, int accountsHashed, int listingsScored, boolean nothingLeft) {
     }
 
     /** One run: a batch of photos, of accounts, then of listings once the first two are done. */
@@ -91,14 +111,16 @@ public class DetectionBackfill {
         accounts.forEach(contacts::refresh);
 
         int scored = 0;
+        List<UUID> listings = List.of();
         if (todo.size() < PHOTOS_PER_RUN && accounts.size() < ACCOUNTS_PER_RUN) {
-            for (UUID listingId : outdated()) {
+            listings = outdated();
+            for (UUID listingId : listings) {
                 if (scorer.score(listingId).isPresent()) {
                     scored++;
                 }
             }
         }
-        Ran ran = new Ran(hashed, accounts.size(), scored);
+        Ran ran = new Ran(hashed, accounts.size(), scored, todo.isEmpty() && accounts.isEmpty() && listings.isEmpty());
         if (hashed + accounts.size() + scored > 0) {
             log.info("Detection backfill: {} photo(s) and {} account(s) fingerprinted, {} listing(s) scored again",
                     hashed, accounts.size(), scored);

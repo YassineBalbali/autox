@@ -27,7 +27,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Decision D3: a held listing waits for a moderator, with no automatic publication. When a hold
  * passes 24 hours, its seller receives a statement of reasons (DSA Art. 17: the restriction has
  * lasted long enough to be a decision in its own right) and the administrators one alert e-mail
- * listing every hold that crossed the line since the last run.
+ * listing every hold that crossed the line since the last run. The job runs hourly, so the
+ * statement goes out between 24 and 25 hours after the hold.
  *
  * <p>Each hold is notified once: {@code hold_notified_at} is set in the same transaction as the
  * statement. A listing held again later has a later {@code held_at}, so it is notified again.

@@ -316,7 +316,7 @@ import { ContactAddress, InfoPage } from './info-page';
         l’ordre dans lequel les modérateurs examinent les annonces. Dans les cas les plus nets, une annonce est
         retenue avant sa mise en ligne, « en cours de vérification », jusqu’à ce qu’une personne la publie ou la
         refuse ; elle n’est jamais publiée ni refusée automatiquement. Au-delà de 24 heures de vérification, vous en
-        recevez les motifs et pouvez la contester. Si une annonce est refusée ou retirée, vous en recevez les motifs et
+        recevez les motifs dans l’heure qui suit et pouvez la contester. Si une annonce est refusée ou retirée, vous en recevez les motifs et
         pouvez contester la décision. Aucune donnée ne quitte AutoX pour ce calcul. Base : l’intérêt légitime de protéger
         les acheteurs et les vendeurs contre la fraude.
       </p>

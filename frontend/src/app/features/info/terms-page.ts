@@ -98,7 +98,7 @@ import { ContactAddress, InfoPage } from './info-page';
         compte suspendu), elle est retenue avant sa mise en ligne : elle reste « en cours de vérification » dans Mes
         annonces, invisible des acheteurs, jusqu’à ce qu’une personne de l’équipe de modération la publie ou la
         refuse. Elle n’est jamais publiée automatiquement. Vous pouvez la supprimer entre-temps. Si la vérification
-        dure plus de 24 heures, vous en recevez les motifs par e-mail et dans Mon compte, rubrique « Décisions », et
+        dure plus de 24 heures, vous en recevez les motifs dans l’heure qui suit, par e-mail et dans Mon compte, rubrique « Décisions », et
         pouvez la contester.
       </p>
       <p data-terms="statements">
