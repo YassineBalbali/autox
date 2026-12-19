@@ -1043,3 +1043,45 @@ Section 4, behind `AUTOX_PUSH_ENABLED` (off). The owner's Firebase steps are in
   the server. The token API is what the HTTP v1 send documents; it is kept, with the deprecation
   silenced in one file and the reason beside it.
 - **No web push** (D8).
+
+## 13. M3 as built: favourites on the account and price-drop alerts (December 2026)
+
+Behind `AUTOX_FAVOURITES_SYNC_ENABLED`, off by default. Off, nothing changes: favourites stay on
+each device.
+
+### What was built
+
+- **API:** table `favourite` (V44): the listing, when, the price when saved, and the last price
+  told. `GET/PUT/DELETE /api/v1/me/favourites[/{listingId}]`, `POST /api/v1/me/favourites/merge`,
+  public `GET /api/v1/favourites/capabilities` and `POST /api/v1/favourites/unsubscribe`. Adding
+  keeps the listing's current price; 404 if it is not online. 200 per account, the newest kept.
+- **Merge at sign-in (web and app):** a union by listing; for one on both sides the earlier date
+  wins, with its price; the newest 200 are kept; listings that no longer exist are skipped. The
+  result becomes the device's list. One line on Favoris says how many of the device's joined the
+  account (« Vos favoris sont enregistrés sur votre compte » otherwise). Signed in, each heart
+  follows to the account. Signed out, favourites keep working on the device.
+- **Daily job** (`PriceDropJob`, 7:05 Paris, after the alerts): a drop is **at least 2 % and at
+  least 100 €** (100 of the currency) below the reference, the lower of the saved and the last
+  told price, so each drop is told once and a price raised then lowered back tells nothing. Online
+  listings for sale only, same currency, not the person's own.
+- **Alerts:** a notification on the phone (channel « Baisses de prix », on by default, switch in
+  Compte → Notifications), one per listing, or one summary when more than two dropped at once; an
+  opt-in e-mail, off by default (D11), at most one a day, through the outbox, with a signed
+  unsubscribe link (`/favoris/desabonnement`). The « Prix en baisse » badge on web and app
+  favourites now follows the same rule, measured from the saved price (the account's price for a
+  favourite saved on another device).
+- **Privacy:** favourites are in the export and deleted with the account; the privacy page has a
+  row for them; the cookies page says they are also on the account when signed in.
+
+### Choices made in building it
+
+- **The badge uses the alert's rule** (2 % and 100 €) rather than any drop, so the badge and the
+  notification never disagree.
+- **Signing out leaves the list on the device**: it was the device's list before the merge; the
+  account keeps its own copy.
+- **The e-mail switch** is on the web's « Mes favoris » page, and in the app's Compte →
+  Notifications; it needs an address that is not held back for verification.
+- **Notifications are capped at two per person per run**; more drops make one summary that opens
+  Favoris.
+- **`/api/v1/me/notifications` is there when push or favourites is on**, since the e-mail switch
+  lives there too.
