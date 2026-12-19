@@ -7,6 +7,7 @@ import { AssistantLauncher } from './features/assistant/assistant-dock';
 import { CompareBar } from './layout/compare-bar';
 import { SiteFooter } from './layout/site-footer';
 import { SiteHeader } from './layout/site-header';
+import { AccountFavourites } from './shared/listing/account-favourites';
 
 /** Whether a URL is in the back office, which has a frame of its own under the header. */
 export function isBackOffice(url: string): boolean {
@@ -30,6 +31,11 @@ export function isBackOffice(url: string): boolean {
 })
 export class App {
   private readonly router = inject(Router);
+
+  constructor() {
+    // Listens for the whole visit: favourites follow the account once signed in (features M3).
+    inject(AccountFavourites);
+  }
 
   protected readonly backOffice = toSignal(
     this.router.events.pipe(

@@ -251,6 +251,21 @@ import { ContactAddress, InfoPage } from './info-page';
                 7 jours.
               </td>
             </tr>
+            <tr data-retention="favourites">
+              <td>
+                <strong>Favoris enregistrés sur votre compte</strong> (si vous êtes connecté) : les annonces, la date
+                et le prix au moment où vous les avez gardées, et la dernière baisse de prix signalée.
+              </td>
+              <td>
+                Retrouver vos favoris sur tous vos appareils, et vous prévenir d’une baisse de prix d’au moins 2 % et
+                100 € : par notification dans l’application (désactivable), et par e-mail une fois par jour au plus si
+                vous l’avez demandé. Le vendeur ne voit pas qui a gardé son annonce.
+              </td>
+              <td>
+                Jusqu’à ce que vous retiriez le favori, que l’annonce soit effacée, ou avec votre compte. Déconnecté,
+                vos favoris restent dans ce navigateur seulement.
+              </td>
+            </tr>
             <tr>
               <td>
                 <strong>Les décisions de modération</strong> sur les annonces : la décision, son motif, la date.

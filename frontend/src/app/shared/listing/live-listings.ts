@@ -49,13 +49,21 @@ export class LiveListings {
   }
 }
 
+/** What a « Prix en baisse » is measured from: a listing as it was saved, or the price the account kept. */
+export type KeptPrice = Pick<PublicListingSummary, 'priceAmount' | 'currencyCode' | 'leasing'>;
+
 /**
- * The price kept with a listing and its price now, when it has gone down: what « Prix en baisse »
- * says. A sale's price only — a lease is read by its monthly payment, which this does not keep.
+ * The price kept with a listing and its price now, when it has gone down enough to say so: at
+ * least 2 % and at least 100 (of the currency's major unit), the rule the server's price-drop
+ * alerts follow (docs/features-plan.md, section 5). A sale's price only — a lease is read by its
+ * monthly payment, which this does not keep.
+ *
+ * @param minorUnit the currency's decimals, 2 for euros
  */
 export function priceDrop(
-  kept: PublicListingSummary | null | undefined,
+  kept: KeptPrice | null | undefined,
   now: PublicListingSummary | null | undefined,
+  minorUnit = 2,
 ): { readonly was: number; readonly now: number } | null {
   if (!kept || !now || kept.leasing || now.leasing) {
     return null;
@@ -65,5 +73,6 @@ export function priceDrop(
   if (was === undefined || current === undefined || kept.currencyCode !== now.currencyCode) {
     return null;
   }
-  return current < was ? { was, now: current } : null;
+  const threshold = Math.max(Math.ceil(was * 0.02), 100 * 10 ** minorUnit);
+  return was - current >= threshold ? { was, now: current } : null;
 }

@@ -140,6 +140,15 @@ export const routes: Routes = [
   },
 
   {
+    // The price-drop e-mail's unsubscribe link: no sign-in, the token is the authority. Has to
+    // match PriceDrops on the backend.
+    path: 'favoris/desabonnement',
+    title: 'Baisses de prix · AutoX',
+    loadComponent: () =>
+      import('./features/favourites/price-drop-unsubscribe-page').then((m) => m.PriceDropUnsubscribePage),
+  },
+
+  {
     // An alert e-mail's unsubscribe link: no sign-in, the token is the authority. Has to match
     // SavedSearchLinks on the backend.
     path: 'alertes/desabonnement',

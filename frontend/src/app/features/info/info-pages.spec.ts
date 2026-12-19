@@ -246,6 +246,15 @@ describe('Politique de confidentialité', () => {
     expect(processor).toContain('ni statistiques ni rapports d’erreurs');
   });
 
+  it('says what favourites on the account keep, and that the price-drop e-mail is asked for', async () => {
+    const root = await render(PrivacyPage);
+    const row = root.querySelector('[data-retention="favourites"]')?.textContent?.replace(/\s+/g, ' ');
+    // PriceDrops: at least 2 % and 100 €; the e-mail is off unless asked for (D11).
+    expect(row).toContain('au moins 2 % et 100 €');
+    expect(row).toContain('si vous l’avez demandé');
+    expect(row).toContain('avec votre compte');
+  });
+
   it('points to the CNIL', async () => {
     const root = await render(PrivacyPage);
 

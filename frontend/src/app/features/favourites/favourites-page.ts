@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 import { PublicListingSummary } from '../../core/api';
 import { DEFAULT_MINOR_UNIT, ReferenceStore } from '../../core/reference/reference.store';
 import { countFr } from '../../shared/format/plural';
+import { AccountFavourites } from '../../shared/listing/account-favourites';
+import { PriceDropEmailSetting } from './price-drop-email-setting';
 import { Favourite, Favourites } from '../../shared/listing/favourites';
 import { FUEL_LABELS, GEARBOX_LABELS, labelOf } from '../../shared/listing/labels.fr';
 import { ListingCard } from '../../shared/listing/listing-card';
@@ -182,7 +184,16 @@ export class FavouriteEntry {
 
   protected readonly drop = computed(() => {
     const now = this.now();
-    return now.kind === 'live' ? priceDrop(this.favourite().listing, now.summary) : null;
+    if (now.kind !== 'live') {
+      return null;
+    }
+    const favourite = this.favourite();
+    const kept =
+      favourite.listing ??
+      (favourite.savedPrice
+        ? { priceAmount: favourite.savedPrice.amount, currencyCode: favourite.savedPrice.currency }
+        : null);
+    return priceDrop(kept, now.summary, this.minorUnit());
   });
 
   private readonly headline = computed(() => {
@@ -222,21 +233,30 @@ export class FavouriteEntry {
 
 /**
  * « Mes favoris »: the listings marked with the heart in this browser, most recently saved first,
- * with the shared card. Kept on the device only — no account behind it until the sync of
- * milestone 3 — which the page says, so nobody expects to find them on another device.
+ * with the shared card. Kept on the device, and on the account once signed in where the server
+ * offers it (AccountFavourites); the page says which, so nobody expects to find them elsewhere.
  */
 @Component({
   selector: 'app-favourites-page',
-  imports: [FavouriteEntry, RouterLink, Icon],
+  imports: [FavouriteEntry, RouterLink, Icon, PriceDropEmailSetting],
   providers: [LiveListings],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack favs">
       <header class="favs__head">
-        <p class="eyebrow">Gardés dans ce navigateur</p>
+        <p class="eyebrow">{{ synced() ? 'Enregistrés sur votre compte' : 'Gardés dans ce navigateur' }}</p>
         <h1 class="page-title">Mes favoris</h1>
         @if (total() > 0) {
-          <p class="lede" data-count>{{ countWords() }}, sur cet appareil seulement.</p>
+          <p class="lede" data-count>
+            {{ countWords() }}{{ synced() ? ', sur tous vos appareils.' : ', sur cet appareil seulement.' }}
+          </p>
+        }
+        @if (notice(); as notice) {
+          <p class="favs__notice" role="status" data-sync-notice>
+            <app-icon name="check" [size]="16" />
+            <span>{{ notice }}</span>
+          </p>
+          <app-price-drop-email-setting />
         }
       </header>
 
@@ -279,6 +299,15 @@ export class FavouriteEntry {
       .lede {
         margin: 0;
       }
+    }
+
+    .favs__notice {
+      display: flex;
+      align-items: center;
+      gap: var(--s-2);
+      margin: 0;
+      color: var(--c-ink-soft);
+      font-size: var(--t-sm);
     }
 
     .favs__grid {
@@ -340,6 +369,10 @@ export class FavouriteEntry {
 })
 export class FavouritesPage {
   private readonly favourites = inject(Favourites);
+  private readonly account = inject(AccountFavourites);
+
+  protected readonly synced = this.account.synced;
+  protected readonly notice = this.account.notice;
 
   private readonly shownCount = signal(FAVOURITES_PAGE);
 

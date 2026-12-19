@@ -10,8 +10,8 @@
   <section class="panel stack" aria-labelledby="telecharger">
     <h2 id="telecharger">Télécharger mes données</h2>
     <p>
-      Un fichier JSON avec votre compte, vos annonces et leurs photos, vos conversations, vos recherches enregistrées
-      et vos sessions. Les liens des photos restent valables quelques heures. Trois téléchargements par heure au plus.
+      Un fichier JSON avec votre compte, vos annonces et leurs photos, vos conversations, vos recherches enregistrées,
+      vos favoris enregistrés sur le compte, vos réglages de notifications et vos sessions. Les liens des photos restent valables quelques heures. Trois téléchargements par heure au plus.
     </p>
     @if (exportFailure()) {
       <app-alert kind="error">{{ exportFailure() }}</app-alert>
@@ -40,6 +40,7 @@
         <li>votre profil : adresse e-mail, nom, téléphone, et les informations de votre entreprise ;</li>
         <li>vos annonces et leurs photos ;</li>
         <li>vos recherches enregistrées et leurs alertes ;</li>
+        <li>les favoris enregistrés sur votre compte, et les téléphones qui recevaient vos notifications ;</li>
         <li>vos sessions : vous serez déconnecté de tous vos appareils.</li>
       </ul>
       <h3>Ce qui reste, sans rien qui vous identifie</h3>

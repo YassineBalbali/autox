@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { Subject } from 'rxjs';
 
-import { PublicListingSummary } from '../../core/api';
+import { AccountFavourite, PublicListingSummary } from '../../core/api';
 
 /** The `localStorage` key. Listed on the cookies page, whose spec reads it from here. */
 export const FAVOURITES_STORAGE_KEY = 'autox.favourites';
@@ -23,15 +24,32 @@ export interface Favourite {
   readonly id: string;
   readonly savedAt: string | null;
   readonly listing: PublicListingSummary | null;
+  /**
+   * The price when saved, as the account keeps it: for a favourite saved on another device, whose
+   * listing this browser never saw. Absent otherwise.
+   */
+  readonly savedPrice?: SavedPrice | null;
+}
+
+/** A price in minor units, with its currency. */
+export interface SavedPrice {
+  readonly amount: number;
+  readonly currency: string;
+}
+
+/** A heart pressed or released, for the account's copy to follow. */
+export interface FavouriteChange {
+  readonly kind: 'add' | 'remove';
+  readonly id: string;
 }
 
 /**
  * The listings a visitor has marked with the heart, in this browser.
  *
- * <p>Per browser and nothing more: there is no account behind it and nothing is sent to
- * the API. It is the interface of a feature, kept honest — the heart remembers what was
- * marked, on this device, until the browser's storage is cleared — not a saved-listings
- * service, which would need the backend.
+ * <p>Per browser. When the server keeps favourites on the account and someone is signed in,
+ * {@link AccountFavourites} merges this list into the account's and makes each change follow;
+ * this class knows nothing of that, it only reports {@link Favourites.changes} and takes
+ * {@link Favourites.adopt}.
  *
  * <p>Storage may be missing or refuse writes (a private window, blocked site data). The
  * hearts then still work for the visit; they are only not remembered.
@@ -48,6 +66,9 @@ export class Favourites {
 
   private readonly lookup = computed(() => new Set(this.ids()));
 
+  /** Each heart pressed or released here (not {@link adopt}): what the account's copy follows. */
+  readonly changes = new Subject<FavouriteChange>();
+
   has(id: string): boolean {
     return this.lookup().has(id);
   }
@@ -60,10 +81,28 @@ export class Favourites {
     }
     const entry: Favourite = { id, savedAt: now.toISOString(), listing: listing ?? null };
     this.store([entry, ...this.saved()].slice(0, FAVOURITES_LIMIT));
+    this.changes.next({ kind: 'add', id });
   }
 
   remove(id: string): void {
     this.store(this.saved().filter((entry) => entry.id !== id));
+    this.changes.next({ kind: 'remove', id });
+  }
+
+  /**
+   * The account's favourites become this browser's, after a merge at sign-in. What this browser
+   * kept of a listing stays with it; one saved elsewhere keeps the account's price.
+   */
+  adopt(account: readonly AccountFavourite[]): void {
+    const kept = new Map(this.saved().map((entry) => [entry.id, entry]));
+    this.store(
+      account.slice(0, FAVOURITES_LIMIT).map((favourite) => ({
+        id: favourite.listingId,
+        savedAt: favourite.savedAt,
+        listing: kept.get(favourite.listingId)?.listing ?? null,
+        savedPrice: { amount: favourite.savedPriceAmount, currency: favourite.savedCurrencyCode },
+      })),
+    );
   }
 
   private store(next: readonly Favourite[]): void {
@@ -103,7 +142,7 @@ function entryOf(item: unknown): Favourite | null {
   if (typeof item !== 'object' || item === null) {
     return null;
   }
-  const { id, savedAt, listing } = item as Record<string, unknown>;
+  const { id, savedAt, listing, savedPrice } = item as Record<string, unknown>;
   if (typeof id !== 'string' || !id) {
     return null;
   }
@@ -111,7 +150,16 @@ function entryOf(item: unknown): Favourite | null {
     id,
     savedAt: typeof savedAt === 'string' ? savedAt : null,
     listing: typeof listing === 'object' && listing !== null && !Array.isArray(listing) ? (listing as PublicListingSummary) : null,
+    savedPrice: savedPriceOf(savedPrice),
   };
+}
+
+function savedPriceOf(value: unknown): SavedPrice | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const { amount, currency } = value as Record<string, unknown>;
+  return typeof amount === 'number' && typeof currency === 'string' ? { amount, currency } : null;
 }
 
 function write(entries: readonly Favourite[]): void {

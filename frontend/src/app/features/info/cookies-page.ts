@@ -40,7 +40,7 @@ import { InfoPage } from './info-page';
             <tr data-key="autox.favourites">
               <td><code>autox.favourites</code></td>
               <td>Les annonces que vous avez mises en favori, telles qu’elles étaient ce jour-là (dont leur prix).</td>
-              <td>Les retrouver dans « Mes favoris », et signaler un prix en baisse. Gardés dans ce navigateur seulement.</td>
+              <td>Les retrouver dans « Mes favoris », et signaler un prix en baisse. Gardés dans ce navigateur ; connecté, aussi sur votre compte (voir la politique de confidentialité).</td>
             </tr>
             <tr data-key="autox.compare">
               <td><code>autox.compare</code></td>

@@ -1,4 +1,7 @@
+import { registerLocaleData } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
+import localeFr from '@angular/common/locales/fr';
+import { LOCALE_ID } from '@angular/core';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -10,6 +13,8 @@ import { normaliseWebsite, websiteValidator } from '../../shared/forms/validatio
 import { AccountProfileStore } from './account-profile.store';
 import { logoRejection } from './company-logo';
 import { CompanyPage } from './company-page';
+
+registerLocaleData(localeFr);
 
 const BASE = 'http://api.test';
 const ME = `${BASE}/api/v1/me`;
@@ -58,6 +63,8 @@ describe('CompanyPage', () => {
     TestBed.configureTestingModule({
       imports: [CompanyPage],
       providers: [
+        // The site's locale, set here rather than left to whichever spec registered it first.
+        { provide: LOCALE_ID, useValue: 'fr' },
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
