@@ -583,6 +583,9 @@ code.
 | `AUTOX_REGISTRATION_MAX_ATTEMPTS` | `5` | Registration attempts per hour, per address — successful or not |
 | `AUTOX_MESSAGING_THROTTLE_ENABLED` | `true` | Leave on. Per account: 20 messages per 10 minutes, 10 new conversations a day |
 | `AUTOX_MARKET_TRENDS_ENABLED` | `false` | Tendances du marché (`/tendances` on the site, a screen in the app). Off, its capabilities say unavailable, its figures answer 404 and both clients hide their entries. See `docs/features-plan.md`, "M1 as built" |
+| `AUTOX_PUSH_ENABLED` | `false` | Push notifications for new messages on the Android app. Off, `/api/v1/push/capabilities` says unavailable, the device and settings endpoints answer 404, nothing is queued |
+| `AUTOX_PUSH_FCM_PROJECT_ID` | empty | The Firebase project that sends (the development one locally) |
+| `AUTOX_PUSH_FCM_CREDENTIALS` | empty | The service account's JSON key, base64. **Secret.** Empty: each notification is written to the log instead of sent. See `docs/firebase-setup.md` |
 
 The compose file also reads `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`,
 `POSTGRES_PORT`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_PORT` and

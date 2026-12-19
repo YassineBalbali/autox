@@ -98,6 +98,13 @@ public class DataExportService {
             search.replace("searchParameters", parsed((String) search.get("searchParameters")));
         }
         export.put("savedSearches", searches);
+        // The phones that receive notifications, without their token (a credential for that phone).
+        export.put("notificationDevices", rows("""
+                SELECT app_version, created_at AS registered_at, last_seen_at
+                  FROM push_device WHERE user_id = :me ORDER BY created_at""", me));
+        export.put("notificationSettings", rows("""
+                SELECT messages_push, updated_at FROM notification_setting WHERE user_id = :me""", me)
+                .stream().findFirst().orElse(null));
         export.put("sessions", rows("""
                 SELECT device_label, user_agent, ip_address, issued_at, last_used_at, expires_at, revoked_at
                   FROM refresh_token WHERE user_id = :me ORDER BY issued_at""", me));

@@ -31,6 +31,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
         com.autox.search.interpret.AiProperties.class,
         com.autox.assistant.AssistantProperties.class,
         com.autox.market.MarketTrendsProperties.class,
+        com.autox.push.PushProperties.class,
         com.autox.config.DetectionProperties.class})
 public class AutoxApplication {
 

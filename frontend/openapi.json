@@ -24,6 +24,10 @@
       "description": "Saved searches and their e-mail alerts."
     },
     {
+      "name": "Push",
+      "description": "Notifications on the Android app. Off, the capabilities say unavailable and the other endpoints are 404."
+    },
+    {
       "name": "Listings (seller)",
       "description": "Creating and managing your own listings. Requires authentication."
     },
@@ -5799,6 +5803,196 @@
             "bearerAuth": []
           }
         ]
+      }
+    },
+    "/api/v1/me/notifications": {
+      "get": {
+        "tags": [
+          "Push"
+        ],
+        "operationId": "notificationSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Push"
+        ],
+        "operationId": "updateNotificationSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationSettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/devices": {
+      "put": {
+        "tags": [
+          "Push"
+        ],
+        "summary": "Registers or refreshes this phone for the signed-in person; idempotent.",
+        "description": "Registers or refreshes this phone for the signed-in person; idempotent.",
+        "operationId": "registerPushDevice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushDeviceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/devices/remove": {
+      "post": {
+        "tags": [
+          "Push"
+        ],
+        "summary": "Sign-out on this phone: it stops being notified for this person.",
+        "description": "Sign-out on this phone: it stops being notified for this person. A POST so the token is never in a URL.",
+        "operationId": "removePushDevice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushDeviceRemoval"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/push/capabilities": {
+      "get": {
+        "tags": [
+          "Push"
+        ],
+        "summary": "Whether the app may offer notifications.",
+        "description": "Whether the app may offer notifications. Public; always 200.",
+        "operationId": "pushCapabilities",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushCapabilities"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -13304,6 +13498,71 @@
         "required": [
           "decided",
           "upheld"
+        ]
+      },
+      "NotificationSettingsUpdate": {
+        "type": "object",
+        "description": "The switches to change; those left out keep their value.",
+        "properties": {
+          "messagesPush": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationSettings": {
+        "type": "object",
+        "description": "The signed-in person's notification switches.",
+        "properties": {
+          "messagesPush": {
+            "type": "boolean",
+            "description": "A notification on the phone for each new message (at most one per conversation every few minutes)."
+          }
+        },
+        "required": [
+          "messagesPush"
+        ]
+      },
+      "PushDeviceRequest": {
+        "type": "object",
+        "description": "The phone's FCM registration token, and the app's version.",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 0
+          },
+          "appVersion": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "PushDeviceRemoval": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "PushCapabilities": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available"
         ]
       }
     },

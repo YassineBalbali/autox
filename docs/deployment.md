@@ -248,6 +248,15 @@ says unavailable, the figures answer 404, and the site and the app show no entry
 to `true` to switch it on; nothing else is needed (no migration, no other variable). See
 `docs/features-plan.md`, "M1 as built".
 
+**`AUTOX_PUSH_ENABLED` is not set**, so push notifications are off: `/api/v1/push/capabilities` says
+unavailable and nothing is queued. To switch them on, follow `docs/firebase-setup.md` (the production
+Firebase project), then set three variables on the service's **Environment** page, by hand, not in
+`render.yaml`: `AUTOX_PUSH_FCM_PROJECT_ID`, `AUTOX_PUSH_FCM_CREDENTIALS` (the key, base64: a
+**secret**) and `AUTOX_PUSH_ENABLED=true`. The app's release must also have been built with the four
+`AUTOX_FIREBASE_*` repository variables; an older app simply never registers. With push on, the
+sender adds at most one wake of Neon a day of its own (its idle check); each notification rides on the
+message that caused it.
+
 `AUTOX_SCHEDULE_STORAGE_CHECK` is not set, so its default applies: twelve hours (see step 2).
 `PORT` is set by Render, and the image listens on it. Do not set `AUTOX_PORT`.
 

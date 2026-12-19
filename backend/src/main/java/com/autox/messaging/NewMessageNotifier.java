@@ -5,6 +5,7 @@ import com.autox.mail.EmailOutbox;
 import com.autox.mail.EmailTemplates;
 import com.autox.mail.EmailType;
 import com.autox.mail.MailProperties;
+import com.autox.push.MessagePushNotifier;
 import java.time.Duration;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -32,13 +33,15 @@ public class NewMessageNotifier {
     private final EmailOutbox outbox;
     private final DemoAccounts demoAccounts;
     private final MailProperties mail;
+    private final MessagePushNotifier push;
 
     public NewMessageNotifier(MessagingRepository repository, EmailOutbox outbox, DemoAccounts demoAccounts,
-                       MailProperties mail) {
+                       MailProperties mail, MessagePushNotifier push) {
         this.repository = repository;
         this.outbox = outbox;
         this.demoAccounts = demoAccounts;
         this.mail = mail;
+        this.push = push;
     }
 
     /** Call after the message is written: that write is what serialises two senders here. */
@@ -48,7 +51,12 @@ public class NewMessageNotifier {
         boolean fromBuyer = header.buyerId().equals(senderId);
         MessagingRepository.PartyRow sender = fromBuyer ? header.buyer() : header.seller();
         MessagingRepository.PartyRow recipient = fromBuyer ? header.seller() : header.buyer();
-        if (recipient.id().equals(senderId) || demoAccounts.isDemoAccount(recipient.id())) {
+        if (recipient.id().equals(senderId)) {
+            return;
+        }
+        // The phone first, with its own, shorter throttle: it does not depend on the e-mail's.
+        push.messageSent(conversationId, recipient.id(), header.listingLabel());
+        if (demoAccounts.isDemoAccount(recipient.id())) {
             return;
         }
 

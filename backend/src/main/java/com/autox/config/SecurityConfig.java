@@ -113,6 +113,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/reference/**").permitAll()
                         // The yearly transparency figures (DSA Art. 15 and 24): counts only, for anyone.
                         .requestMatchers(HttpMethod.GET, "/api/v1/transparency").permitAll()
+                        // Whether the app may offer notifications; the rest of push needs an account.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/push/capabilities").permitAll()
                         // The search bar's suggestions, typed by anyone who can search.
                         .requestMatchers(HttpMethod.GET, "/api/v1/catalogue/suggestions").permitAll()
                         // Natural-language search: describing a car is searching for one. A POST

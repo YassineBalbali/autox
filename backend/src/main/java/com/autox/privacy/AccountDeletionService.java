@@ -119,6 +119,10 @@ public class AccountDeletionService {
                 "SELECT id FROM listing WHERE seller_id = :id", params, UUID.class));
 
         jdbc.update("DELETE FROM saved_search WHERE user_id = :id", params);
+        // Their phones and notification switches: nothing is sent to a deleted account.
+        jdbc.update("DELETE FROM outbox_push WHERE user_id = :id", params);
+        jdbc.update("DELETE FROM push_device WHERE user_id = :id", params);
+        jdbc.update("DELETE FROM notification_setting WHERE user_id = :id", params);
         // The decisions they were told about: theirs to read, and nobody's once they are gone.
         jdbc.update("DELETE FROM statement_of_reasons WHERE user_id = :id", params);
         // Suggestions about them a moderator dismissed (M6): nothing left to suggest about.

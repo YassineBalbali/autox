@@ -67,6 +67,10 @@ public class DataRetentionSweeper {
     static final Duration DISMISSED_SUGGESTIONS = Duration.ofDays(365);
     /** Detection's flags and holds, for the yearly figures: the year they belong to, and the next. */
     static final Duration DETECTION_EVENTS = Duration.ofDays(2 * 365);
+    /** A phone not opened signed in for this long stops being notified (docs/features-plan.md, 4.4). */
+    static final Duration PUSH_DEVICES = Duration.ofDays(60);
+    /** Sent or failed notifications. */
+    static final Duration PUSH_OUTBOX = Duration.ofDays(7);
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ListingPurge listings;
@@ -157,6 +161,13 @@ public class DataRetentionSweeper {
                 new MapSqlParameterSource("eventsBefore", Timestamp.from(now.minus(DETECTION_EVENTS))));
         if (dismissals + events > 0) {
             log.info("Retention: erased {} dismissed suggestion(s) and {} detection event(s)", dismissals, events);
+        }
+        int devices = jdbc.update("DELETE FROM push_device WHERE last_seen_at < :devicesBefore",
+                new MapSqlParameterSource("devicesBefore", Timestamp.from(now.minus(PUSH_DEVICES))));
+        int pushes = jdbc.update("DELETE FROM outbox_push WHERE status <> 'PENDING' AND created_at < :pushesBefore",
+                new MapSqlParameterSource("pushesBefore", Timestamp.from(now.minus(PUSH_OUTBOX))));
+        if (devices + pushes > 0) {
+            log.info("Retention: erased {} phone(s) unused for 60 days and {} sent notification(s)", devices, pushes);
         }
 
         Swept swept = new Swept(purged.listings(), purged.objects(), conversations, erased, adminActions, proDecisions,

@@ -230,6 +230,16 @@ autox:
     enabled: ${AUTOX_MARKET_TRENDS_ENABLED:false}
     cache-ttl: PT15M
 
+  # Push notifications to the Android app (docs/features-plan.md section 4, docs/firebase-setup.md).
+  # Off by default. The project id and the service account's key (base64, a secret) make the API
+  # send through FCM; without them it writes each notification to the log.
+  push:
+    enabled: ${AUTOX_PUSH_ENABLED:false}
+    fcm-project-id: ${AUTOX_PUSH_FCM_PROJECT_ID:}
+    fcm-credentials: ${AUTOX_PUSH_FCM_CREDENTIALS:}
+    # At most one notification per conversation per person in this window.
+    throttle: PT5M
+
   # How often the background sweeps run. Each touches the database, so on a database that
   # scales to zero each run is a wake-up; a demo with nothing to expire can run them a few
   # times a day. Durations for the two interval sweeps, a Spring cron for the hourly one.
