@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/auth/session.dart';
+import 'core/push/push_controller.dart';
+import 'core/push/push_service.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/messages/messages_locations.dart';
+import 'features/messages/messaging_providers.dart';
 
 /// The application: French only, the site's theme, go_router for navigation, the account's
 /// places following the session.
@@ -28,14 +34,35 @@ class _AutoxAppState extends ConsumerState<AutoxApp> {
     refresh: _sessionChanged,
   );
 
+  final _pushSubscriptions = <StreamSubscription<PushEvent>>[];
+
   @override
   void initState() {
     super.initState();
     ref.listenManual(sessionProvider, (_, _) => _sessionChanged.value++);
+    // Registers the phone once someone is signed in (and removes it at sign-out).
+    ref.read(pushControllerProvider);
+    final push = ref.read(pushServiceProvider);
+    _pushSubscriptions
+      ..add(push.opened.listen(_open))
+      // With the app open there is no system notification: the badge and the open thread refresh.
+      ..add(push.foreground.listen((_) => unawaited(ref.read(unreadCountProvider.notifier).refresh())));
+    unawaited(push.initialEvent().then((event) => event == null ? null : _open(event)));
+  }
+
+  /// A tapped notification opens what it is about; the router asks for sign-in first if needed.
+  void _open(PushEvent event) {
+    final conversation = event.conversationId;
+    if (event.kind == 'MESSAGE' && conversation != null) {
+      _router.go(MessagesLocations.conversation(conversation));
+    }
   }
 
   @override
   void dispose() {
+    for (final subscription in _pushSubscriptions) {
+      unawaited(subscription.cancel());
+    }
     _router.dispose();
     _sessionChanged.dispose();
     super.dispose();

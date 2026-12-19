@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_failure.dart';
 import '../../core/auth/session.dart';
+import '../../core/push/push_controller.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/pending.dart';
 import '../account/account_locations.dart';
@@ -297,6 +298,7 @@ class _ContactComposerState extends ConsumerState<ContactComposer> {
     final navigator = Navigator.of(context);
     try {
       final sent = await ref.read(contactSenderProvider)(widget.target, widget.draft.text);
+      unawaited(ref.read(pushControllerProvider.notifier).afterMessageSent());
       navigator.pop(sent);
     } on ApiFailure catch (failure) {
       if (mounted) {

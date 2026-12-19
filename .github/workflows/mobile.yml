@@ -227,6 +227,12 @@ jobs:
           AUTOX_SITE_URL: ${{ vars.AUTOX_SITE_URL }}
           VERSION_NAME: ${{ steps.version.outputs.name }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
+          # The production Firebase project's app values (docs/firebase-setup.md, step 4). Not
+          # secrets; optional: without them the app is built without push.
+          AUTOX_FIREBASE_PROJECT_ID: ${{ vars.AUTOX_FIREBASE_PROJECT_ID }}
+          AUTOX_FIREBASE_SENDER_ID: ${{ vars.AUTOX_FIREBASE_SENDER_ID }}
+          AUTOX_FIREBASE_APP_ID: ${{ vars.AUTOX_FIREBASE_APP_ID }}
+          AUTOX_FIREBASE_API_KEY: ${{ vars.AUTOX_FIREBASE_API_KEY }}
         run: |
           export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/autox-release.jks"
           export AUTOX_REQUIRE_RELEASE_SIGNING=true
@@ -234,7 +240,12 @@ jobs:
             --build-name="$VERSION_NAME" \
             --build-number="$VERSION_CODE" \
             --dart-define=AUTOX_API_BASE_URL="$AUTOX_API_BASE_URL" \
-            --dart-define=AUTOX_SITE_URL="$AUTOX_SITE_URL"
+            --dart-define=AUTOX_SITE_URL="$AUTOX_SITE_URL" \
+            --dart-define=AUTOX_APP_VERSION="$VERSION_NAME" \
+            --dart-define=AUTOX_FIREBASE_PROJECT_ID="$AUTOX_FIREBASE_PROJECT_ID" \
+            --dart-define=AUTOX_FIREBASE_SENDER_ID="$AUTOX_FIREBASE_SENDER_ID" \
+            --dart-define=AUTOX_FIREBASE_APP_ID="$AUTOX_FIREBASE_APP_ID" \
+            --dart-define=AUTOX_FIREBASE_API_KEY="$AUTOX_FIREBASE_API_KEY"
           mkdir -p "$RUNNER_TEMP/release"
           cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/release/autox-$VERSION_NAME.apk"
 

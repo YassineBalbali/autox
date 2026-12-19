@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_failure.dart';
 import '../api/api_providers.dart';
 import 'auth_state.dart';
+import 'sign_out_hooks.dart';
 import 'token_store.dart';
 
 export 'auth_state.dart';
@@ -153,6 +154,9 @@ class SessionController extends Notifier<AuthState> {
   Future<void> logout() async {
     // A refresh in flight would write a new token after we cleared: wait for it first.
     await _refreshing?.then<void>((_) {}, onError: (Object _) {});
+    // While still signed in: the server forgets this phone for the account (bounded, so an
+    // offline sign-out is not held up), and the notification token itself is deleted.
+    await ref.read(signOutHooksProvider).signingOut();
     final token = await _store.read();
     await _store.clear();
     _clearMemory(const SignedOut());
@@ -168,6 +172,7 @@ class SessionController extends Notifier<AuthState> {
   /// After the account was deleted: the server has already ended every session.
   Future<void> forget() async {
     await _refreshing?.then<void>((_) {}, onError: (Object _) {});
+    await ref.read(signOutHooksProvider).accountDeleted();
     await _store.clear();
     _clearMemory(const SignedOut());
   }

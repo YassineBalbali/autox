@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_failure.dart';
 import '../../core/format/numbers.dart';
+import '../../core/push/push_controller.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/pending.dart';
 import '../../core/widgets/states.dart';
@@ -559,6 +560,8 @@ class _ComposerState extends ConsumerState<Composer> {
       if (mounted) {
         _draft.clear();
       }
+      // The moment a notification is obviously useful: asked once, never at launch.
+      unawaited(ref.read(pushControllerProvider.notifier).afterMessageSent());
     } on ApiFailure catch (failure) {
       if (mounted) {
         setState(() => _failure = sendFailure(failure));

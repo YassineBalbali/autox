@@ -42,6 +42,10 @@ dependencies:
   path_provider: 2.1.6
   # Tendances du marché's charts (docs/features-plan.md, D6). MIT; drawn with the app's colours.
   fl_chart: 1.3.2
+  # Push notifications for new messages (docs/features-plan.md D2, docs/firebase-setup.md):
+  # Firebase Cloud Messaging for delivery only. No Analytics, no Crashlytics: only these two.
+  firebase_core: 5.3.0
+  firebase_messaging: 17.2.0
 
 dev_dependencies:
   flutter_test:

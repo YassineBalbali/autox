@@ -14,6 +14,7 @@ import '../../core/widgets/surfaces.dart';
 import 'account_locations.dart';
 import 'account_providers.dart';
 import 'data_export.dart';
+import 'notification_settings.dart';
 import 'widgets/form_parts.dart';
 
 /// The Compte tab, signed in: who, the address's verification, "Mes données", deletion and
@@ -247,6 +248,7 @@ class _AccountState extends ConsumerState<_Account> {
             ],
           ),
         ),
+        const NotificationSettingsCard(),
         const GroupLabel('Compte'),
         AppCard(
           padding: EdgeInsets.zero,
