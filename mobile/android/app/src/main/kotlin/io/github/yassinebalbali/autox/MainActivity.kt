@@ -22,5 +22,9 @@ class MainActivity : FlutterActivity() {
             description = "Un nouveau message dans une conversation. Le texte du message n’est jamais affiché."
         }
         manager.createNotificationChannel(messages)
+        val priceDrops = NotificationChannel("price-drops", "Baisses de prix", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "Le prix d’une annonce de vos favoris a baissé d’au moins 2 % et 100 €."
+        }
+        manager.createNotificationChannel(priceDrops)
     }
 }

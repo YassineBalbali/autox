@@ -9,6 +9,8 @@ import 'core/push/push_controller.dart';
 import 'core/push/push_service.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/favourites/account_favourites.dart';
+import 'features/listing/listing_locations.dart';
 import 'features/messages/messages_locations.dart';
 import 'features/messages/messaging_providers.dart';
 
@@ -42,6 +44,8 @@ class _AutoxAppState extends ConsumerState<AutoxApp> {
     ref.listenManual(sessionProvider, (_, _) => _sessionChanged.value++);
     // Registers the phone once someone is signed in (and removes it at sign-out).
     ref.read(pushControllerProvider);
+    // Merges the favourites into the account once someone is signed in, where the server has it.
+    ref.read(accountFavouritesProvider);
     final push = ref.read(pushServiceProvider);
     _pushSubscriptions
       ..add(push.opened.listen(_open))
@@ -53,8 +57,12 @@ class _AutoxAppState extends ConsumerState<AutoxApp> {
   /// A tapped notification opens what it is about; the router asks for sign-in first if needed.
   void _open(PushEvent event) {
     final conversation = event.conversationId;
+    final listing = event.listingId;
     if (event.kind == 'MESSAGE' && conversation != null) {
       _router.go(MessagesLocations.conversation(conversation));
+    } else if (event.kind == 'PRICE_DROP') {
+      // One drop opens its listing; a summary of several opens Favoris, where each has its badge.
+      _router.go(listing != null ? listingLocation(listing) : AppRoutes.favourites);
     }
   }
 

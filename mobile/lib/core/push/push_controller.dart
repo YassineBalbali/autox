@@ -28,6 +28,7 @@ class PushState {
     this.available = false,
     this.permission = PushPermission.denied,
     this.messagesPush = true,
+    this.priceDropPush = true,
     this.blocked = false,
   });
 
@@ -38,6 +39,9 @@ class PushState {
   /// The account's switch, as the server keeps it.
   final bool messagesPush;
 
+  /// The account's switch for favourites' price drops, as the server keeps it.
+  final bool priceDropPush;
+
   /// The person said no to the system prompt: Android will not ask again, so the switch says
   /// where to turn notifications on instead.
   final bool blocked;
@@ -45,10 +49,20 @@ class PushState {
   /// What the switch shows: on only when both the account and the phone allow it.
   bool get messagesOn => messagesPush && permission == PushPermission.granted;
 
-  PushState copyWith({bool? available, PushPermission? permission, bool? messagesPush, bool? blocked}) => PushState(
+  /// The same for price drops.
+  bool get priceDropsOn => priceDropPush && permission == PushPermission.granted;
+
+  PushState copyWith({
+    bool? available,
+    PushPermission? permission,
+    bool? messagesPush,
+    bool? priceDropPush,
+    bool? blocked,
+  }) => PushState(
     available: available ?? this.available,
     permission: permission ?? this.permission,
     messagesPush: messagesPush ?? this.messagesPush,
+    priceDropPush: priceDropPush ?? this.priceDropPush,
     blocked: blocked ?? this.blocked,
   );
 }
@@ -100,7 +114,12 @@ class PushController extends Notifier<PushState> {
       if (!ref.mounted || ref.read(sessionProvider) is! SignedIn) {
         return;
       }
-      state = state.copyWith(available: true, permission: permission, messagesPush: settings?.messagesPush ?? true);
+      state = state.copyWith(
+        available: true,
+        permission: permission,
+        messagesPush: settings?.messagesPush ?? true,
+        priceDropPush: settings?.priceDropPush ?? true,
+      );
       if (permission == PushPermission.granted) {
         await _register();
       }
@@ -122,7 +141,31 @@ class PushController extends Notifier<PushState> {
   }
 
   /// Compte → Notifications → « Nouveaux messages ».
-  Future<void> setMessagesPush(bool on) async {
+  Future<void> setMessagesPush(bool on) => _setSwitch(
+    on,
+    read: (state) => state.messagesPush,
+    write: (state, value) => state.copyWith(messagesPush: value),
+    update: NotificationSettingsUpdate(messagesPush: on),
+    saved: (settings) => settings.messagesPush,
+  );
+
+  /// Compte → Notifications → « Baisses de prix ».
+  Future<void> setPriceDropPush(bool on) => _setSwitch(
+    on,
+    read: (state) => state.priceDropPush,
+    write: (state, value) => state.copyWith(priceDropPush: value),
+    update: NotificationSettingsUpdate(priceDropPush: on),
+    saved: (settings) => settings.priceDropPush,
+  );
+
+  /// One of the phone's switches: turning it on asks for the permission first if needed.
+  Future<void> _setSwitch(
+    bool on, {
+    required bool Function(PushState) read,
+    required PushState Function(PushState, bool) write,
+    required NotificationSettingsUpdate update,
+    required bool Function(NotificationSettings) saved,
+  }) async {
     if (!state.available) {
       return;
     }
@@ -132,18 +175,16 @@ class PushController extends Notifier<PushState> {
         return;
       }
     }
-    final previous = state.messagesPush;
-    state = state.copyWith(messagesPush: on);
+    final previous = read(state);
+    state = write(state, on);
     try {
-      final saved = (await _api.updateNotificationSettings(
-        notificationSettingsUpdate: NotificationSettingsUpdate(messagesPush: on),
-      )).data;
-      if (ref.mounted && saved != null) {
-        state = state.copyWith(messagesPush: saved.messagesPush);
+      final settings = (await _api.updateNotificationSettings(notificationSettingsUpdate: update)).data;
+      if (ref.mounted && settings != null) {
+        state = write(state, saved(settings));
       }
     } on Object {
       if (ref.mounted) {
-        state = state.copyWith(messagesPush: previous);
+        state = write(state, previous);
       }
       rethrow;
     }

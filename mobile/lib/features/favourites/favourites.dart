@@ -1,6 +1,9 @@
 import 'dart:convert';
 
-import 'package:autox_api/autox_api.dart' show ImageVariantView, PublicListingDetail, PublicListingSummary, SellerCard;
+import 'dart:math' as math;
+
+import 'package:autox_api/autox_api.dart'
+    show AccountFavourite, ImageVariantView, PublicListingDetail, PublicListingSummary, SellerCard;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../search/recent_searches.dart' show sharedPreferencesProvider;
@@ -51,9 +54,16 @@ class Favourite {
   }
 }
 
-/// The listings marked with the heart, on this phone only — the web's `Favourites`, which keeps
-/// them in the browser. Most recently saved first. No account behind it, nothing sent to the API.
+/// A heart pressed or released on this phone: what the account's copy follows.
+typedef FavouriteChangeListener = void Function({required bool added, required String id});
+
+/// The listings marked with the heart on this phone — the web's `Favourites`. Most recently saved
+/// first. When the server keeps favourites on the account and someone is signed in,
+/// `AccountFavourites` merges them at sign-in ([adopt]) and follows each change ([onChange]).
 class Favourites extends Notifier<List<Favourite>> {
+  /// Told of each heart pressed or released here, not of [adopt].
+  FavouriteChangeListener? onChange;
+
   @override
   List<Favourite> build() => _read();
 
@@ -71,10 +81,35 @@ class Favourites extends Notifier<List<Favourite>> {
     }
     final entry = Favourite(id: id, savedAt: now ?? DateTime.now(), listing: listing);
     _write([entry, ...state].take(favouritesLimit).toList());
+    onChange?.call(added: true, id: id);
     return true;
   }
 
-  void remove(String id) => _write(state.where((favourite) => favourite.id != id).toList());
+  void remove(String id) {
+    _write(state.where((favourite) => favourite.id != id).toList());
+    onChange?.call(added: false, id: id);
+  }
+
+  /// The account's favourites become this phone's, after the merge at sign-in. What this phone kept
+  /// of a listing stays; one saved on another device starts as its id and the account's price (the
+  /// reference for « Prix en baisse »), and the card fills in once the listing is fetched.
+  void adopt(List<AccountFavourite> account) {
+    final kept = {for (final favourite in state) favourite.id: favourite.listing};
+    _write([
+      for (final favourite in account.take(favouritesLimit))
+        Favourite(
+          id: favourite.listingId,
+          savedAt: favourite.savedAt,
+          listing:
+              kept[favourite.listingId] ??
+              PublicListingSummary(
+                id: favourite.listingId,
+                priceAmount: favourite.savedPriceAmount,
+                currencyCode: favourite.savedCurrencyCode,
+              ),
+        ),
+    ]);
+  }
 
   List<Favourite> _read() {
     final raw = ref.read(sharedPreferencesProvider).getString(favouritesKey);
@@ -114,6 +149,22 @@ final favouritesProvider = NotifierProvider<Favourites, List<Favourite>>(Favouri
 final isFavouriteProvider = Provider.family<bool, String>(
   (ref, id) => ref.watch(favouritesProvider).any((favourite) => favourite.id == id),
 );
+
+/// The price kept with a favourite and its price now, when it went down enough to say « Prix en
+/// baisse »: at least 2 % and at least 100 of the currency, the rule of the server's price-drop
+/// alerts and of the web's `priceDrop`. A sale's price only: a lease is read by its monthly payment.
+({int was, int now})? priceDrop(PublicListingSummary kept, PublicListingSummary now, {int minorUnit = 2}) {
+  final was = kept.priceAmount;
+  final current = now.priceAmount;
+  if (kept.leasing != null || now.leasing != null || was == null || current == null) {
+    return null;
+  }
+  if (kept.currencyCode != null && kept.currencyCode != now.currencyCode) {
+    return null;
+  }
+  final threshold = math.max((was * 2 / 100).ceil(), 100 * math.pow(10, minorUnit).toInt());
+  return was - current >= threshold ? (was: was, now: current) : null;
+}
 
 /// A listing's page as a search result: what the Favoris tab keeps of a listing saved from its
 /// page, and how it shows a saved listing as it is now.

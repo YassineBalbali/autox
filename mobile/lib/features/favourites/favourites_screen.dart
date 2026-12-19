@@ -7,11 +7,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_failure.dart';
 import '../../core/format/listing_text.dart';
+import '../../core/format/numbers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/surfaces.dart';
 import '../listing/listing_providers.dart';
 import '../listing/widgets/listing_card.dart';
 import '../listing/widgets/listing_tags.dart' show imageCacheKey;
+import 'account_favourites.dart';
 import 'favourites.dart';
 
 /// The Favoris tab: the listings saved with the heart on this phone, newest saved first, as the
@@ -24,12 +26,15 @@ import 'favourites.dart';
 class FavouritesScreen extends ConsumerWidget {
   const FavouritesScreen({super.key});
 
-  static String countLabel(int count) =>
-      count == 1 ? '1 annonce gardée sur ce téléphone' : '$count annonces gardées sur ce téléphone';
+  static String countLabel(int count, {bool synced = false}) {
+    final where = synced ? 'sur votre compte' : 'sur ce téléphone';
+    return count == 1 ? '1 annonce gardée $where' : '$count annonces gardées $where';
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final favourites = ref.watch(favouritesProvider);
+    final account = ref.watch(accountFavouritesProvider);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -38,9 +43,25 @@ class FavouritesScreen extends ConsumerWidget {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.s5, AppSpace.gutter, AppSpace.s4),
               sliver: SliverToBoxAdapter(
-                child: ScreenTitle('Favoris', subtitle: favourites.isEmpty ? null : countLabel(favourites.length)),
+                child: ScreenTitle(
+                  'Favoris',
+                  subtitle: favourites.isEmpty ? null : countLabel(favourites.length, synced: account.synced),
+                ),
               ),
             ),
+            if (account.notice case final notice?)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.s3),
+                sliver: SliverToBoxAdapter(
+                  child: Row(
+                    children: [
+                      const Icon(LucideIcons.check, size: AppSizes.iconSmall, color: AppColors.success),
+                      const SizedBox(width: AppSpace.s2),
+                      Expanded(child: Text(notice, style: Theme.of(context).textTheme.bodySmall)),
+                    ],
+                  ),
+                ),
+              ),
             if (favourites.isEmpty)
               const SliverFillRemaining(hasScrollBody: false, child: _Empty())
             else
@@ -75,11 +96,58 @@ class _Entry extends ConsumerWidget {
     final now = ref.watch(listingDetailProvider(favourite.id));
     final minorUnit = minorUnitOf(ref, favourite.listing.currencyCode);
     return switch (now) {
-      AsyncData(:final value) => ListingCard(listing: summaryOfDetail(value), minorUnit: minorUnit),
+      AsyncData(:final value) => _withDrop(
+        priceDrop(favourite.listing, summaryOfDetail(value), minorUnit: minorUnit),
+        ListingCard(listing: summaryOfDetail(value), minorUnit: minorUnit),
+        value.currencyCode ?? 'EUR',
+        minorUnit,
+      ),
       AsyncError(:final error) when _gone(error) => _Retired(listing: favourite.listing),
       _ => ListingCard(listing: favourite.listing, minorUnit: minorUnit),
     };
   }
+}
+
+/// The card, with « Prix en baisse » above it when the price went down enough since it was saved.
+Widget _withDrop(({int was, int now})? drop, Widget card, String currency, int minorUnit) {
+  if (drop == null) {
+    return card;
+  }
+  final was = formatPrice(drop.was, currency: currency, minorUnit: minorUnit);
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(
+        label: 'Prix en baisse, $was quand vous l’avez gardée',
+        excludeSemantics: true,
+        child: Container(
+          key: const ValueKey('price-drop'),
+          margin: const EdgeInsets.only(bottom: AppSpace.s1),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2, vertical: AppSpace.s0),
+          decoration: const BoxDecoration(
+            color: AppColors.successSoft,
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.pill)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(LucideIcons.trendingDown, size: AppSizes.iconSmall, color: AppColors.success),
+              const SizedBox(width: AppSpace.s1),
+              Flexible(
+                child: Text(
+                  'Prix en baisse · $was quand vous l’avez gardée',
+                  style: AppText.tag.copyWith(color: AppColors.success, fontWeight: AppType.bold),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      card,
+    ],
+  );
 }
 
 /// A saved listing that is no longer online: what it was, washed out, and the way to let it go.

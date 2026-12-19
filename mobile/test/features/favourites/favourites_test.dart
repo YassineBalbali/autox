@@ -203,7 +203,7 @@ void main() {
       await pumpApp(
         tester,
         FakeHttp({
-          '/api/v1/listings/old': FakeResponse.json(200, detailJson(id: 'old', priceAmount: 1000000)),
+          '/api/v1/listings/old': FakeResponse.json(200, detailJson(id: 'old', priceAmount: 2249000)),
           // Its price went down since it was saved.
           '/api/v1/listings/new': FakeResponse.json(200, detailJson(id: 'new', priceAmount: 1990000)),
         }),
@@ -218,6 +218,8 @@ void main() {
       expect(cards.map((card) => card.listing.id), ['new', 'old']);
       expect(find.text(formatPrice(1990000)), findsOneWidget);
       expect(find.text('2 annonces gardées sur ce téléphone'), findsOneWidget);
+      // « Prix en baisse » on the one that went down by at least 2 % and 100 €, not the other.
+      expect(find.byKey(const ValueKey('price-drop')), findsOneWidget);
     });
 
     testWidgets('a listing gone offline is greyed, "Annonce retirée", and can be removed', (tester) async {

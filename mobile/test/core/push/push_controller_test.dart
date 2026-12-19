@@ -22,7 +22,7 @@ void main() {
     account = FakeAccountApi();
     http = account.http();
     push = FakePushService();
-    settings = {'messagesPush': true};
+    settings = {'messagesPush': true, 'priceDropPush': true, 'priceDropEmail': false};
     http.routes['/api/v1/push/capabilities'] = const FakeResponse.json(200, {'available': true});
     http.routes['/api/v1/me/devices'] = const FakeResponse.json(204, null);
     http.routes['/api/v1/me/devices/remove'] = const FakeResponse.json(204, null);
