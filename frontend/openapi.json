@@ -52,6 +52,10 @@
       "description": "Tendances du marché: aggregates of live listings' asking prices. No authentication. Off, the capabilities say unavailable and the figures are 404."
     },
     {
+      "name": "Favourites",
+      "description": "Favourites kept on the account, and price-drop alerts."
+    },
+    {
       "name": "Transparency",
       "description": "Yearly moderation figures. Public."
     },
@@ -5837,7 +5841,9 @@
           {
             "bearerAuth": []
           }
-        ]
+        ],
+        "summary": "The person's notification switches.",
+        "description": "The person's notification switches. There while push or favourites on the account is on."
       },
       "put": {
         "tags": [
@@ -5978,6 +5984,246 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PushCapabilities"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/favourites/{listingId}": {
+      "put": {
+        "tags": [
+          "Favourites"
+        ],
+        "summary": "Follows a listing at its current price; idempotent.",
+        "description": "Follows a listing at its current price; idempotent. 404 if it is not online.",
+        "operationId": "addMyFavourite",
+        "parameters": [
+          {
+            "name": "listingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountFavourite"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Favourites"
+        ],
+        "operationId": "removeMyFavourite",
+        "parameters": [
+          {
+            "name": "listingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/favourites/merge": {
+      "post": {
+        "tags": [
+          "Favourites"
+        ],
+        "summary": "At sign-in: the device's favourites join the account's (a union, the newest 200 kept).",
+        "description": "At sign-in: the device's favourites join the account's (a union, the newest 200 kept). Returns\n the account's favourites after the merge. Idempotent.",
+        "operationId": "mergeMyFavourites",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FavouriteMergeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountFavourite"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/favourites/unsubscribe": {
+      "post": {
+        "tags": [
+          "Favourites"
+        ],
+        "summary": "Turns the price-drop e-mail off, from its link.",
+        "description": "Turns the price-drop e-mail off, from its link. No credentials: the signed token is the\n authority. 400 <code>INVALID_UNSUBSCRIBE_TOKEN</code> if it was not signed here.",
+        "operationId": "unsubscribeFromPriceDrops",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FavouriteUnsubscribeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/favourites": {
+      "get": {
+        "tags": [
+          "Favourites"
+        ],
+        "operationId": "listMyFavourites",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountFavourite"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/favourites/capabilities": {
+      "get": {
+        "tags": [
+          "Favourites"
+        ],
+        "summary": "Whether favourites follow the account.",
+        "description": "Whether favourites follow the account. Public; always 200.",
+        "operationId": "favouritesCapabilities",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavouritesCapabilities"
                 }
               }
             }
@@ -13506,6 +13752,12 @@
         "properties": {
           "messagesPush": {
             "type": "boolean"
+          },
+          "priceDropPush": {
+            "type": "boolean"
+          },
+          "priceDropEmail": {
+            "type": "boolean"
           }
         }
       },
@@ -13516,10 +13768,20 @@
           "messagesPush": {
             "type": "boolean",
             "description": "A notification on the phone for each new message (at most one per conversation every few minutes)."
+          },
+          "priceDropPush": {
+            "type": "boolean",
+            "description": "A notification on the phone when a favourite's price drops."
+          },
+          "priceDropEmail": {
+            "type": "boolean",
+            "description": "One e-mail a day at most listing the price drops on favourites. Off by default."
           }
         },
         "required": [
-          "messagesPush"
+          "messagesPush",
+          "priceDropEmail",
+          "priceDropPush"
         ]
       },
       "PushDeviceRequest": {
@@ -13563,6 +13825,104 @@
         },
         "required": [
           "available"
+        ]
+      },
+      "AccountFavourite": {
+        "type": "object",
+        "description": "A listing the signed-in person follows: when, and at what price.",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "savedPriceAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Minor units, as listing prices"
+          },
+          "savedCurrencyCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "listingId",
+          "savedAt",
+          "savedCurrencyCode",
+          "savedPriceAmount"
+        ]
+      },
+      "FavouriteMergeItem": {
+        "type": "object",
+        "description": "One device favourite to merge: its date and, when the device kept it, the price it was saved at.",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "savedPriceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "savedCurrencyCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "listingId"
+        ]
+      },
+      "FavouriteMergeRequest": {
+        "type": "object",
+        "description": "The device's favourites, at sign-in.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FavouriteMergeItem"
+            },
+            "maxItems": 400,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "FavouriteUnsubscribeRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "FavouritesCapabilities": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "available",
+          "limit"
         ]
       }
     },

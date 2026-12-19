@@ -257,6 +257,12 @@ Firebase project), then set three variables on the service's **Environment** pag
 sender adds at most one wake of Neon a day of its own (its idle check); each notification rides on the
 message that caused it.
 
+**`AUTOX_FAVOURITES_SYNC_ENABLED` is not set**, so favourites stay on each device and the daily
+price-drop job does nothing. Set it to `true` by hand to keep signed-in people's favourites on their
+account and send price-drop alerts: a notification in the app (needs push on as well) and, for those who
+ask, one e-mail a day through the outbox. The job runs at 7:05 Paris time, in the same wake as the
+saved-search alerts, so it adds no wake of its own. Migration V44 adds its table; it runs on deploy.
+
 `AUTOX_SCHEDULE_STORAGE_CHECK` is not set, so its default applies: twelve hours (see step 2).
 `PORT` is set by Render, and the image listens on it. Do not set `AUTOX_PORT`.
 

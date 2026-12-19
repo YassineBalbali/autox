@@ -586,6 +586,8 @@ code.
 | `AUTOX_PUSH_ENABLED` | `false` | Push notifications for new messages on the Android app. Off, `/api/v1/push/capabilities` says unavailable, the device and settings endpoints answer 404, nothing is queued |
 | `AUTOX_PUSH_FCM_PROJECT_ID` | empty | The Firebase project that sends (the development one locally) |
 | `AUTOX_PUSH_FCM_CREDENTIALS` | empty | The service account's JSON key, base64. **Secret.** Empty: each notification is written to the log instead of sent. See `docs/firebase-setup.md` |
+| `AUTOX_FAVOURITES_SYNC_ENABLED` | `false` | Favourites on the account and price-drop alerts. Off, `/api/v1/favourites/capabilities` says unavailable, `/api/v1/me/favourites*` answer 404 and the daily job does nothing |
+| `AUTOX_SCHEDULE_PRICE_DROPS` | `0 5 7 * * *` | When the price-drop job runs, Paris time: just after the saved-search alerts, in the same wake of the database |
 
 The compose file also reads `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`,
 `POSTGRES_PORT`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_PORT` and

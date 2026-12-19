@@ -22,5 +22,7 @@ public enum EmailType {
     /** Listings held before publication for more than a day, to the administrators (D3). */
     HELD_LISTINGS_ALERT,
     /** The administrators' alert at 80 % of the daily allowance (decision D8). */
-    EMAIL_BUDGET_ALERT
+    EMAIL_BUDGET_ALERT,
+    /** The opt-in daily e-mail of price drops on a person's favourites (features M3, D11). */
+    PRICE_DROP_DIGEST
 }

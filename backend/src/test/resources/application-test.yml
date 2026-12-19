@@ -90,6 +90,7 @@ autox:
     # image sweeper once removed a legacy FAILED row in the middle of the test that set it up.
     outbox-poll-cron: "-"
     alert-digest-cron: "-"
+    price-drop-cron: "-"
     data-retention-cron: "-"
     auth-maintenance-cron: "-"
     detection-backfill-cron: "-"

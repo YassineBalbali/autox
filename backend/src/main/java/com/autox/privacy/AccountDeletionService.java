@@ -119,6 +119,7 @@ public class AccountDeletionService {
                 "SELECT id FROM listing WHERE seller_id = :id", params, UUID.class));
 
         jdbc.update("DELETE FROM saved_search WHERE user_id = :id", params);
+        jdbc.update("DELETE FROM favourite WHERE user_id = :id", params);
         // Their phones and notification switches: nothing is sent to a deleted account.
         jdbc.update("DELETE FROM outbox_push WHERE user_id = :id", params);
         jdbc.update("DELETE FROM push_device WHERE user_id = :id", params);

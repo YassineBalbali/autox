@@ -98,12 +98,18 @@ public class DataExportService {
             search.replace("searchParameters", parsed((String) search.get("searchParameters")));
         }
         export.put("savedSearches", searches);
+        // Favourites kept on the account: the listing, when, at what price, and the last drop told.
+        export.put("favourites", rows("""
+                SELECT l.title AS listing_title, f.saved_at, f.saved_price_amount, f.saved_currency_code,
+                       f.alerted_price_amount, f.alerted_at
+                  FROM favourite f JOIN listing l ON l.id = f.listing_id
+                 WHERE f.user_id = :me ORDER BY f.saved_at DESC""", me));
         // The phones that receive notifications, without their token (a credential for that phone).
         export.put("notificationDevices", rows("""
                 SELECT app_version, created_at AS registered_at, last_seen_at
                   FROM push_device WHERE user_id = :me ORDER BY created_at""", me));
         export.put("notificationSettings", rows("""
-                SELECT messages_push, updated_at FROM notification_setting WHERE user_id = :me""", me)
+                SELECT messages_push, price_drop_push, price_drop_email, updated_at FROM notification_setting WHERE user_id = :me""", me)
                 .stream().findFirst().orElse(null));
         export.put("sessions", rows("""
                 SELECT device_label, user_agent, ip_address, issued_at, last_used_at, expires_at, revoked_at

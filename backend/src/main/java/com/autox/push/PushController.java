@@ -1,6 +1,7 @@
 package com.autox.push;
 
 import com.autox.api.error.ApiException;
+import com.autox.favourite.FavouritesProperties;
 import com.autox.user.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -31,11 +32,14 @@ public class PushController {
     private final PushProperties properties;
     private final PushDevices devices;
     private final NotificationSettings settings;
+    private final FavouritesProperties favourites;
 
-    public PushController(PushProperties properties, PushDevices devices, NotificationSettings settings) {
+    public PushController(PushProperties properties, PushDevices devices, NotificationSettings settings,
+                          FavouritesProperties favourites) {
         this.properties = properties;
         this.devices = devices;
         this.settings = settings;
+        this.favourites = favourites;
     }
 
     @Schema(name = "PushCapabilities")
@@ -77,11 +81,12 @@ public class PushController {
         return ResponseEntity.noContent().build();
     }
 
+    /** The person's notification switches. There while push or favourites on the account is on. */
     @Operation(operationId = "notificationSettings")
     @SecurityRequirement(name = "bearerAuth")
     @GetMapping("/api/v1/me/notifications")
     public NotificationSettings.Settings notificationSettings(@AuthenticationPrincipal Jwt token) {
-        requireOn();
+        requireSettingsOn();
         return settings.of(CurrentUser.id(token));
     }
 
@@ -90,8 +95,15 @@ public class PushController {
     @PutMapping("/api/v1/me/notifications")
     public NotificationSettings.Settings updateNotificationSettings(@AuthenticationPrincipal Jwt token,
                                                                     @RequestBody NotificationSettings.Update update) {
-        requireOn();
+        requireSettingsOn();
         return settings.update(CurrentUser.id(token), update);
+    }
+
+    /** The price-drop e-mail is a setting too, so the switches outlive push being off. */
+    private void requireSettingsOn() {
+        if (!properties.enabled() && !favourites.enabled()) {
+            throw ApiException.notFound("Push");
+        }
     }
 
     private void requireOn() {

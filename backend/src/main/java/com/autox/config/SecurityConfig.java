@@ -83,6 +83,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/email/verify",
                                 // From a link in an e-mail: the signed token is the authority.
                                 "/api/v1/saved-searches/unsubscribe",
+                                "/api/v1/favourites/unsubscribe",
                                 // Notices and appeals are for everyone (DSA Art. 16, 20); the links
                                 // in the e-mails are the authority.
                                 "/api/v1/listings/*/notice",
@@ -115,6 +116,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/transparency").permitAll()
                         // Whether the app may offer notifications; the rest of push needs an account.
                         .requestMatchers(HttpMethod.GET, "/api/v1/push/capabilities").permitAll()
+                        // Whether favourites follow the account; the favourites themselves need one.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/favourites/capabilities").permitAll()
                         // The search bar's suggestions, typed by anyone who can search.
                         .requestMatchers(HttpMethod.GET, "/api/v1/catalogue/suggestions").permitAll()
                         // Natural-language search: describing a car is searching for one. A POST

@@ -249,6 +249,14 @@ public final class EmailTemplates {
                                 String unsubscribeLink) {
     }
 
+    /**
+     * One price drop in the price-drop e-mail: the listing's label, its prices formatted, and its page.
+     *
+     * @param fall how much it went down, formatted
+     */
+    public record PriceDropItem(String label, String was, String now, String fall, String link) {
+    }
+
     /** Monthly payments are advertising for credit, which has to carry this: docs/leasing.md. */
     static final String CREDIT_MENTION =
             "Un crédit vous engage et doit être remboursé. Vérifiez vos capacités de remboursement avant de vous engager.";
@@ -293,6 +301,40 @@ public final class EmailTemplates {
                                 + (anyLeased ? "<p style=\"margin:0 0 16px;font-weight:bold\">" + escape(CREDIT_MENTION) + "</p>\n" : "")
                                 + "<p style=\"margin:0 0 16px\"><a href=\"" + escape(mySearchesLink) + "\">" + escape(manage) + "</a></p>",
                         escape("Cet e-mail résume les nouvelles annonces de vos recherches enregistrées, une fois par jour.")));
+    }
+
+    /**
+     * The opt-in daily e-mail of price drops on favourites (D11): ten at most, a link to the favourites,
+     * and the signed link that turns the e-mail off. Prices and labels are public.
+     */
+    public static Rendered priceDropDigest(List<PriceDropItem> drops, int total, String favouritesLink,
+                                           String unsubscribeLink) {
+        String count = total + (total > 1 ? " baisses de prix" : " baisse de prix");
+        String intro = count + " sur vos favoris AutoX.";
+        StringBuilder text = new StringBuilder(intro).append('\n');
+        StringBuilder html = new StringBuilder("<ul style=\"margin:0 0 12px;padding:0;list-style:none\">\n");
+        List<PriceDropItem> shown = drops.stream().limit(10).toList();
+        for (PriceDropItem drop : shown) {
+            String label = withoutAddress(drop.label(), "Annonce");
+            String prices = drop.was() + " → " + drop.now() + " (−" + drop.fall() + ")";
+            text.append("\n- ").append(label).append("\n  ").append(prices).append("\n  ").append(drop.link()).append('\n');
+            html.append("<li style=\"margin:0 0 10px\"><a href=\"").append(escape(drop.link())).append("\">")
+                    .append(escape(label)).append("</a><br><span style=\"font-size:13px;color:#555555\">")
+                    .append(escape(prices)).append("</span></li>\n");
+        }
+        html.append("</ul>\n");
+        if (total > shown.size()) {
+            String more = "Et " + (total - shown.size()) + " autre(s) dans vos favoris.";
+            text.append('\n').append(more).append('\n');
+            html.append("<p style=\"margin:0 0 16px\">").append(escape(more)).append("</p>\n");
+        }
+        text.append("\nVos favoris : ").append(favouritesLink)
+                .append("\nNe plus recevoir cet e-mail : ").append(unsubscribeLink).append("\n\n").append(NO_REPLY);
+        html.append(button("Voir mes favoris", favouritesLink))
+                .append("<p style=\"margin:0 0 16px;font-size:13px\"><a href=\"").append(escape(unsubscribeLink))
+                .append("\">Ne plus recevoir cet e-mail</a></p>\n");
+        return new Rendered(count + " sur vos favoris", text.toString(), page(escape(intro), html.toString(),
+                escape("Vous recevez cet e-mail parce que vous l’avez demandé dans Mon compte. Au plus un par jour.")));
     }
 
     private static String countOf(int count) {

@@ -4,7 +4,10 @@ package com.autox.push;
 public enum PushKind {
 
     /** A new message in a conversation; tapping opens it. Channel « Messages ». */
-    MESSAGE("messages");
+    MESSAGE("messages"),
+
+    /** A favourite's price went down; tapping opens the listing. Channel « Baisses de prix ». */
+    PRICE_DROP("price-drops");
 
     private final String channel;
 
