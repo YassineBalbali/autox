@@ -235,6 +235,22 @@ import { ContactAddress, InfoPage } from './info-page';
                 suspendu, conservée 12 mois après sa suppression.
               </td>
             </tr>
+            <tr data-retention="push-devices">
+              <td>
+                <strong>Notifications de l’application</strong> : un identifiant technique de votre téléphone fourni
+                par Google (Firebase Cloud Messaging), la version de l’application et la date de dernière utilisation ;
+                vos choix de notifications.
+              </td>
+              <td>
+                Vous prévenir d’un nouveau message sur votre téléphone, si vous l’avez accepté. Les notifications ne
+                contiennent ni le texte des messages ni le nom de l’expéditeur.
+              </td>
+              <td>
+                Tant que vous êtes connecté dans l’application ; supprimé à la déconnexion, après 60 jours sans
+                ouverture de l’application, ou avec votre compte. Les notifications envoyées sont effacées après
+                7 jours.
+              </td>
+            </tr>
             <tr>
               <td>
                 <strong>Les décisions de modération</strong> sur les annonces : la décision, son motif, la date.
@@ -386,6 +402,16 @@ import { ContactAddress, InfoPage } from './info-page';
                 sont activés. Ce texte est envoyé à Groq ; AutoX ne le conserve pas. N’y écrivez rien de personnel.
               </td>
               <td>États-Unis.</td>
+            </tr>
+            <tr data-processor="firebase">
+              <td>Google Ireland Limited (Firebase Cloud Messaging)</td>
+              <td>
+                Remet les notifications de l’application Android, si vous les avez acceptées : reçoit l’identifiant
+                technique du téléphone et le contenu de la notification (« Nouveau message — À propos de : » et le
+                titre public de l’annonce), jamais le texte du message ni un nom. Rien d’autre de Firebase n’est
+                utilisé : ni statistiques ni rapports d’erreurs.
+              </td>
+              <td>Union européenne et États-Unis (Data Privacy Framework).</td>
             </tr>
           </tbody>
         </table>

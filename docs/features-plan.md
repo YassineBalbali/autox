@@ -993,3 +993,53 @@ it.
   The debug build carried a temporary `.shots` package suffix, not committed, then uninstalled.
 
 Taken against the local API and its demo data, never production.
+
+## 12. M2 as built: push notifications for new messages (December 2026)
+
+Section 4, behind `AUTOX_PUSH_ENABLED` (off). The owner's Firebase steps are in
+`docs/firebase-setup.md`.
+
+### What was built
+
+- **V43:** `push_device` (token unique, app version, registered and last seen),
+  `notification_setting` (one row per person who changed a switch; `messages_push` on by
+  default) and `outbox_push` (the mail outbox's shape; ids only in `data`).
+- **API:** `GET /push/capabilities` (public), `PUT /me/devices`, `POST /me/devices/remove`,
+  `GET`/`PUT /me/notifications`. Off, all but the capabilities answer 404.
+- **Sending:** `MessagePushNotifier` writes one row per device of the recipient in the sender's
+  transaction; `PushPoller` sends on the mail poller's 30-second tick, touching the database only
+  on a commit hint, a due retry, or once a day. `FcmPushSender` speaks the HTTP v1 API with an
+  OAuth token signed by the JWT library Spring Security already brings: no Firebase Admin SDK.
+  Without the project and key, `LoggingPushSender` writes the notification to the log.
+- **The notification:** « Nouveau message », « À propos de : <listing label> »; channel
+  « Messages »; the conversation is the Android tag, so a burst replaces rather than stacks; data
+  is `kind` and `conversationId`. At most **one per conversation per person every 5 minutes**.
+- **Failures:** `UNREGISTERED`, a token of another project, or a 400 about the token delete the
+  device; 401 renews the access token once; 429, 5xx and timeouts back off (30 s, 2 min, 10 min,
+  1 h), then FAILED after five attempts.
+- **Privacy:** devices go at sign-out, when FCM says the token is dead, after 60 days without the
+  app opened signed in, and with the account; sent rows after 7 days. The export lists devices
+  without their token, and the switches. The privacy page has the plan's paragraph and Google
+  Ireland (Firebase Cloud Messaging) among the processors.
+- **App:** `firebase_core` and `firebase_messaging` only, started only when the build has the four
+  `AUTOX_FIREBASE_*` values; automatic token creation and Analytics collection off in the
+  manifest. The permission is asked once, after the person's first message, or from
+  Compte → Notifications (« Nouveaux messages »); refused, the switch says where Android keeps
+  the setting. The phone is registered after sign-in, again when its token changes, removed at
+  sign-out (the token itself is deleted too, so an offline sign-out still ends it) and at account
+  deletion. A tapped notification opens the conversation; in the foreground the unread badge
+  refreshes instead.
+
+### Choices made in building it
+
+- **Throttle: 5 minutes**, not the plan's one minute: the brief asked for « one notification per
+  few minutes ». E-mail keeps its 15.
+- **`POST /me/devices/remove`**, not `DELETE` with a body: the token stays out of URLs and logs,
+  and both generated clients handle a POST body.
+- **A token moves** to the account that registers it last: a phone signed in by someone else stops
+  notifying the previous account.
+- **The registration-token API** of `firebase_messaging` 17 is deprecated in favour of
+  registration by installation id, which switches the token API off and needs another target on
+  the server. The token API is what the HTTP v1 send documents; it is kept, with the deprecation
+  silenced in one file and the reason beside it.
+- **No web push** (D8).

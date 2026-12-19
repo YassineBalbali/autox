@@ -234,6 +234,18 @@ describe('Politique de confidentialité', () => {
     expect(root.querySelector('#detection')).not.toBeNull();
   });
 
+  it('says what the app’s notifications keep, how long, and that Google delivers them without the text', async () => {
+    const root = await render(PrivacyPage);
+    const row = root.querySelector('[data-retention="push-devices"]')?.textContent?.replace(/\s+/g, ' ');
+    // DataRetentionSweeper: devices unused 60 days, sent notifications after 7 days.
+    expect(row).toContain('60 jours');
+    expect(row).toContain('7 jours');
+    expect(row).toContain('ni le texte des messages ni le nom');
+    const processor = root.querySelector('[data-processor="firebase"]')?.textContent?.replace(/\s+/g, ' ');
+    expect(processor).toContain('Google Ireland Limited');
+    expect(processor).toContain('ni statistiques ni rapports d’erreurs');
+  });
+
   it('points to the CNIL', async () => {
     const root = await render(PrivacyPage);
 
