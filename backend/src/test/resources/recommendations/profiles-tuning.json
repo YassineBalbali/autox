@@ -1,0 +1,189 @@
+{
+  "about": "« Pour vous » tuning profiles (docs/features-plan.md 6.5), written on 19 December 2026 before the scoring existed and before any figure was seen. Each seed is resolved to the demo listing of that make and model nearest in year (then fuel, then price). A recommended card is relevant when it meets any one of the profile's 'relevant' criteria. Prices in euros, both ends included.",
+  "profiles": [
+    {
+      "name": "clio-petrol",
+      "intent": "Une Clio essence récente vers 13 000 € : une petite citadine essence de 9 000 à 17 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "renault", "model": "clio", "year": 2022, "fuel": "PETROL"}],
+      "relevant": [{"bodies": ["HATCHBACK"], "fuels": ["PETROL", "HYBRID"], "priceMin": 9000, "priceMax": 17000}]
+    },
+    {
+      "name": "two-clios",
+      "intent": "Deux Clio TCe de 2021-2022 : une petite citadine essence de 9 000 à 16 000 €.",
+      "seeds": [
+        {"role": "FAVOURITE", "make": "renault", "model": "clio", "year": 2021, "fuel": "PETROL"},
+        {"role": "FAVOURITE", "make": "renault", "model": "clio", "year": 2023, "fuel": "PETROL"}
+      ],
+      "relevant": [{"bodies": ["HATCHBACK"], "fuels": ["PETROL", "HYBRID"], "priceMin": 9000, "priceMax": 16000}]
+    },
+    {
+      "name": "208-browsing",
+      "intent": "Trois 208 essence consultées : une citadine essence de 11 000 à 19 000 €.",
+      "seeds": [
+        {"role": "VIEWED", "make": "peugeot", "model": "208", "year": 2022, "fuel": "PETROL"},
+        {"role": "VIEWED", "make": "peugeot", "model": "208", "year": 2021, "fuel": "PETROL"},
+        {"role": "VIEWED", "make": "peugeot", "model": "208", "year": 2023, "fuel": "PETROL"}
+      ],
+      "relevant": [{"bodies": ["HATCHBACK"], "fuels": ["PETROL", "HYBRID"], "priceMin": 11000, "priceMax": 19000}]
+    },
+    {
+      "name": "3008-diesel",
+      "intent": "Un 3008 diesel de 2021 : un SUV familial de 18 000 à 32 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "peugeot", "model": "3008", "year": 2021, "fuel": "DIESEL"}],
+      "relevant": [{"bodies": ["SUV"], "priceMin": 18000, "priceMax": 32000}]
+    },
+    {
+      "name": "model-3",
+      "intent": "Une Tesla Model 3 : une électrique de 25 000 à 50 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "tesla", "model": "model-3", "year": 2021}],
+      "relevant": [{"fuels": ["ELECTRIC"], "priceMin": 25000, "priceMax": 50000}]
+    },
+    {
+      "name": "mixed-clio-tiguan",
+      "intent": "Une Clio essence et un Tiguan diesel : soit une citadine de 9 000 à 17 000 €, soit un SUV de 20 000 à 38 000 €.",
+      "seeds": [
+        {"role": "FAVOURITE", "make": "renault", "model": "clio", "year": 2022, "fuel": "PETROL"},
+        {"role": "FAVOURITE", "make": "volkswagen", "model": "tiguan", "year": 2021, "fuel": "DIESEL"}
+      ],
+      "relevant": [
+        {"bodies": ["HATCHBACK"], "priceMin": 9000, "priceMax": 17000},
+        {"bodies": ["SUV"], "priceMin": 20000, "priceMax": 38000}
+      ],
+      "mixed": true
+    },
+    {
+      "name": "sandero",
+      "intent": "Une Sandero récente : une citadine bon marché de 8 000 à 15 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "dacia", "model": "sandero", "year": 2023}],
+      "relevant": [{"bodies": ["HATCHBACK"], "priceMin": 8000, "priceMax": 15000}]
+    },
+    {
+      "name": "golf-diesel-auto",
+      "intent": "Une Golf TDI DSG de 2020 : une compacte diesel de 15 000 à 26 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "volkswagen", "model": "golf", "year": 2020, "fuel": "DIESEL"}],
+      "relevant": [{"bodies": ["HATCHBACK", "ESTATE"], "fuels": ["DIESEL"], "priceMin": 15000, "priceMax": 26000}]
+    },
+    {
+      "name": "captur",
+      "intent": "Un Captur récent : un petit SUV de 15 000 à 26 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "renault", "model": "captur", "year": 2023}],
+      "relevant": [{"bodies": ["SUV"], "priceMin": 15000, "priceMax": 26000}]
+    },
+    {
+      "name": "scenic-family",
+      "intent": "Un Scénic : un monospace ou un SUV familial de 12 000 à 30 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "renault", "model": "scenic", "year": 2019}],
+      "relevant": [{"bodies": ["MPV", "SUV", "ESTATE"], "priceMin": 12000, "priceMax": 30000}]
+    },
+    {
+      "name": "vans",
+      "intent": "Un Kangoo consulté, un Partner gardé : un utilitaire.",
+      "seeds": [
+        {"role": "FAVOURITE", "make": "peugeot", "model": "partner", "year": 2020},
+        {"role": "VIEWED", "make": "renault", "model": "kangoo", "year": 2020}
+      ],
+      "relevant": [{"bodies": ["VAN", "MPV"]}]
+    },
+    {
+      "name": "serie-3",
+      "intent": "Une BMW Série 3 diesel : une berline ou un break de 20 000 à 40 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "bmw", "model": "serie-3", "year": 2020, "fuel": "DIESEL"}],
+      "relevant": [{"bodies": ["SEDAN", "ESTATE"], "priceMin": 20000, "priceMax": 40000}]
+    },
+    {
+      "name": "classe-a",
+      "intent": "Une Mercedes Classe A : une compacte de 18 000 à 32 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "mercedes-benz", "model": "classe-a", "year": 2020}],
+      "relevant": [{"bodies": ["HATCHBACK"], "priceMin": 18000, "priceMax": 32000}]
+    },
+    {
+      "name": "yaris-hybrid",
+      "intent": "Une Yaris hybride : une citadine hybride ou essence de 12 000 à 22 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "toyota", "model": "yaris", "year": 2021, "fuel": "HYBRID"}],
+      "relevant": [{"bodies": ["HATCHBACK"], "fuels": ["HYBRID", "PETROL"], "priceMin": 12000, "priceMax": 22000}]
+    },
+    {
+      "name": "fiat-500",
+      "intent": "Une Fiat 500 : une petite citadine à moins de 14 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "fiat", "model": "500", "year": 2020}],
+      "relevant": [{"bodies": ["HATCHBACK"], "priceMax": 14000}]
+    },
+    {
+      "name": "polo",
+      "intent": "Une Polo de 2022 : une citadine de 12 000 à 20 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "volkswagen", "model": "polo", "year": 2022}],
+      "relevant": [{"bodies": ["HATCHBACK"], "priceMin": 12000, "priceMax": 20000}]
+    },
+    {
+      "name": "c3",
+      "intent": "Une C3 de 2020 : une citadine de 8 000 à 15 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "citroen", "model": "c3", "year": 2020}],
+      "relevant": [{"bodies": ["HATCHBACK"], "priceMin": 8000, "priceMax": 15000}]
+    },
+    {
+      "name": "duster",
+      "intent": "Un Duster : un SUV abordable de 12 000 à 22 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "dacia", "model": "duster", "year": 2021}],
+      "relevant": [{"bodies": ["SUV"], "priceMin": 12000, "priceMax": 22000}]
+    },
+    {
+      "name": "corolla-estate",
+      "intent": "Une Corolla Touring Sports hybride : un break, ou une hybride de 18 000 à 30 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "toyota", "model": "corolla", "year": 2021}],
+      "relevant": [{"bodies": ["ESTATE"]}, {"fuels": ["HYBRID"], "priceMin": 18000, "priceMax": 30000}]
+    },
+    {
+      "name": "tesla-browsing",
+      "intent": "Un Model Y et une Model 3 consultés : une électrique de 30 000 à 55 000 €.",
+      "seeds": [
+        {"role": "VIEWED", "make": "tesla", "model": "model-y", "year": 2022},
+        {"role": "VIEWED", "make": "tesla", "model": "model-3", "year": 2021}
+      ],
+      "relevant": [{"fuels": ["ELECTRIC"], "priceMin": 30000, "priceMax": 55000}]
+    },
+    {
+      "name": "megane-one-view",
+      "intent": "Une seule Mégane consultée : une compacte de 12 000 à 24 000 €.",
+      "seeds": [{"role": "VIEWED", "make": "renault", "model": "megane", "year": 2020}],
+      "relevant": [{"bodies": ["HATCHBACK", "ESTATE"], "priceMin": 12000, "priceMax": 24000}]
+    },
+    {
+      "name": "suv-premium",
+      "intent": "Un BMW X1 et un 3008 gardés : un SUV de 20 000 à 40 000 €.",
+      "seeds": [
+        {"role": "FAVOURITE", "make": "bmw", "model": "x1", "year": 2020},
+        {"role": "FAVOURITE", "make": "peugeot", "model": "3008", "year": 2021}
+      ],
+      "relevant": [{"bodies": ["SUV"], "priceMin": 20000, "priceMax": 40000}]
+    },
+    {
+      "name": "berlingo",
+      "intent": "Un Berlingo : un ludospace ou un utilitaire.",
+      "seeds": [{"role": "FAVOURITE", "make": "citroen", "model": "berlingo", "year": 2020}],
+      "relevant": [{"bodies": ["MPV", "VAN"]}]
+    },
+    {
+      "name": "mixed-sandero-model-y",
+      "intent": "Une Sandero gardée et un Model Y consulté : soit une citadine à moins de 15 000 €, soit une électrique de 30 000 € et plus.",
+      "seeds": [
+        {"role": "FAVOURITE", "make": "dacia", "model": "sandero", "year": 2023},
+        {"role": "VIEWED", "make": "tesla", "model": "model-y", "year": 2022}
+      ],
+      "relevant": [
+        {"bodies": ["HATCHBACK"], "priceMax": 15000},
+        {"fuels": ["ELECTRIC"], "priceMin": 30000}
+      ],
+      "mixed": true
+    },
+    {
+      "name": "hatch-browsing",
+      "intent": "Une 208, une Clio et une Polo consultées : une citadine de 10 000 à 20 000 €.",
+      "seeds": [
+        {"role": "VIEWED", "make": "peugeot", "model": "208", "year": 2022},
+        {"role": "VIEWED", "make": "renault", "model": "clio", "year": 2023},
+        {"role": "VIEWED", "make": "volkswagen", "model": "polo", "year": 2022}
+      ],
+      "relevant": [{"bodies": ["HATCHBACK"], "priceMin": 10000, "priceMax": 20000}]
+    }
+  ]
+}

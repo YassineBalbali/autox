@@ -1,0 +1,91 @@
+{
+  "about": "« Pour vous » held-out profiles (docs/features-plan.md 6.5), written on 19 December 2026 with the tuning set and not run until the weights were final. Same format and grading as profiles-tuning.json.",
+  "profiles": [
+    {
+      "name": "yaris",
+      "intent": "Une Yaris de 2021 : une citadine de 11 000 à 20 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "toyota", "model": "yaris", "year": 2021}],
+      "relevant": [{"bodies": ["HATCHBACK"], "priceMin": 11000, "priceMax": 20000}]
+    },
+    {
+      "name": "308-diesel",
+      "intent": "Une 308 diesel de 2022 : une compacte de 15 000 à 27 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "peugeot", "model": "308", "year": 2022, "fuel": "DIESEL"}],
+      "relevant": [{"bodies": ["HATCHBACK", "ESTATE"], "priceMin": 15000, "priceMax": 27000}]
+    },
+    {
+      "name": "c5-aircross",
+      "intent": "Un C5 Aircross : un SUV familial de 18 000 à 32 000 €.",
+      "seeds": [{"role": "FAVOURITE", "make": "citroen", "model": "c5-aircross", "year": 2021}],
+      "relevant": [{"bodies": ["SUV"], "priceMin": 18000, "priceMax": 32000}]
+    },
+    {
+      "name": "jumpy",
+      "intent": "Un Jumpy : un utilitaire.",
+      "seeds": [{"role": "FAVOURITE", "make": "citroen", "model": "jumpy", "year": 2020}],
+      "relevant": [{"bodies": ["VAN"]}]
+    },
+    {
+      "name": "mixed-golf-tiguan",
+      "intent": "Une Golf et un Tiguan : soit une compacte de 15 000 à 26 000 €, soit un SUV de 20 000 à 38 000 €.",
+      "seeds": [
+        {"role": "FAVOURITE", "make": "volkswagen", "model": "golf", "year": 2021},
+        {"role": "FAVOURITE", "make": "volkswagen", "model": "tiguan", "year": 2021}
+      ],
+      "relevant": [
+        {"bodies": ["HATCHBACK"], "priceMin": 15000, "priceMax": 26000},
+        {"bodies": ["SUV"], "priceMin": 20000, "priceMax": 38000}
+      ],
+      "mixed": true
+    },
+    {
+      "name": "clio-views",
+      "intent": "Deux Clio consultées : une citadine de 9 000 à 17 000 €.",
+      "seeds": [
+        {"role": "VIEWED", "make": "renault", "model": "clio", "year": 2022},
+        {"role": "VIEWED", "make": "renault", "model": "clio", "year": 2024}
+      ],
+      "relevant": [{"bodies": ["HATCHBACK"], "priceMin": 9000, "priceMax": 17000}]
+    },
+    {
+      "name": "sedans",
+      "intent": "Une Model 3 et une Série 3 : une berline de 25 000 à 50 000 €.",
+      "seeds": [
+        {"role": "FAVOURITE", "make": "tesla", "model": "model-3", "year": 2021},
+        {"role": "FAVOURITE", "make": "bmw", "model": "serie-3", "year": 2020}
+      ],
+      "relevant": [{"bodies": ["SEDAN"], "priceMin": 25000, "priceMax": 50000}]
+    },
+    {
+      "name": "small-suvs",
+      "intent": "Un Captur et un Duster : un petit SUV de 12 000 à 26 000 €.",
+      "seeds": [
+        {"role": "FAVOURITE", "make": "renault", "model": "captur", "year": 2022},
+        {"role": "FAVOURITE", "make": "dacia", "model": "duster", "year": 2021}
+      ],
+      "relevant": [{"bodies": ["SUV"], "priceMin": 12000, "priceMax": 26000}]
+    },
+    {
+      "name": "mixed-500-classe-a",
+      "intent": "Une Fiat 500 et une Classe A : soit une petite citadine à moins de 14 000 €, soit une compacte de 18 000 à 32 000 €.",
+      "seeds": [
+        {"role": "FAVOURITE", "make": "fiat", "model": "500", "year": 2020},
+        {"role": "FAVOURITE", "make": "mercedes-benz", "model": "classe-a", "year": 2020}
+      ],
+      "relevant": [
+        {"bodies": ["HATCHBACK"], "priceMax": 14000},
+        {"bodies": ["HATCHBACK"], "priceMin": 18000, "priceMax": 32000}
+      ],
+      "mixed": true
+    },
+    {
+      "name": "mpvs",
+      "intent": "Un Scénic et un Berlingo : un monospace ou un ludospace.",
+      "seeds": [
+        {"role": "FAVOURITE", "make": "renault", "model": "scenic", "year": 2019},
+        {"role": "FAVOURITE", "make": "citroen", "model": "berlingo", "year": 2020}
+      ],
+      "relevant": [{"bodies": ["MPV"]}]
+    }
+  ]
+}
