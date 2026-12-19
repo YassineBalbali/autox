@@ -58,3 +58,7 @@ app.*.map.json
 
 # French labels: tool/generate_api.mjs, from frontend/labels.fr.json.
 /lib/core/labels/labels.g.dart
+
+# Firebase values for local builds (docs/firebase-setup.md): kept out of the repository.
+firebase.*.json
+google-services.json
