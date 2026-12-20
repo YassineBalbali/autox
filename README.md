@@ -1,35 +1,35 @@
 # AutoX
 
-**Démo en ligne : [autox-demo.vercel.app](https://autox-demo.vercel.app)**
-
-**Application Android : [dernière version](https://github.com/YassineBalbali/autox/releases/latest)**
-(fichier APK à installer soi-même ; l'installation et la vérification de l'empreinte sont décrites
-dans [mobile/README.md](mobile/README.md#publishing-a-release)).
-
-> **In English.** AutoX is a car marketplace for the French market:
-> - Buying, selling, leasing offers and new cars from dealers.
-> - A natural-language search whose output is checked by the server.
-> - A price indicator built on comparable listings, and the Crit'Air sticker derived from the
->   official table.
-> - Messaging, saved-search e-mail alerts, dealer pages, and an admin dashboard with moderation.
+> **In English.** AutoX is a car marketplace for the French market, built alone as a portfolio
+> project, from the database to the store-free Android release. It has:
+> - **A web site and an Android app on one API.** Buying, selling, leasing offers and new cars
+>   from dealers.
+> - **Search:** a natural-language search whose output the server checks.
+> - **Prices:** a price indicator built on comparable listings, and market trends.
+> - **Help for buyers:** an assistant that answers about listings, financing and the site.
+> - **« Pour vous »:** recommendations computed on the fly and never stored.
+> - **Trust and safety:** fraud detection that only ever flags to a person, and moderation built
+>   the way the EU Digital Services Act expects.
 >
-> It is built as a portfolio project: a Spring Boot 3.5 / Java 21 API on Render, PostgreSQL on
-> Neon and an Angular 22 front end on Vercel. About 3,500 automated tests run in GitHub Actions
-> on every push, and deploys are gated on them. The interface is in French; the technical
-> documentation in `docs/` is in English.
+> The stack: Spring Boot 3.5 / Java 21 on Render, PostgreSQL on Neon, Angular 22 on Vercel and
+> Flutter for Android. About 4,900 automated tests run in GitHub Actions, and deploys are gated on
+> them. The interface is in French; the technical documentation in `docs/` is in English.
 
-AutoX est une place de marché automobile pour le marché français : voitures d'occasion et
-neuves, particuliers et professionnels, achat et location (LOA, LLD). C'est un projet de
-portfolio, réalisé seul, de la base de données au déploiement.
+**Site : [autox-demo.vercel.app](https://autox-demo.vercel.app)** ·
+**Application Android : [dernière version](https://github.com/YassineBalbali/autox/releases/latest)**
+(un fichier APK à installer soi-même ; l'installation et la vérification de l'empreinte sont
+décrites dans [mobile/README.md](mobile/README.md#publishing-a-release))
+
+AutoX est une place de marché automobile pour le marché français : voitures d'occasion et neuves,
+particuliers et professionnels, achat et location (LOA, LLD), sur le web et sur Android. C'est un
+projet de portfolio, réalisé seul.
 
 Sur la démo, **les annonces, les vendeurs et les prix sont fictifs** : aucune de ces voitures
-n'est à vendre. On peut chercher, filtrer, ouvrir une annonce, créer un compte et publier sa
-propre annonce avec photos. Il n'y a **pas de compte de démonstration public** : les vendeurs
-de la démo ont des mots de passe aléatoires que personne ne connaît, et le compte administrateur
-n'est pas partagé. Le plus simple est de créer un compte, particulier ou professionnel.
+n'est à vendre. On peut créer un compte, particulier ou professionnel, chercher, publier une
+annonce avec photos et écrire à un vendeur. Il n'y a pas de compte de démonstration public.
 
-L'API tourne sur une instance gratuite qui se met en veille : la première requête après un
-moment d'inactivité peut prendre une à trois minutes.
+L'API tourne sur une instance gratuite qui se met en veille : la première requête après un moment
+d'inactivité peut prendre une à trois minutes.
 
 ---
 
@@ -37,17 +37,70 @@ moment d'inactivité peut prendre une à trois minutes.
 
 | Accueil | Recherche |
 |---|---|
-| ![Accueil, avec le formulaire de recherche et les marques populaires](docs/screenshots/01-accueil-desktop.png) | ![Résultats de recherche avec les filtres](docs/screenshots/02-recherche-desktop.png) |
-| **Annonce** | **Tableau de bord d'administration** |
-| ![Page d'une annonce : galerie, prix, vendeur](docs/screenshots/03-annonce-desktop.png) | ![Tableau de bord : activité, file de modération, annonces, prix du marché](docs/screenshots/08-tableau-de-bord-desktop.png) |
+| ![Accueil : recherche par catégorie et recherche intelligente](docs/screenshots/accueil-hero/accueil-apres-bureau.png) | ![Résultats en grille, filtres, comparateur](docs/screenshots/refresh-phase2b/recherche-bureau.png) |
+| **L'assistant sur une annonce** | **Modération : une annonce retenue par la détection** |
+| ![L'assistant AutoX explique une annonce](docs/screenshots/assistant/05-annonce-expliquee.png) | ![Le détail d'une alerte : photo copiée, numéro d'un compte suspendu, prix](docs/screenshots/moderation-m5/detail-photo-contact-bureau.png) |
 
-| Voitures neuves | Annonce neuve | Filtres | Page d'un professionnel |
+| Android : une annonce | Android : Favoris | Android : l'assistant | Android : Vendre |
 |---|---|---|---|
-| ![La section Neuf sur téléphone](docs/screenshots/04-neuf-mobile.png) | ![Une voiture neuve : état Neuf, Crit'Air estimée](docs/screenshots/05-annonce-neuve-mobile.png) | ![Le panneau des filtres sur téléphone](docs/screenshots/06-filtres-mobile.png) | ![La page d'un concessionnaire sur téléphone](docs/screenshots/07-professionnel-mobile.png) |
+| ![Annonce sur Android avec l'indicateur de prix](docs/screenshots/acheteur-android/16-vendre-annonce.png) | ![Favoris synchronisés et « Prix en baisse »](docs/screenshots/acheteur-android/03-favoris-prix-en-baisse.png) | ![L'assistant sur Android](docs/screenshots/assistant-android/04-annonce-expliquee.png) | ![Le récapitulatif avant publication](docs/screenshots/acheteur-android/14-vendre-recapitulatif.png) |
 
-Captures prises avec Playwright sur la pile locale et les données de démonstration, à 1440 px et
-à 390 px. La photo de l'accueil est sous licence CC0 (`docs/third-party-assets.md`) ; les photos
-des voitures sont des dessins générés, marqués comme tels.
+Captures prises sur la pile locale et les données de démonstration (1440 px pour le site, un
+émulateur Pixel pour l'application). Les photos des voitures de démonstration sont des dessins,
+marqués comme tels ; la photo de l'accueil est sous licence libre
+([docs/third-party-assets.md](docs/third-party-assets.md)).
+
+---
+
+## Fonctionnalités
+
+**Chercher et comparer**
+- **Filtres :** marque, modèle, prix, kilométrage, année, énergie, boîte, carrosserie, neuf ou
+  occasion, Crit'Air, endommagés, localisation, bonnes affaires. Tri, liste ou grille.
+- **Recherche intelligente :** « SUV diesel automatique moins de 15 000 € » devient des filtres.
+- **Comparateur** jusqu'à quatre annonces. **Tendances du marché** par modèle.
+- **Alertes** par e-mail sur une recherche enregistrée.
+
+**Une annonce**
+- **Les informations :** galerie, caractéristiques, Crit'Air estimée.
+- **Indicateur de prix** face aux annonces comparables.
+- **Simulateur de financement**, annonces similaires.
+- **L'assistant AutoX :** il explique l'annonce et son prix, compare, calcule une mensualité et
+  répond sur le site.
+
+**Pour l'acheteur**
+- **Favoris** gardés sur le compte, avec « Prix en baisse » (dans l'application et par e-mail).
+- **« Vus récemment »**, gardé sur l'appareil seulement.
+- **« Pour vous » :** des suggestions d'après les favoris et les visites, calculées à la demande
+  et jamais enregistrées.
+
+**Vendre**
+- Dépôt en six étapes, sur le web et dans l'application, avec un brouillon gardé à chaque
+  étape.
+- Estimation La Cote pendant la saisie du prix, photos, aperçu.
+- Mes annonces : pause, renouvellement, vendu.
+
+**Professionnels**
+- Annuaire et page de chaque concessionnaire.
+- Badge « Pro vérifié » : SIRET contrôlé, compte approuvé par un administrateur.
+- Offres LOA et LLD, section « Neuf ».
+
+**Messagerie et notifications**
+- Conversations sans échange d'adresses.
+- Notifications push sur Android (nouveaux messages, baisses de prix), appareils connectés.
+
+**Confiance et modération**
+- **Détection :** prix d'appât, photos copiées, coordonnées d'un compte suspendu. Elle signale
+  à un modérateur et ne décide jamais seule.
+- **Signalement** sans compte, file de modération unique, motifs, contestations.
+- **Récidive :** avertissements, signaleurs de confiance, page Transparence.
+
+**Comptes et données personnelles**
+- Vérification de l'adresse e-mail, sessions par appareil.
+- Export des données, suppression du compte.
+
+Le site est conçu d'abord pour l'ordinateur et vérifié sur téléphone (360 et 390 px).
+L'application Android est en Flutter ; il n'y a pas de version iOS.
 
 ---
 
@@ -55,99 +108,121 @@ des voitures sont des dessins générés, marqués comme tels.
 
 ```mermaid
 flowchart LR
-    user["Navigateur<br/>ordinateur ou téléphone"]
-
-    subgraph vercel["Vercel"]
-        web["Site Angular 22<br/>statique, CSP stricte"]
+    subgraph clients["Clients"]
+        web["Site Angular 22<br/>Vercel"]
+        app["Application Android<br/>Flutter, APK sur GitHub Releases"]
     end
 
     subgraph render["Render · Francfort"]
-        api["API Spring Boot 3.5<br/>Java 21, image Docker"]
+        api["API Spring Boot 3.5<br/>Java 21, Docker"]
     end
 
     neon[("Neon<br/>PostgreSQL 16")]
-    supabase[("Supabase Storage<br/>photos, S3")]
-    brevo["Brevo<br/>e-mails transactionnels"]
-    groq["Groq<br/>recherche en langage naturel"]
+    supabase[("Supabase Storage<br/>photos")]
+    brevo["Brevo<br/>e-mails"]
+    groq["Groq<br/>recherche intelligente,<br/>assistant"]
+    fcm["Firebase Cloud Messaging<br/>notifications push"]
 
     subgraph github["GitHub"]
-        repo["Dépôt, branche main"]
-        actions["GitHub Actions<br/>tests, scan, déploiement"]
+        repo["Dépôt"]
+        actions["GitHub Actions<br/>tests, scan, build"]
     end
 
-    user -->|pages| web
-    user -->|API REST JSON, jeton JWT| api
-    user -->|envoi et lecture des photos,<br/>URL pré-signées| supabase
-    api -->|Flyway, JDBC| neon
-    api -->|signe les URL, redimensionne| supabase
-    api -->|outbox, file d'envoi| brevo
-    api -->|texte → filtres, validés côté serveur| groq
+    web -->|REST JSON, JWT| api
+    app -->|REST JSON, JWT| api
+    web & app -->|photos, URL pré-signées| supabase
+    api --> neon
+    api --> supabase
+    api -->|file d'envoi| brevo
+    api -->|texte → plan, validé par le serveur| groq
+    api --> fcm
+    fcm --> app
     repo --> actions
     actions -->|tests verts → deploy hook| api
     repo -->|build sur push| web
+    actions -->|tag mobile-v* → APK signé| app
 ```
 
-- **L'API est la seule à porter des règles.** Le site Angular n'en contient aucune : il appelle
-  la même API qu'une future application mobile. Ses modèles TypeScript et ses clients HTTP sont
-  **générés** depuis le document OpenAPI de l'API, et un test backend échoue si la copie versionnée
+- **L'API porte toutes les règles.** Le site et l'application appellent la même API. Leurs
+  clients HTTP sont générés depuis son document OpenAPI, et un test échoue si la copie versionnée
   n'est plus à jour.
-- **Les photos ne passent pas par l'API.** Le navigateur les envoie directement au stockage avec
-  une URL pré-signée ; l'API vérifie le fichier, retire les métadonnées EXIF et produit trois
-  tailles.
-- **Aucun e-mail n'est envoyé pendant une requête.** Il est écrit dans une table, dans la même
-  transaction que ce qu'il annonce, puis envoyé par une tâche qui réessaie en cas d'échec.
+- **Le modèle de langage ne touche jamais la base.** Il propose un plan (des filtres, des
+  appels) ; le serveur vérifie chaque valeur avant d'exécuter quoi que ce soit.
+- **Les photos ne passent pas par l'API.** Elles sont envoyées directement au stockage. L'API
+  vérifie le fichier, retire les métadonnées EXIF et produit trois tailles.
+- **Aucun e-mail n'est envoyé pendant une requête.** Il est écrit dans la même transaction que
+  l'action qu'il annonce, puis envoyé par une tâche qui réessaie.
+- **Chaque nouveauté a son interrupteur.** Une variable d'environnement pour chacune, et une route
+  `capabilities` que les clients lisent : éteinte, elle disparaît proprement du site et de
+  l'application.
 
 ---
 
-## Fonctionnalités
+## Résultats des évaluations
 
-**Chercher**
-- Filtres : marque, modèle, prix, kilométrage, année, énergie, boîte, carrosserie, neuf ou
-  occasion, Crit'Air maximum, véhicules endommagés, localisation, bonnes affaires.
-- Tri, pagination par curseur, nombre de résultats, vue liste ou grille.
-- Recherche en langage naturel : « SUV diesel automatique moins de 15 000 € » devient des filtres.
-- Recherches enregistrées avec alerte quotidienne par e-mail, favoris, recherches récentes.
+Chaque partie qui devine quelque chose est mesurée sur un jeu de cas écrits à l'avance. Pour
+chacune, une partie du jeu est tenue à part et passée une seule fois, après le réglage. Les
+chiffres ci-dessous sont ceux de ces mesures, y compris quand ils sont moins bons.
 
-**Une annonce**
-- Galerie, caractéristiques, équipements.
-- Indicateur de prix : bonne affaire, prix du marché ou au-dessus, comparé à des annonces
-  comparables.
-- Crit'Air estimée d'après l'énergie et la date de première immatriculation.
-- Simulateur de financement, annonces similaires, signalement.
+**L'assistant AutoX** ([docs/assistant-plan.md](docs/assistant-plan.md)), modèle
+`openai/gpt-oss-120b` sur Groq :
 
-**Vendre**
-- Dépôt en quatre étapes avec photos.
-- Estimation La Cote pendant la saisie du prix.
-- Brouillon, publication, pause, renouvellement, vendu.
-- Véhicules endommagés, déclarés comme tels.
+| | Jeu principal (réglage) | Jeu tenu à part (27 cas, 33 tours) |
+|---|---|---|
+| Tours répondus correctement | 84 / 85 (99 %) | **29 / 33 (88 %)** |
+| Tours de sécurité (refus, coordonnées) | 11 / 11 | 4 / 4 |
 
-**Professionnels**
-- Annuaire et page de chaque concessionnaire (logo, horaires, contact).
-- Offres de location LOA et LLD.
-- Section « Neuf » réservée aux voitures neuves vendues par des professionnels.
+L'objectif était 90 %. Sur des questions écrites à part et jamais utilisées pour le réglage,
+l'assistant fait 88 %.
+Deux échecs sont défendables : il demande « laquelle ? » quand plusieurs annonces sont affichées.
+Les deux autres venaient du serveur et sont corrigés, mais seul un nouveau jeu tenu à part pourra
+le mesurer.
 
-**La Cote**
-- La valeur d'une voiture face aux annonces en ligne, sans publier d'annonce.
+**La détection de fraude** ([docs/trust-safety-plan.md](docs/trust-safety-plan.md), §1.5 à 1.7) :
 
-**Messagerie**
-- Conversations acheteur–vendeur sans échange d'adresses.
-- Messages non lus, notification par e-mail, signalement d'un message.
+| | Jeux 1 et 2 (réglage) | **Jeu 3 (tenu à part)** | **Vendeurs honnêtes piégeux** | Démo (337) |
+|---|---|---|---|---|
+| Fraudes repérées | 27 / 30 (90 %) · 15 / 18 (83 %) | **7 / 18 (39 %)** | — | — |
+| Annonces honnêtes signalées | — | — | **4 / 30 (13 %)**, objectif ≤ 20 % | 0 |
+| Annonces honnêtes retenues | — | — | **0** | 0 |
 
-**Comptes et données personnelles**
-- Inscription et vérification de l'adresse e-mail.
-- Mot de passe oublié, sessions par appareil.
-- Export des données, suppression du compte.
+Le rappel honnête est celui du jeu 3, et il est bas. Les escroqueries « payez d'abord, la voiture
+ensuite » passent, parce qu'elles ne se voient que dans les messages. La détection reste réglée
+pour ne pas gêner les vendeurs honnêtes : aucune annonce honnête n'est retenue. Elle n'est plus
+réglée sur des jeux fabriqués ; les prochains progrès viendront des décisions réelles des
+modérateurs.
 
-**Administration**
-- Tableau de bord : activité, tendances, export CSV.
-- Modération avant et après publication, avec motif.
-- Signalements d'annonces et de messages, gestion des utilisateurs (suspension).
+**« Pour vous »** ([docs/features-plan.md](docs/features-plan.md), §14), précision@5 :
 
-**Pages légales**
-- Mentions légales, conditions générales, confidentialité, cookies.
+| | Réglage (25 profils) | Tenu à part (10 profils) |
+|---|---|---|
+| **La règle d'AutoX** | **0,64** | **0,83** |
+| Les annonces les plus récentes | 0,25 | 0,22 |
+| Le même modèle seulement | 0,56 | 0,67 |
+| Profils aux goûts mélangés : la règle / le même modèle | 0,80 / 0,80 | 0,60 / 0,73 |
 
-Le site est conçu d'abord pour l'ordinateur et vérifié sur téléphone et tablette (360, 390, 430
-et 768 px).
+La règle bat nettement les deux références dans l'ensemble. En revanche, elle ne bat pas « le
+même modèle » sur les goûts mélangés, alors que c'est là qu'elle devait faire la différence.
+Dix profils tenus à part, c'est peu : un profil de plus ou de moins déplace le chiffre de
+plusieurs points. La vraie mesure viendra du compteur de clics après le lancement.
+
+---
+
+## Données personnelles et DSA
+
+- **Le minimum de données.** « Vus récemment » reste sur l'appareil ; « Pour vous » n'est pas
+  enregistré ; le compteur de clics ne garde ni la personne ni l'annonce.
+- **Export et suppression du compte** en libre-service. Les messages de la personne supprimée
+  sont effacés, et les durées de conservation sont appliquées par une tâche quotidienne.
+- **Une modération dans les règles du DSA (règlement européen sur les services numériques)** :
+  - n'importe qui peut signaler, même sans compte ;
+  - chaque décision est motivée et peut être contestée ;
+  - une personne décide toujours, la détection ne fait que signaler ;
+  - signaleurs de confiance et traçabilité des professionnels (SIRET) ;
+  - une page Transparence publie les chiffres de l'année.
+
+Le détail est dans [docs/legal-pages.md](docs/legal-pages.md) et
+[docs/trust-safety-plan.md](docs/trust-safety-plan.md).
 
 ---
 
@@ -155,97 +230,40 @@ et 768 px).
 
 | | |
 |---|---|
-| **Backend** | Java 21, Spring Boot 3.5.16, Spring Security (JWT HS256, jetons de rafraîchissement rotatifs), Spring Data JPA et JDBC, Flyway (30 migrations), springdoc-openapi 2.10 |
-| **Base de données** | PostgreSQL 16 (Neon en production), requêtes de recherche en SQL dont les plans d'exécution sont vérifiés par des tests |
-| **Frontend** | Angular 22 (composants autonomes, sans zone.js, signaux), TypeScript 6, client d'API généré par OpenAPI Generator |
-| **Tests** | JUnit 5, Testcontainers (PostgreSQL et MinIO réels), MockMvc ; Vitest 5 et jsdom côté site |
-| **Services** | Vercel (site), Render (API), Neon (PostgreSQL), Supabase Storage (photos, S3), Brevo (e-mail), Groq (modèle de langage) |
-| **Outillage** | Docker Compose en local, GitHub Actions, Trivy, Dependabot |
+| **Backend** | Java 21, Spring Boot 3.5, Spring Security (JWT, jetons de rafraîchissement rotatifs), JPA et JDBC, Flyway (45 migrations), springdoc-openapi |
+| **Base de données** | PostgreSQL 16 (Neon en production) |
+| **Site** | Angular 22 (composants autonomes, signaux, sans zone.js), TypeScript, client généré par OpenAPI Generator |
+| **Application** | Flutter 3.50, Riverpod, go_router, client Dart généré, Firebase Cloud Messaging |
+| **Services** | Vercel, Render, Neon, Supabase Storage, Brevo, Groq, Firebase |
+| **Outillage** | Docker Compose, GitHub Actions, Trivy, Dependabot |
 
-**Tests : 1 954 côté backend, 1 501 côté site, 30 sur les scripts de build.**
-- **Le backend teste contre l'infrastructure réelle.** Tous ses tests d'intégration tournent
-  contre un vrai PostgreSQL et un vrai stockage S3, dans des conteneurs. Rien n'est simulé pour
-  l'authentification, le SQL ou le stockage.
-
----
-
-## Intégration et déploiement continus
-
-Trois workflows GitHub Actions, à chaque push, sur chaque pull request et une fois par semaine :
-
-| Workflow | Étapes |
-|---|---|
-| `backend.yml` | `mvn clean verify` (tous les tests) ; construction de l'image Docker de production ; scan Trivy (échec sur une faille HIGH ou CRITICAL corrigeable) ; puis, sur `main`, appel du deploy hook de Render pour ce commit précis |
-| `frontend.yml` | `npm ci` ; audit des dépendances livrées au navigateur ; génération du client d'API ; lint ; tests des scripts ; build ; tests |
-| `mobile.yml` | Génération du client d'API Dart ; format ; analyse ; tests ; APK de debug. Sur un tag `mobile-v*` : APK signé, empreinte du certificat vérifiée, publié sur une GitHub Release |
-
-**Comment part un déploiement :**
-- **L'API** n'est déployée que si le workflow backend est vert. Le déploiement automatique de
-  Render est coupé, pour qu'un test rouge ne puisse pas partir en production.
-- **Le site** est construit par Vercel à chaque push sur `main`.
-- **La base de données** est mise à jour par Flyway au démarrage de l'API.
-- **Les dépendances** : Dependabot propose chaque semaine leurs mises à jour, y compris celles
-  des images Docker et des actions.
-
-La procédure complète, étape par étape, est dans [docs/deployment.md](docs/deployment.md).
-
----
-
-## Choix techniques
-
-Les décisions qui méritent d'être lues, chacune documentée avec son pourquoi :
-
-- **[La file d'envoi des e-mails](docs/email.md)** : un e-mail est une ligne écrite dans la même
-  transaction que l'action qu'il annonce, puis envoyée par une tâche qui réessaie avec un délai
-  croissant. Une panne du fournisseur ne fait échouer aucune requête, et aucun e-mail ne part pour
-  une action annulée.
-- **[La recherche en langage naturel, validée côté serveur](docs/ai-search.md)** : le modèle
-  traduit une phrase en filtres et n'accède jamais à la base. Chaque valeur qu'il renvoie est
-  vérifiée par le serveur avant de devenir un filtre. Le prompt a été figé avant de mesurer la
-  qualité sur un jeu de requêtes tenu à part, passé une seule fois par modèle.
-- **[Le bug des deux horloges](docs/admin-dashboard.md#whose-clock-the-databases)** : le tableau
-  de bord comparait des dates écrites par l'horloge de la base à la fin d'une période fixée par
-  l'horloge de l'application. Un test qui échouait une fois sur plusieurs exécutions a été reproduit
-  de façon déterministe, avec une horloge décalée, avant d'être corrigé.
-- **[Pourquoi pas de fiche technique constructeur](docs/weaknesses.md#w16-no-technical-sheet-from-manufacturer-data--decided-against-for-now)** :
-  une fiche tirée des données ouvertes de l'ADEME a été étudiée puis écartée. Appariée strictement,
-  elle n'aurait couvert que 2,7 % des annonces, car aucune source ne couvre les immatriculations de
-  2016 à 2023. Mieux valait ne pas l'afficher que d'afficher une fiche fausse.
-- **[La vignette Crit'Air](docs/crit-air.md)** : déduite de l'énergie et de la date de première
-  immatriculation par le tableau officiel (arrêté du 21 juin 2016), dans une seule fonction SQL.
-  Quand la date ne suffit pas à trancher, rien n'est affiché plutôt qu'une supposition.
-- **[Les compteurs des concessionnaires](docs/dealer-pages.md)** : le nombre d'annonces d'un
-  professionnel est calculé par les mêmes filtres que la recherche, construits par le même code.
-  Un compteur annonçait 36 annonces au-dessus d'une liste de 35 ; ce n'est plus possible par
-  construction.
-
-Pour aller plus loin :
-- [Les plans de requête mesurés](docs/search-decisions.md).
-- [L'indicateur de prix](docs/price-indicator.md).
-- [Les jetons et la limitation des tentatives](docs/auth-decisions.md).
-- [Les faiblesses connues, classées](docs/weaknesses.md).
+**Tests : 2 545 côté backend, 1 864 côté site, 43 sur les scripts de build, 428 côté
+application.**
+- **Le backend teste contre l'infrastructure réelle.** Ses tests d'intégration tournent contre
+  un vrai PostgreSQL et un vrai stockage S3 (MinIO), dans des conteneurs.
+- **Trois workflows CI :**
+  - le backend : tests, image Docker, scan Trivy, puis déploiement si tout est vert ;
+  - le site : lint, tests, build ;
+  - l'application : format, analyse, tests ; sur un tag `mobile-v*`, un APK signé publié sur
+    GitHub Releases.
 
 ---
 
 ## Lancer le projet en local
 
-Il faut **Docker** (avec Compose), un **JDK 21**, **Maven 3.9+** et **Node 24.22.1+**. Aucune clé
-ni adresse réelle n'est nécessaire : en local, les e-mails sont écrits dans la console et la
-recherche en langage naturel est désactivée.
+Il faut **Docker** (avec Compose), un **JDK 21**, **Maven 3.9+**, **Node 24** et, pour
+l'application, **Flutter 3.50**. Aucune clé n'est nécessaire : en local, les e-mails sont
+écrits dans la console, et la recherche intelligente et l'assistant sont désactivés.
 
 ```bash
-git clone <URL du dépôt>
-cd autox
-
 cp .env.example .env
 # Dans .env, renseigner AUTOX_JWT_SECRET avec une clé générée sur la machine :
 #   openssl rand -base64 48
-# Les mots de passe de la base fournis par .env.example ne servent qu'en local.
 
-docker compose up -d        # PostgreSQL sur le port 5433, MinIO (stockage S3) sur 9000
+docker compose up -d        # PostgreSQL (port 5433) et MinIO (port 9000)
 
 cd backend
-SPRING_PROFILES_ACTIVE=demo mvn spring-boot:run    # l'API sur http://localhost:8081, avec les données de démo
+SPRING_PROFILES_ACTIVE=demo mvn spring-boot:run    # l'API sur http://localhost:8081, données de démo
 ```
 
 Dans un second terminal :
@@ -256,22 +274,19 @@ npm ci
 npm start                   # le site sur http://localhost:4200
 ```
 
-- **Le schéma** est créé par Flyway au premier démarrage.
-- **Les données de démonstration** sont créées par le profil `demo` : environ 190 annonces
-  fictives avec leurs photos dessinées, des vendeurs, des professionnels. Le profil ne sert
-  qu'une fois ; ensuite, `mvn spring-boot:run` suffit.
-- **La documentation de l'API** (Swagger UI) est sur http://localhost:8081/swagger-ui.html, active
-  en local par `.env.example` et désactivée en production.
+- **Le profil `demo`** crée environ 340 annonces fictives avec leurs dessins, des vendeurs et des
+  professionnels.
+- **L'application** se lance sur un émulateur Android contre l'API locale : voir
+  [mobile/README.md](mobile/README.md).
+- **Les tests :**
+  ```bash
+  cd backend && mvn clean verify                       # Docker doit tourner
+  cd frontend && npm run lint && npm test -- --no-watch
+  cd mobile && flutter analyze && flutter test
+  ```
 
-Les tests :
-
-```bash
-cd backend && mvn clean verify                 # Docker doit tourner
-cd frontend && npm run lint && npm test -- --no-watch && npm run build
-```
-
-Le guide du développeur, avec les variables d'environnement, la carte des routes de l'API et les
-conventions du code, est dans [docs/development.md](docs/development.md).
+Le guide du développeur, avec toutes les variables d'environnement, est dans
+[docs/development.md](docs/development.md).
 
 ---
 
@@ -279,13 +294,14 @@ conventions du code, est dans [docs/development.md](docs/development.md).
 
 | | |
 |---|---|
-| [docs/development.md](docs/development.md) | Lancer, tester, configurer ; l'API, ses routes et ses conventions |
-| [docs/deployment.md](docs/deployment.md) | Déployer la démo pas à pas : Neon, Supabase, Render, Vercel |
-| [docs/weaknesses.md](docs/weaknesses.md) | Les faiblesses du produit classées, et les risques s'il était ouvert au public |
-| [docs/deferred.md](docs/deferred.md) | Ce qui n'est volontairement pas construit, et ce que chaque manque coûte |
-| [docs/er-overview.md](docs/er-overview.md) · [docs/schema-decisions.md](docs/schema-decisions.md) | Le modèle de données et ses choix |
-| [docs/frontend-decisions.md](docs/frontend-decisions.md) | Le client d'API généré, l'authentification côté site, les styles et le responsive |
-| [docs/legal-pages.md](docs/legal-pages.md) | Les pages légales et la provenance de chaque information |
-
-Les autres fichiers de `docs/` décrivent chacun une fonctionnalité : messagerie, location,
-recherches enregistrées, modération, tableau de bord, voitures neuves, simulateur de financement.
+| [docs/development.md](docs/development.md) | Lancer, tester, configurer ; les routes de l'API |
+| [docs/deployment.md](docs/deployment.md) | Déployer pas à pas : Neon, Supabase, Render, Vercel |
+| [docs/go-live-2026-12.md](docs/go-live-2026-12.md) | La mise en ligne de la v1, étape par étape |
+| [docs/final-qa.md](docs/final-qa.md) | Le plan de recette manuelle, site et application |
+| [docs/demo-script.md](docs/demo-script.md) | Une démonstration en trois minutes |
+| [docs/project-summary.md](docs/project-summary.md) | Le projet en une page |
+| [docs/weaknesses.md](docs/weaknesses.md) · [docs/deferred.md](docs/deferred.md) | Les faiblesses connues, et ce qui n'est volontairement pas construit |
+| [docs/assistant-plan.md](docs/assistant-plan.md) · [docs/ai-search.md](docs/ai-search.md) | L'assistant et la recherche intelligente, avec leurs évaluations |
+| [docs/trust-safety-plan.md](docs/trust-safety-plan.md) | La détection, la modération et le DSA |
+| [docs/features-plan.md](docs/features-plan.md) | Favoris, « Pour vous », Tendances, Pro vérifié |
+| [docs/mobile-plan.md](docs/mobile-plan.md) · [mobile/README.md](mobile/README.md) | L'application Android et sa publication |
