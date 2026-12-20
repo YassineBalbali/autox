@@ -8,15 +8,15 @@
 // 1440 and 360 wide): see docs/frontend-decisions.md, « Home hero ».
 
 // How far the search card reaches up into the photo, on a wide screen.
-$overlap: 9rem;
+$overlap: 5rem;
 
 :host {
   display: block;
   // Up against the header: main's own top padding is taken back.
-  margin-top: calc(-1 * var(--s-5));
+  margin-top: calc(-1 * var(--s-4));
 
   @media (min-width: t.$bp-md) {
-    margin-top: calc(-1 * var(--s-6));
+    margin-top: calc(-1 * var(--s-5));
   }
 }
 
@@ -27,17 +27,19 @@ $overlap: 9rem;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  min-height: 18rem;
+  min-height: 13rem;
   margin-inline: calc(50% - 50vw);
-  padding: var(--s-7) var(--gutter) var(--s-6);
+  padding: var(--s-6) var(--gutter) var(--s-5);
   overflow: hidden;
   background: #1b2430; // under the photo while it loads
 
   @media (min-width: t.$bp-md) {
+    // A band, not a poster: the headline, then the search card across its bottom edge, so the
+    // newest listings start on the first screen of a 1440 × 900 window.
     justify-content: flex-start;
-    min-height: clamp(30rem, 36vw, 35rem);
-    padding-top: clamp(var(--s-7), 6vw, 6rem);
-    padding-bottom: calc(#{$overlap} + var(--s-6));
+    min-height: 0;
+    padding-top: var(--s-6);
+    padding-bottom: calc(#{$overlap} + var(--s-5));
   }
 
   // The gradient: darkest behind the text (left, and the bottom on a phone), lighter where the
@@ -47,12 +49,21 @@ $overlap: 9rem;
     position: absolute;
     inset: 0;
     z-index: -1;
-    background:
-      linear-gradient(to top, rgb(10 14 22 / 82%) 0%, rgb(10 14 22 / 70%) 60%, rgb(10 14 22 / 58%) 100%);
+    background: linear-gradient(
+      to top,
+      rgb(10 14 22 / 82%) 0%,
+      rgb(10 14 22 / 70%) 60%,
+      rgb(10 14 22 / 58%) 100%
+    );
 
     @media (min-width: t.$bp-md) {
       background:
-        linear-gradient(90deg, rgb(10 14 22 / 84%) 0%, rgb(10 14 22 / 74%) 55%, rgb(10 14 22 / 30%) 100%),
+        linear-gradient(
+          90deg,
+          rgb(10 14 22 / 84%) 0%,
+          rgb(10 14 22 / 74%) 55%,
+          rgb(10 14 22 / 30%) 100%
+        ),
         linear-gradient(to top, rgb(10 14 22 / 35%) 0%, transparent 40%);
     }
   }
@@ -96,9 +107,10 @@ $overlap: 9rem;
   margin: 0;
   color: #fff;
   font-size: var(--t-display);
+  font-family: var(--font-display);
   font-weight: var(--fw-heavy);
   letter-spacing: var(--ls-display);
-  line-height: 1.02;
+  line-height: 1.1;
   text-wrap: balance;
 }
 
@@ -110,7 +122,7 @@ $overlap: 9rem;
 .hero__lede {
   margin: 0;
   color: rgb(255 255 255 / 92%);
-  font-size: var(--t-md);
+  font-size: var(--t-body);
   line-height: var(--lh-body);
 }
 

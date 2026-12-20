@@ -11,14 +11,14 @@
 // in to the same search, not as a feature with its own look.
 
 .smart {
-  margin-top: var(--s-4);
+  margin-top: var(--s-3);
 }
 
 .smart__form {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--s-2);
-  padding: var(--s-4) var(--s-5);
+  padding: var(--s-3) var(--s-4);
   background: var(--c-surface);
   border: var(--divider);
   border-radius: var(--r-2xl);
@@ -54,11 +54,20 @@
   border: 1px solid var(--c-line);
   border-radius: var(--r-pill);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--t-body);
   color: var(--c-ink);
 
   &::placeholder {
     color: var(--c-ink-soft);
+  }
+
+  // A phone: the prompt in a smaller size, so it is read whole.
+  @media (max-width: calc(t.$bp-md - 0.02px)) {
+    padding: 0 var(--s-3);
+
+    &::placeholder {
+      font-size: var(--t-sm);
+    }
   }
 
   &:hover:not(:disabled) {

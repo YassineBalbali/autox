@@ -18,10 +18,6 @@
   border: var(--divider);
   border-radius: var(--r-2xl);
   padding: var(--s-4);
-
-  @media (min-width: t.$bp-md) {
-    padding: var(--s-5);
-  }
 }
 
 // The title row of a panel: a heading, optionally something on the right.
@@ -34,6 +30,7 @@
 
   h2 {
     font-size: var(--t-lg);
+    font-family: var(--font-display);
     font-weight: var(--fw-heavy);
     letter-spacing: var(--ls-display);
     color: var(--c-ink);
@@ -257,18 +254,19 @@ textarea.input {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--s-2) var(--s-4);
-  margin-bottom: var(--s-4);
+  margin-bottom: var(--s-3);
 }
 
 .section-head__title {
   margin: var(--s-1) 0 0;
-  font-size: var(--t-xl);
+  font-size: var(--t-lg);
+  font-family: var(--font-display);
   font-weight: var(--fw-heavy);
   letter-spacing: var(--ls-display);
   line-height: var(--lh-tight);
 
   @media (min-width: 768px) {
-    font-size: var(--t-3xl);
+    font-size: var(--t-xl);
   }
 }
 
@@ -298,6 +296,7 @@ textarea.input {
 .dark-card__title {
   margin: 0;
   font-size: var(--t-xl);
+  font-family: var(--font-display);
   font-weight: var(--fw-heavy);
   letter-spacing: var(--ls-display);
   line-height: var(--lh-tight);
@@ -423,11 +422,12 @@ textarea.input {
 .page-title {
   margin-bottom: var(--s-1);
   font-size: var(--t-xl);
+  font-family: var(--font-display);
   font-weight: var(--fw-heavy);
   letter-spacing: var(--ls-display);
 
   @media (min-width: t.$bp-md) {
-    font-size: var(--t-2xl);
+    font-size: var(--t-3xl);
   }
 }
 

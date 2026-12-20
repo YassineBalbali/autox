@@ -5,7 +5,9 @@
 }
 
 :host(.raised) .finder {
-  box-shadow: 0 2px 6px rgb(11 31 58 / 6%), 0 24px 56px -16px rgb(11 31 58 / 30%);
+  box-shadow:
+    0 2px 6px rgb(11 31 58 / 6%),
+    0 24px 56px -16px rgb(11 31 58 / 30%);
 }
 
 // ---- the search panel ---------------------------------------------------------
@@ -16,15 +18,11 @@
 .finder {
   display: flex;
   flex-direction: column;
-  gap: var(--s-4);
+  gap: var(--s-3);
   padding: var(--s-4);
   background: var(--c-surface);
   border: var(--divider);
   border-radius: var(--r-2xl);
-
-  @media (min-width: t.$bp-md) {
-    padding: var(--s-5);
-  }
 }
 
 // Segmented: three tabs in one grey pill, the chosen one white.
@@ -86,8 +84,8 @@
   flex-direction: column;
   align-items: center;
   gap: var(--s-1);
-  min-height: 76px;
-  padding: var(--s-2);
+  min-height: 64px;
+  padding: var(--s-1) var(--s-2);
   border: var(--divider);
   border-radius: var(--r-xl);
   background: var(--c-surface);
@@ -190,7 +188,11 @@
   align-self: center;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 32px;
+
+  @include t.touch {
+    min-height: 44px;
+  }
   color: var(--c-accent-strong);
   font-size: var(--t-sm);
   font-weight: var(--fw-bold);

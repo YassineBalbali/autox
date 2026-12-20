@@ -1,15 +1,15 @@
 @use '../../../styles/tokens' as t;
 
-// The home page, refreshed: the hero, then sections with generous space between them.
+// The home page: the hero, then the sections, close together as in the app.
 
 :host {
   display: block;
-  padding-bottom: var(--s-6);
+  padding-bottom: var(--s-5);
 }
 
 .home-section {
   display: block;
-  margin-top: var(--s-7);
+  margin-top: var(--s-6);
 }
 
 // On a dark card, the eyebrow keeps its blue, lighter, for contrast on near-black.
@@ -21,15 +21,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-2);
-  margin-top: var(--s-5);
+  margin-top: var(--s-4);
 }
 
 // ---- La Cote and the trends -------------------------------------------------
 
-// Side by side from a wide screen: the dark card wider, the trends beside it.
+// Side by side from a wide screen: the dark card wider, the trends beside it. Each card is as
+// tall as what it says: the short dark card is not stretched to the trends' height.
 .home-duo {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: var(--s-4);
 
   @media (min-width: t.$bp-lg) {
@@ -48,10 +50,10 @@
   flex-direction: column;
   justify-content: center;
   gap: var(--s-2);
-  min-height: 16rem;
+  min-height: 12rem;
 
   @media (min-width: t.$bp-md) {
-    padding: var(--s-6);
+    padding: var(--s-5);
   }
 
   .dark-card__title {
@@ -68,7 +70,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--s-2);
-  padding: var(--s-5);
+  padding: var(--s-4);
   background: var(--c-surface);
   border: var(--divider);
   border-radius: var(--r-2xl);
@@ -89,6 +91,7 @@
 .home-card__title {
   margin: 0;
   font-size: var(--t-xl);
+  font-family: var(--font-display);
   font-weight: var(--fw-heavy);
   letter-spacing: var(--ls-display);
   line-height: var(--lh-tight);
@@ -122,7 +125,7 @@
   gap: var(--s-5);
 
   @media (min-width: t.$bp-md) {
-    padding: var(--s-7) var(--s-6);
+    padding: var(--s-5);
   }
 
   @media (min-width: t.$bp-lg) {

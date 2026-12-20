@@ -29,11 +29,11 @@ main {
   // under the last panel on a tall desktop window.
   flex: 1 0 auto;
 
-  // Vertical breathing room. Screens add their own internal spacing.
-  padding-block: var(--s-5);
+  // Vertical breathing room, kept short: content first. Screens add their own internal spacing.
+  padding-block: var(--s-4);
 
   @media (min-width: 768px) {
-    padding-block: var(--s-6);
+    padding-block: var(--s-5);
   }
 
   // The outlet target is focusable so the skip link can move focus to it, but it should
