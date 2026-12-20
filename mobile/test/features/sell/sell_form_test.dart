@@ -1,4 +1,5 @@
 import 'package:autox/features/sell/sell_form.dart';
+import 'package:autox_api/autox_api.dart' show ImageResponse, VariantView;
 import 'package:flutter_test/flutter_test.dart';
 
 SellForm _complete() => SellForm()
@@ -59,5 +60,16 @@ void main() {
     expect(form.damageTypes, {'MECHANICAL'});
     expect(form.negotiable, isFalse);
     expect(SellForm.fromJson(form.toJson()).toJson(), form.toJson());
+  });
+
+  test('the preview card shows the first photo, as the results will', () {
+    final cover = ImageResponse(
+      id: 'img-1',
+      variants: {'card': VariantView(url: 'https://storage.test/card.webp', width: 640, height: 480)},
+    );
+    final card = SellForm().preview(photoCount: 2, cover: cover);
+    expect(card.coverImage?['card']?.url, 'https://storage.test/card.webp');
+    expect(card.photoCount, 2);
+    expect(SellForm().preview().coverImage, isNull);
   });
 }

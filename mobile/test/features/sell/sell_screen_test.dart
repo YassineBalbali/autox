@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:autox/core/auth/token_store.dart';
+import 'package:autox/core/format/numbers.dart';
 import 'package:autox/features/sell/sell_form.dart';
 import 'package:autox/features/sell/sell_photos.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -128,6 +129,9 @@ void main() {
     await next(tester);
     expect(find.text('Étape 6 sur 6'), findsOneWidget);
     expect(http.to('/api/v1/listings/new-1').where((r) => r.method == 'PATCH'), isNotEmpty);
+    // The summary writes amounts as the rest of the app does.
+    expect(find.text(formatKm(42000)), findsNWidgets(2), reason: 'the summary row and the preview card');
+    expect(find.text('${formatPrice(1390000)}, à débattre'), findsOneWidget);
 
     await next(tester);
     expect(http.to('/api/v1/listings/new-1/publish'), hasLength(1));

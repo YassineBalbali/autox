@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_failure.dart';
 import '../../core/auth/session.dart';
+import '../../core/format/numbers.dart';
 import '../../core/labels/labels.g.dart';
 import '../../core/reference/reference_providers.dart';
 import '../../core/theme/tokens.dart';
@@ -250,7 +251,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
           ExcludeFocus(
             child: ListingCard(
               key: const ValueKey('sell-preview'),
-              listing: _form.preview(photoCount: _photos.length),
+              listing: _form.preview(photoCount: _photos.length, cover: _photos.firstOrNull),
             ),
           ),
         ],
@@ -600,11 +601,18 @@ class _SellScreenState extends ConsumerState<SellScreen> {
     final rows = <(String, String)>[
       ('Véhicule', or(_form.suggestedTitle)),
       ('Année', or(_form.year?.toString())),
-      ('Kilométrage', or(_form.mileage == null ? null : '${_form.mileage} km')),
+      ('Kilométrage', or(_form.mileage == null ? null : formatKm(_form.mileage!))),
       ('Énergie', or(_form.fuel == null ? null : fuelTypeLabels[_form.fuel])),
       ('Boîte', or(_form.gearbox == null ? null : gearboxLabels[_form.gearbox])),
       ('Dommage', _form.damaged ? 'Déclaré' : 'Aucun'),
-      ('Prix', or(_form.priceEuros == null ? null : '${_form.priceEuros} €${_form.negotiable ? ', à débattre' : ''}')),
+      (
+        'Prix',
+        or(
+          _form.priceEuros == null
+              ? null
+              : '${formatPrice(_form.priceEuros! * 100)}${_form.negotiable ? ', à débattre' : ''}',
+        ),
+      ),
       ('Lieu', or('${_form.postalCode.trim()} ${_form.city.trim()}'.trim())),
       ('Photos', '${_photos.length}'),
     ];
@@ -674,7 +682,7 @@ class _Done extends StatelessWidget {
               const SizedBox(height: AppSpace.s5),
               if (online && listingId != null)
                 FilledButton(
-                  onPressed: () => context.go(listingLocation(listingId!)),
+                  onPressed: () => context.pushReplacement(listingLocation(listingId!)),
                   child: const Text('Voir l’annonce'),
                 )
               else

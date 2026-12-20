@@ -8,6 +8,8 @@ import 'package:autox_api/autox_api.dart'
         DamageType,
         FuelType,
         Gearbox,
+        ImageResponse,
+        ImageVariantView,
         PublicListingSummary,
         UpdateListingRequest,
         VehicleCondition;
@@ -236,7 +238,8 @@ class SellForm {
   }
 
   /// The listing as the results will show it, from the form as it stands: the live preview.
-  PublicListingSummary preview({int photoCount = 0}) => PublicListingSummary(
+  /// The card as the results will show it; [cover] is the first photo, the one the results show.
+  PublicListingSummary preview({int photoCount = 0, ImageResponse? cover}) => PublicListingSummary(
     title: title.trim().isEmpty ? suggestedTitle : title.trim(),
     priceAmount: priceEuros == null ? null : priceEuros! * 100,
     currencyCode: 'EUR',
@@ -255,6 +258,10 @@ class SellForm {
     postalCode: postalCode.trim().isEmpty ? null : postalCode.trim(),
     countryCode: 'FR',
     photoCount: photoCount,
+    coverImage: cover?.variants?.map(
+      (name, variant) =>
+          MapEntry(name, ImageVariantView(url: variant.url, width: variant.width, height: variant.height)),
+    ),
   );
 }
 
