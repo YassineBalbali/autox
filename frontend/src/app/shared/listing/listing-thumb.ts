@@ -52,7 +52,12 @@ import { coverOf } from './summary';
       }
 
       @if (listing().id; as id) {
-        <app-favourite-button class="thumb__fav" [listingId]="id" [name]="alt()" [listing]="listing()" />
+        <app-favourite-button
+          class="thumb__fav"
+          [listingId]="id"
+          [name]="alt()"
+          [listing]="listing()"
+        />
       }
     </div>
   `,
@@ -65,7 +70,8 @@ import { coverOf } from './summary';
 
     .thumb {
       position: relative;
-      aspect-ratio: 4 / 3;
+      // 4:3 in a result row; a card sets --thumb-ratio to the app's 16:10.
+      aspect-ratio: var(--thumb-ratio, 4 / 3);
       overflow: hidden;
       display: flex;
       align-items: center;

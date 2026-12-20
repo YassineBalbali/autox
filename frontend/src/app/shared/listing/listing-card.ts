@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { PriceLevel, PublicListingSummary } from '../../core/api';
+import { PublicListingSummary } from '../../core/api';
 import { relativeDateFr } from '../format/date';
 import { Icon } from '../ui/icon';
 import { CompareToggle } from './compare-toggle';
@@ -14,21 +14,31 @@ import { SpecFacts } from './spec-facts';
 import { headlineOf, listingLink, placeOf } from './summary';
 
 /**
- * One vehicle as a card, the refreshed one shared by every list of listings: a large photo with
- * what matters at a glance on it (« Neuf », the kind of seller, « Bonne affaire », the heart and
- * « 1/N »), then make and model, the version, the facts on one line, the price large and blue
- * with its verdict, and where it is and since when.
+ * One vehicle as a card, shared by every list of listings, laid out as the app's card: the photo
+ * inset in the card with « Comparer », « Neuf », the heart and « 1/N » on it; then the price with
+ * its verdict under it, make and model, the version, the facts as small chips, and at the foot
+ * where it is, since when and the kind of seller.
  *
  * <p>The alternative to {@link ListingRow} for the same result, and the same information: the
- * picture, the heading, the facts, the price, the place. Switching views changes the layout and
+ * picture, the price, the heading, the facts, the place. Switching views changes the layout and
  * nothing about what is said.
  *
- * <p>The price sits at the same height on every card in a row: the heading is clamped to its
- * lines and the facts to one, so prices line up across the row and can be compared at a glance.
+ * <p>The price comes first, as in the app: it is what the eye looks for in a grid. The verdict
+ * has a line of its own under it, so it is never cut, however narrow the card.
  */
 @Component({
   selector: 'app-listing-card',
-  imports: [DamageNotice, LeasingPrice, Price, PriceBadge, SpecFacts, ListingThumb, Icon, RouterLink, CompareToggle],
+  imports: [
+    DamageNotice,
+    LeasingPrice,
+    Price,
+    PriceBadge,
+    SpecFacts,
+    ListingThumb,
+    Icon,
+    RouterLink,
+    CompareToggle,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="card">
@@ -39,30 +49,43 @@ import { headlineOf, listingLink, placeOf } from './summary';
         [eager]="eager()"
         counter="fraction"
       >
+        @if (listing().id; as id) {
+          <app-compare-toggle
+            [listingId]="id"
+            [name]="listing().title ?? headline().title"
+            [listing]="listing()"
+          />
+        }
         @if (listing().soldNew) {
           <span class="card__badge card__badge--new" data-badge="new">Neuf</span>
-        }
-        @if (seller(); as kind) {
-          <span class="card__badge" [attr.data-badge]="kind.key" [attr.data-verified]="kind.verified ? '' : null">
-            @if (kind.verified) {
-              <app-icon name="badge-check" [size]="13" [strokeWidth]="2" />
-              Pro vérifié<span class="visually-hidden"> par AutoX</span>
-            } @else {
-              @if (kind.key === 'pro') {
-                <app-icon name="store" [size]="13" [strokeWidth]="2" />
-              }
-              {{ kind.label }}
-            }
-          </span>
-        }
-        @if (goodDeal()) {
-          <span class="card__badge card__badge--deal" data-badge="deal">Bonne affaire</span>
         }
         <!-- A page's own badge, such as « Prix en baisse » in the favourites. -->
         <ng-content select="[cardBadge]" />
       </app-listing-thumb>
 
       <div class="card__body">
+        @if (listing().damage) {
+          <app-damage-notice [damage]="listing().damage" [compact]="true" />
+        }
+
+        <div class="card__price">
+          @if (listing().leasing; as leasing) {
+            <app-leasing-price
+              [leasing]="leasing"
+              [currency]="listing().currencyCode ?? 'EUR'"
+              [minorUnit]="minorUnit()"
+            />
+          } @else if (listing().priceAmount !== undefined) {
+            <app-price
+              size="result"
+              [amountMinor]="listing().priceAmount!"
+              [currency]="listing().currencyCode ?? 'EUR'"
+              [minorUnit]="minorUnit()"
+            />
+          }
+          <app-price-badge [indicator]="listing().priceIndicator" />
+        </div>
+
         <!-- A heading of the page's outline: level 2 under the results' title, 3 under a
              section's own heading such as "Annonces similaires". -->
         <h2 class="card__title" [attr.aria-level]="headingLevel() === 2 ? null : headingLevel()">
@@ -77,6 +100,7 @@ import { headlineOf, listingLink, placeOf } from './summary';
 
         <app-spec-facts
           class="card__facts"
+          layout="chips"
           [year]="listing().firstRegistrationYear"
           [mileage]="listing().mileageKm"
           [isNew]="!!listing().soldNew"
@@ -85,29 +109,11 @@ import { headlineOf, listingLink, placeOf } from './summary';
           [gearbox]="gearboxLabel()"
         />
 
-        @if (listing().damage) {
-          <app-damage-notice [damage]="listing().damage" [compact]="true" />
-        }
-
-        <div class="card__price">
-          @if (listing().leasing; as leasing) {
-            <app-leasing-price [leasing]="leasing" [currency]="listing().currencyCode ?? 'EUR'" [minorUnit]="minorUnit()" />
-          } @else if (listing().priceAmount !== undefined) {
-            <app-price
-              size="result"
-              [amountMinor]="listing().priceAmount!"
-              [currency]="listing().currencyCode ?? 'EUR'"
-              [minorUnit]="minorUnit()"
-            />
-          }
-          <app-price-badge [indicator]="listing().priceIndicator" />
-        </div>
-
         <div class="card__foot">
           <span class="card__where">
             @if (place()) {
               <span class="card__place">
-                <app-icon name="map-pin" [size]="15" />
+                <app-icon name="map-pin" [size]="14" />
                 {{ place() }}
               </span>
             }
@@ -115,8 +121,22 @@ import { headlineOf, listingLink, placeOf } from './summary';
               <span class="card__date">{{ when }}</span>
             }
           </span>
-          @if (listing().id; as id) {
-            <app-compare-toggle [listingId]="id" [name]="listing().title ?? headline().title" [listing]="listing()" />
+          @if (seller(); as kind) {
+            <span
+              class="card__badge card__seller"
+              [attr.data-badge]="kind.key"
+              [attr.data-verified]="kind.verified ? '' : null"
+            >
+              @if (kind.verified) {
+                <app-icon name="badge-check" [size]="13" [strokeWidth]="2" />
+                Pro vérifié<span class="visually-hidden"> par AutoX</span>
+              } @else {
+                @if (kind.key === 'pro') {
+                  <app-icon name="store" [size]="13" [strokeWidth]="2" />
+                }
+                {{ kind.label }}
+              }
+            </span>
           }
         </div>
       </div>
@@ -129,16 +149,18 @@ import { headlineOf, listingLink, placeOf } from './summary';
       height: 100%;
     }
 
+    // The app's card: white, a hairline, 20px corners, the photo inset by 12px with its own
+    // corners. No shadow at rest; a soft lift under the pointer.
     .card {
       // The positioning context for the title link's stretched hit area.
       position: relative;
       display: flex;
       flex-direction: column;
       height: 100%;
+      padding: var(--s-3);
       background: var(--c-surface);
       border: var(--divider);
       border-radius: var(--r-xl);
-      overflow: hidden;
       transition:
         box-shadow 150ms ease,
         transform 150ms ease;
@@ -157,7 +179,14 @@ import { headlineOf, listingLink, placeOf } from './summary';
       }
     }
 
-    // On the photo: small pills, legible on any picture.
+    .card__thumb {
+      --thumb-ratio: 16 / 10;
+
+      overflow: hidden;
+      border-radius: var(--r-md);
+    }
+
+    // Small pills: « Neuf » on the photo, the kind of seller at the foot.
     .card__badge {
       display: inline-flex;
       align-items: center;
@@ -167,18 +196,31 @@ import { headlineOf, listingLink, placeOf } from './summary';
       background: var(--c-surface);
       color: var(--c-ink);
       font-size: var(--t-xs);
-      font-weight: var(--fw-bold);
+      font-weight: var(--fw-semibold);
       line-height: 1.6;
+      white-space: nowrap;
     }
 
     .card__badge--new {
+      align-self: center;
       background: var(--c-dark);
       color: var(--c-on-dark);
     }
 
-    .card__badge--deal {
-      background: var(--c-success);
-      color: #fff;
+    .card__seller {
+      flex: none;
+      background: var(--c-surface-sunk);
+      color: var(--c-ink-soft);
+
+      &[data-badge='pro'] {
+        background: var(--c-accent-soft);
+        color: var(--c-accent-strong);
+      }
+
+      &[data-verified] {
+        background: var(--c-success-soft);
+        color: var(--c-success);
+      }
     }
 
     .card__body {
@@ -186,7 +228,19 @@ import { headlineOf, listingLink, placeOf } from './summary';
       flex: 1;
       flex-direction: column;
       gap: var(--s-2);
-      padding: var(--s-4) var(--s-4) var(--s-4);
+      padding: var(--s-3) var(--s-1) var(--s-1);
+    }
+
+    // The price, then its verdict on a line of its own.
+    .card__price {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--s-1);
+
+      app-price-badge:empty {
+        display: none;
+      }
     }
 
     .card__title {
@@ -194,19 +248,18 @@ import { headlineOf, listingLink, placeOf } from './summary';
       flex-direction: column;
       gap: var(--s-0);
       margin: 0;
-      font-size: var(--t-lg);
-      font-weight: var(--fw-heavy);
-      letter-spacing: -0.01em;
-      line-height: var(--lh-tight);
+      font-size: var(--t-md);
+      font-weight: var(--fw-bold);
+      line-height: var(--lh-snug);
     }
 
     .card__version {
       min-height: 1lh;
       overflow: hidden;
       color: var(--c-ink-soft);
+      font-family: var(--font-sans);
       font-size: var(--t-sm);
       font-weight: var(--fw-regular);
-      letter-spacing: 0;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -237,33 +290,24 @@ import { headlineOf, listingLink, placeOf } from './summary';
       }
     }
 
-    // Pinned to the foot of the card, whatever is above it; the verdict beside the price.
-    .card__price {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--s-1) var(--s-2);
-      margin-top: auto;
-      padding-top: var(--s-1);
-    }
-
+    // Pinned to the foot of the card, whatever is above it: where it is and since when on the
+    // left, the kind of seller on the right.
     .card__foot {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: var(--s-1) var(--s-2);
-      padding-top: var(--s-3);
-      border-top: var(--divider);
+      gap: var(--s-2);
+      margin-top: auto;
+      padding-top: var(--s-1);
       color: var(--c-ink-soft);
       font-size: var(--t-sm);
     }
 
     .card__where {
       display: flex;
-      flex-direction: column;
-      gap: var(--s-0);
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 var(--s-2);
       min-width: 0;
     }
 
@@ -275,8 +319,11 @@ import { headlineOf, listingLink, placeOf } from './summary';
       font-weight: var(--fw-semibold);
     }
 
+    // One piece: on a narrow card it goes under the place whole, never split.
     .card__date {
       color: var(--c-ink-faint);
+      font-size: var(--t-xs);
+      white-space: nowrap;
     }
   `,
 })
@@ -294,7 +341,6 @@ export class ListingCard {
   protected readonly place = computed(() => placeOf(this.listing()));
   protected readonly link = computed(() => listingLink(this.listing().id));
   protected readonly published = computed(() => relativeDateFr(this.listing().publishedAt));
-  protected readonly goodDeal = computed(() => this.listing().priceIndicator?.level === PriceLevel.GOOD_DEAL);
 
   /**
    * Both kinds of seller, not only « Pro »: a buyer weighs a dealer's warranty against a private

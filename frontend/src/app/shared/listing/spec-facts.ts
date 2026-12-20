@@ -11,8 +11,11 @@ interface Fact {
   readonly text: string;
 }
 
-/** `line` runs the facts along one line, wrapping; `grid` stacks them two by two. */
-export type SpecFactsLayout = 'line' | 'grid';
+/**
+ * `line` runs the facts along one line, wrapping; `grid` stacks them two by two; `chips` sets each
+ * in a small grey pill without its icon, as the app's cards do.
+ */
+export type SpecFactsLayout = 'line' | 'grid' | 'chips';
 
 /**
  * A result's key facts, each behind its icon: year, mileage, fuel, gearbox, power.
@@ -31,7 +34,11 @@ export type SpecFactsLayout = 'line' | 'grid';
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ul class="facts" [class.facts--grid]="layout() === 'grid'">
+    <ul
+      class="facts"
+      [class.facts--grid]="layout() === 'grid'"
+      [class.facts--chips]="layout() === 'chips'"
+    >
       @for (fact of facts(); track fact.label) {
         <li class="facts__item">
           <app-icon class="facts__icon" [name]="fact.icon" [size]="16" />
@@ -68,6 +75,23 @@ export type SpecFactsLayout = 'line' | 'grid';
       gap: var(--s-1);
       min-width: 0;
       white-space: nowrap;
+    }
+
+    .facts--chips {
+      gap: var(--s-1);
+
+      .facts__item {
+        padding: var(--s-0) var(--s-2);
+        border-radius: var(--r-pill);
+        background: var(--c-surface-sunk);
+        color: var(--c-ink-soft);
+        font-size: var(--t-xs);
+        font-weight: var(--fw-semibold);
+      }
+
+      .facts__icon {
+        display: none;
+      }
     }
 
     .facts__icon {
