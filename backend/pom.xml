@@ -35,6 +35,12 @@
         <tomcat.version>10.1.61</tomcat.version>
         <jackson-bom.version>2.21.7</jackson-bom.version>
         <postgresql.version>42.7.14</postgresql.version>
+        <!-- Moderate advisories found by an OSV query of the resolved dependencies (December
+             2026), fixed in a newer minor release of the same major line:
+             log4j-api (via spring-boot-starter-logging) GHSA-qv9r-c865-cp47, fixed in 2.25.5;
+             commons-lang3 (via springdoc) GHSA-j288-q9x7-2f5v, fixed in 3.18.0. -->
+        <log4j2.version>2.25.5</log4j2.version>
+        <commons-lang3.version>3.18.0</commons-lang3.version>
     </properties>
 
     <dependencyManagement>
