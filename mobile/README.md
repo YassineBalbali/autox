@@ -105,19 +105,19 @@ it is not on the PATH, use `& "$env:JAVA_HOME\bin\keytool.exe"`.
 # 1. Create it, outside the repository. keytool asks for the password and your name; type them
 #    there, not on the command line (it would stay in the shell history). PKCS12 uses one
 #    password for the store and the key.
-New-Item -ItemType Directory -Force C:\Users\belbe\keys | Out-Null
-keytool -genkeypair -v -keystore C:\Users\belbe\keys\autox-release.jks -storetype PKCS12 `
+New-Item -ItemType Directory -Force $env:USERPROFILE\keys | Out-Null
+keytool -genkeypair -v -keystore $env:USERPROFILE\keys\autox-release.jks -storetype PKCS12 `
   -alias autox -keyalg RSA -keysize 4096 -validity 10000
 
 # 2. Its certificate's SHA-256 fingerprint (public, not a secret): the "SHA256:" line.
-keytool -list -v -keystore C:\Users\belbe\keys\autox-release.jks -alias autox
+keytool -list -v -keystore $env:USERPROFILE\keys\autox-release.jks -alias autox
 
 # 3. Base64 for GitHub, into a file (nothing printed); copy its content into the secret, then
 #    delete the file.
-[IO.File]::WriteAllText("C:\Users\belbe\keys\autox-release.jks.base64",
-  [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\Users\belbe\keys\autox-release.jks")))
-Get-Content -Raw C:\Users\belbe\keys\autox-release.jks.base64 | Set-Clipboard
-Remove-Item C:\Users\belbe\keys\autox-release.jks.base64
+[IO.File]::WriteAllText("$env:USERPROFILE\keys\autox-release.jks.base64",
+  [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\keys\autox-release.jks")))
+Get-Content -Raw $env:USERPROFILE\keys\autox-release.jks.base64 | Set-Clipboard
+Remove-Item $env:USERPROFILE\keys\autox-release.jks.base64
 ```
 
 **Back it up now.** Copy `autox-release.jks` to a USB drive kept offline, and put the password in a
