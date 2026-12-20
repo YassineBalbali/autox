@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:autox/core/auth/token_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -109,6 +111,8 @@ void main() {
     await openListing(tester, signedIn: false);
     await tester.tap(_open());
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('report-sign-in')));
+    await tester.pumpAndSettle();
 
     await tester.enterText(find.widgetWithText(TextField, 'Adresse e-mail'), 'jean@exemple.fr');
     await tester.enterText(find.widgetWithText(TextField, 'Mot de passe'), 'motdepasselong');
@@ -126,6 +130,8 @@ void main() {
     await openListing(tester, signedIn: false);
     await tester.tap(_open());
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('report-sign-in')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Adresse e-mail'), 'jean@exemple.fr');
     await tester.enterText(find.widgetWithText(TextField, 'Mot de passe'), 'motdepasselong');
     await tester.tap(find.widgetWithText(FilledButton, 'Se connecter'));
@@ -133,6 +139,34 @@ void main() {
 
     expect(find.text('Vous avez signalé cette annonce.'), findsOneWidget);
     expect(find.text('Contenu inapproprié'), findsNothing);
+  });
+
+  testWidgets('signed out: a name and an address instead, and the notice waits for the link sent there', (
+    tester,
+  ) async {
+    http.routes['/api/v1/listings/l1/notice'] = const FakeResponse.json(202, null);
+    await openListing(tester, signedIn: false);
+    await tester.tap(_open());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Contenu inapproprié'));
+    await tester.enterText(find.byKey(const Key('reporter-name')), 'Jeanne Martin');
+    await tester.enterText(find.byKey(const Key('reporter-email')), 'pas-une-adresse');
+    await tester.ensureVisible(find.byKey(const Key('good-faith')));
+    await tester.tap(find.byKey(const Key('good-faith')));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(_submit()).onPressed, isNull, reason: 'not an address');
+
+    await tester.enterText(find.byKey(const Key('reporter-email')), 'jeanne@exemple.fr');
+    await tester.pump();
+    await tester.tap(_submit());
+    await tester.pumpAndSettle();
+
+    final body = jsonDecode(http.to('/api/v1/listings/l1/notice').single.data as String) as Map;
+    expect(body, {'name': 'Jeanne Martin', 'email': 'jeanne@exemple.fr', 'reason': 'INAPPROPRIATE', 'goodFaith': true});
+    expect(http.to(_report), isEmpty);
+    expect(find.byKey(const Key('notice-sent')), findsOneWidget);
+    expect(find.textContaining('jeanne@exemple.fr'), findsOneWidget);
   });
 
   testWidgets('TalkBack: the button, the reasons as one choice, the note', (tester) async {

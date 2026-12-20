@@ -13,7 +13,13 @@ enum ReportOutcome {
 
   /// The server already had this person's report (a listing's 409).
   alreadyReported,
+
+  /// Signed out: a link to confirm the notice went to the address given.
+  confirmationSent,
 }
+
+/// Who reports, signed out: the web's name and address.
+typedef Reporter = ({String name, String email});
 
 /// The web's report form, as a bottom sheet: a reason, a note ("Autre" requires one), the
 /// good-faith declaration where [goodFaith] asks for it (a listing), what will happen, and
@@ -28,6 +34,8 @@ class ReportSheet<R extends Enum> extends StatefulWidget {
     required this.hint,
     required this.send,
     this.goodFaith = false,
+    this.sendAsGuest,
+    this.onSignIn,
   });
 
   final String title;
@@ -39,6 +47,12 @@ class ReportSheet<R extends Enum> extends StatefulWidget {
   /// Whether the sender must declare the report made in good faith before sending (DSA Art. 16(2)(d)).
   final bool goodFaith;
 
+  /// Signed out: the sheet asks for a name and an address, and sends with this instead of [send].
+  final Future<ReportOutcome> Function(R reason, String? note, Reporter who)? sendAsGuest;
+
+  /// Signed out: « Se connecter » in the sheet, for someone with an account.
+  final VoidCallback? onSignIn;
+
   /// Opens the sheet over [context].
   static Future<ReportOutcome?> open<R extends Enum>(
     BuildContext context, {
@@ -48,6 +62,8 @@ class ReportSheet<R extends Enum> extends StatefulWidget {
     required String hint,
     required Future<ReportOutcome> Function(R reason, String? note) send,
     bool goodFaith = false,
+    Future<ReportOutcome> Function(R reason, String? note, Reporter who)? sendAsGuest,
+    VoidCallback? onSignIn,
   }) => showModalBottomSheet<ReportOutcome>(
     context: context,
     isScrollControlled: true,
@@ -59,6 +75,8 @@ class ReportSheet<R extends Enum> extends StatefulWidget {
       hint: hint,
       send: send,
       goodFaith: goodFaith,
+      sendAsGuest: sendAsGuest,
+      onSignIn: onSignIn,
     ),
   );
 
@@ -68,6 +86,8 @@ class ReportSheet<R extends Enum> extends StatefulWidget {
 
 class _ReportSheetState<R extends Enum> extends State<ReportSheet<R>> {
   final _note = TextEditingController();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
   R? _reason;
   bool _sending = false;
   bool _declared = false;
@@ -77,15 +97,25 @@ class _ReportSheetState<R extends Enum> extends State<ReportSheet<R>> {
   void initState() {
     super.initState();
     _note.addListener(() => setState(() {}));
+    _name.addListener(() => setState(() {}));
+    _email.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
     _note.dispose();
+    _name.dispose();
+    _email.dispose();
     super.dispose();
   }
 
-  bool get _canSubmit => canSubmitReport(_reason?.name, _note.text) && (!widget.goodFaith || _declared) && !_sending;
+  bool get _guest => widget.sendAsGuest != null;
+
+  bool get _identified =>
+      !_guest || (_name.text.trim().isNotEmpty && RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim()));
+
+  bool get _canSubmit =>
+      canSubmitReport(_reason?.name, _note.text) && (!widget.goodFaith || _declared) && _identified && !_sending;
 
   Future<void> _submit() async {
     final reason = _reason;
@@ -99,7 +129,12 @@ class _ReportSheetState<R extends Enum> extends State<ReportSheet<R>> {
     final navigator = Navigator.of(context);
     try {
       final note = _note.text.trim();
-      final outcome = await widget.send(reason, note.isEmpty ? null : note);
+      final outcome = _guest
+          ? await widget.sendAsGuest!(reason, note.isEmpty ? null : note, (
+              name: _name.text.trim(),
+              email: _email.text.trim(),
+            ))
+          : await widget.send(reason, note.isEmpty ? null : note);
       navigator.pop(outcome);
     } on Object catch (error) {
       if (mounted) {
@@ -124,6 +159,15 @@ class _ReportSheetState<R extends Enum> extends State<ReportSheet<R>> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Semantics(header: true, child: Text(widget.title, style: theme.textTheme.titleLarge)),
+              if (widget.onSignIn != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: const Key('report-sign-in'),
+                    onPressed: _sending ? null : widget.onSignIn,
+                    child: const Text('Vous avez un compte ? Se connecter'),
+                  ),
+                ),
               const SizedBox(height: AppSpace.s2),
               Semantics(
                 container: true,
@@ -157,6 +201,25 @@ class _ReportSheetState<R extends Enum> extends State<ReportSheet<R>> {
                   border: const OutlineInputBorder(),
                 ),
               ),
+              if (_guest) ...[
+                TextField(
+                  key: const Key('reporter-name'),
+                  controller: _name,
+                  enabled: !_sending,
+                  maxLength: 100,
+                  autofillHints: const [AutofillHints.name],
+                  decoration: const InputDecoration(labelText: 'Votre nom', border: OutlineInputBorder()),
+                ),
+                TextField(
+                  key: const Key('reporter-email'),
+                  controller: _email,
+                  enabled: !_sending,
+                  maxLength: 255,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: const InputDecoration(labelText: 'Votre adresse e-mail', border: OutlineInputBorder()),
+                ),
+              ],
               if (widget.goodFaith)
                 CheckboxListTile(
                   key: const Key('good-faith'),
@@ -169,7 +232,12 @@ class _ReportSheetState<R extends Enum> extends State<ReportSheet<R>> {
                     style: theme.textTheme.bodyMedium,
                   ),
                 ),
-              Text(widget.hint, style: theme.textTheme.bodySmall),
+              Text(
+                _guest
+                    ? '${widget.hint} Nous vous écrirons à cette adresse pour confirmer votre signalement, puis pour vous dire ce qui a été décidé.'
+                    : widget.hint,
+                style: theme.textTheme.bodySmall,
+              ),
               if (_failure != null) ...[const SizedBox(height: AppSpace.s2), FormError(_failure)],
               const SizedBox(height: AppSpace.s3),
               FilledButton(
