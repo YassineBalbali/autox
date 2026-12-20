@@ -19,6 +19,7 @@ import '../market/market_providers.dart';
 import '../market/market_screen.dart';
 import '../recommendations/home_rows.dart';
 import '../recommendations/recommendations.dart';
+import '../sell/sell_screen.dart';
 import 'recent_searches.dart';
 import 'search_locations.dart';
 import 'search_providers.dart';
@@ -73,6 +74,8 @@ class SearchHomeScreen extends ConsumerWidget {
               const RecentlyViewedRow(),
               const SizedBox(height: AppSpace.s5),
               const _DealersCard(),
+              const SizedBox(height: AppSpace.s3),
+              const _SellCard(),
               const SizedBox(height: AppSpace.s5),
               Text('Marques', style: theme.textTheme.titleLarge),
               const SizedBox(height: AppSpace.s3),
@@ -217,6 +220,42 @@ class _DealersCard extends StatelessWidget {
                       'Garages et concessions, leurs coordonnées et leurs annonces',
                       style: theme.textTheme.bodySmall,
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              const Icon(LucideIcons.chevronRight, size: AppSizes.icon, color: AppColors.inkFaint),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// « Vendre »: the six steps, after signing in.
+class _SellCard extends StatelessWidget {
+  const _SellCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: AppCard(
+          key: const ValueKey('home-sell'),
+          onTap: () => context.push(sellLocation),
+          child: Row(
+            children: [
+              const IconTile(icon: LucideIcons.car),
+              const SizedBox(width: AppSpace.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Vendre votre voiture', style: theme.textTheme.titleMedium),
+                    Text('Une annonce en six étapes, gratuite', style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),

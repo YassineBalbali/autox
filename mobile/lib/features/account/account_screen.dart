@@ -12,9 +12,11 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/pending.dart';
 import '../../core/widgets/surfaces.dart';
 import '../recommendations/home_rows.dart';
+import '../sell/sell_screen.dart';
 import 'account_locations.dart';
 import 'account_providers.dart';
 import 'data_export.dart';
+import 'my_listings_screen.dart';
 import 'notification_settings.dart';
 import 'widgets/form_parts.dart';
 
@@ -250,6 +252,31 @@ class _AccountState extends ConsumerState<_Account> {
           ),
         ),
         const NotificationSettingsCard(),
+        const GroupLabel('Vendre'),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              ListTile(
+                key: const ValueKey('sell'),
+                leading: const IconTile(icon: LucideIcons.car),
+                title: const Text('Vendre un véhicule'),
+                subtitle: const Text('Six étapes, et le brouillon reste sur ce téléphone en attendant'),
+                trailing: const Icon(LucideIcons.chevronRight, size: AppSizes.icon, color: AppColors.inkSoft),
+                onTap: () => context.push(sellLocation),
+              ),
+              const Divider(indent: AppSpace.gutter, endIndent: AppSpace.gutter),
+              ListTile(
+                key: const ValueKey('my-listings'),
+                leading: const IconTile(icon: LucideIcons.listChecks),
+                title: const Text('Mes annonces'),
+                subtitle: const Text('Où en est chacune ; les modifier se fait sur le site'),
+                trailing: const Icon(LucideIcons.chevronRight, size: AppSizes.icon, color: AppColors.inkSoft),
+                onTap: () => context.push(myListingsLocation),
+              ),
+            ],
+          ),
+        ),
         const GroupLabel('Sur ce téléphone'),
         AppCard(
           padding: EdgeInsets.zero,
@@ -273,6 +300,15 @@ class _AccountState extends ConsumerState<_Account> {
                 subtitle: const Text('Pourquoi une annonce ou un message a été restreint, et comment le contester'),
                 trailing: const Icon(LucideIcons.chevronRight, size: AppSizes.icon, color: AppColors.inkSoft),
                 onTap: () => context.push(AccountLocations.decisions),
+              ),
+              const Divider(indent: AppSpace.gutter, endIndent: AppSpace.gutter),
+              ListTile(
+                key: const ValueKey('sessions'),
+                leading: const IconTile(icon: LucideIcons.monitorSmartphone),
+                title: const Text('Appareils connectés'),
+                subtitle: const Text('Où ce compte est connecté, et les déconnecter'),
+                trailing: const Icon(LucideIcons.chevronRight, size: AppSizes.icon, color: AppColors.inkSoft),
+                onTap: () => context.push(sessionsLocation),
               ),
               const Divider(indent: AppSpace.gutter, endIndent: AppSpace.gutter),
               ListTile(

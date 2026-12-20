@@ -91,6 +91,10 @@ String? accountRedirect(AuthState state, Uri location) {
       if (path.startsWith(AccountLocations.decisions)) {
         return AccountLocations.signInFor(location.toString());
       }
+      // « Vendre », « Mes annonces » and the devices are an account's: sign in, then them.
+      if (path == '/vendre' || path == '/mes-annonces' || path == '/mon-compte/sessions') {
+        return AccountLocations.signInFor(location.toString());
+      }
       // A conversation is its two participants' only: signed out, the tab says to sign in.
       return path.startsWith('/messages/') ? '/messages' : null;
     case SignedIn():

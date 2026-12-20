@@ -11,6 +11,7 @@ import '../../features/account/account_screen.dart';
 import '../../features/account/decisions_screen.dart';
 import '../../features/account/forgot_password_screen.dart';
 import '../../features/account/login_screen.dart';
+import '../../features/account/my_listings_screen.dart';
 import '../../features/account/register_screen.dart';
 import '../../features/assistant/assistant_screen.dart';
 import '../../features/compare/compare_bar.dart';
@@ -32,6 +33,7 @@ import '../../features/search/search_entry_screen.dart';
 import '../../features/search/search_home_screen.dart';
 import '../../features/search/search_query.dart';
 import '../../features/search/smart_search.dart';
+import '../../features/sell/sell_screen.dart';
 import '../auth/session.dart';
 import '../labels/labels.g.dart';
 import '../theme/tokens.dart';
@@ -110,6 +112,11 @@ GoRouter buildRouter({String initialLocation = AppRoutes.search, AuthState Funct
         GoRoute(path: comparisonLocation, builder: (_, _) => const CompareScreen()),
         // « Vus récemment », over the bar: from the Compte tab.
         GoRoute(path: recentlyViewedLocation, builder: (_, _) => const RecentlyViewedScreen()),
+        // « Vendre », over the bar: from Compte and the Rechercher tab; signed in only.
+        GoRoute(path: sellLocation, builder: (_, _) => const SellScreen()),
+        // « Mes annonces » and « Appareils connectés », over the bar: from Compte; signed in only.
+        GoRoute(path: myListingsLocation, builder: (_, _) => const MyListingsScreen()),
+        GoRoute(path: sessionsLocation, builder: (_, _) => const SessionsScreen()),
         GoRoute(
           path: '/professionnels',
           builder: (_, _) => const DealerDirectoryScreen(),

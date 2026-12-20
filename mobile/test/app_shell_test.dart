@@ -23,6 +23,7 @@ void main() {
   });
 
   testWidgets('each tab opens its screen, and Rechercher keeps its state', (tester) async {
+    useTallScreen(tester);
     final fake = http();
     await pumpApp(tester, fake);
     await tester.pumpAndSettle();
