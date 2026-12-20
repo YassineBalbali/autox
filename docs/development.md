@@ -569,6 +569,8 @@ code.
 | `AUTOX_SCHEDULE_AUTH_MAINTENANCE` | `0 17 * * * *` | Cron of the token and counter purge |
 | `AUTOX_SCHEDULE_STORAGE_CHECK` | `PT12H` | How often the API checks the bucket: reports a storage outage, and keeps a free Supabase project from pausing |
 | `AUTOX_SCHEDULE_SUSPENSION_ENDS` | `0 35 * * * *` | Ends the 30-day suspensions that have run their course (trust & safety M6) |
+| `AUTOX_SCHEDULE_HELD_LISTINGS` | `0 35 * * * *` | Held listings past 24 hours: the seller's statement and the administrators' alert |
+| `AUTOX_SCHEDULE_DETECTION_BACKFILL` | `0 */5 * * * *` | Detection's catch-up on photos and contacts; stops once a run finds nothing left |
 | `AUTOX_SCHEDULE_EMAIL_BUDGET` | `0 */10 * * * *` | Counts the e-mails of the last 24 hours; alerts the administrators at 80 % of the daily limit |
 | `AUTOX_SCHEDULE_TRANSPARENCY` | `0 15 0 * * *` | Paris time. Stores the « Transparence » figures and freezes a year that has ended |
 | `AUTOX_MAIL_DAILY_LIMIT` | `300` | Brevo's daily allowance, which the alert above is measured against |

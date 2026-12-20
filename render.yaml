@@ -112,6 +112,20 @@ services:
       # page labels every figure as the demonstration's. Set it on the launch day, not before.
       # - key: AUTOX_LAUNCH_DATE
       #   value: "2027-03-01"
+      # Left at their defaults, so not set here:
+      #   AUTOX_SCHEDULE_TRANSPARENCY   default "0 15 0 * * *" (Paris): the « Transparence » figures, nightly
+      #   AUTOX_SCHEDULE_PRICE_DROPS    default "0 5 7 * * *" (Paris): price-drop alerts, after the saved searches
+      #   AUTOX_MAIL_DAILY_LIMIT        default "300": Brevo's daily allowance, for the 80 % alert
+
+      # ---- features behind switches: set by hand on the Environment page, never here ----
+      # Listed so the file names every variable; not keys of this Blueprint, so a sync never
+      # turns a switch back off. docs/go-live-2026-12.md, step 3, gives the order.
+      #   AUTOX_MARKET_TRENDS_ENABLED    default false   Tendances du marché
+      #   AUTOX_FAVOURITES_SYNC_ENABLED  default false   favourites on the account, price drops
+      #   AUTOX_RECOMMENDATIONS_ENABLED  default false   « Pour vous »
+      #   AUTOX_PUSH_ENABLED             default false   push notifications (Android)
+      #   AUTOX_PUSH_FCM_PROJECT_ID      default empty   the autox-prod Firebase project id
+      #   AUTOX_PUSH_FCM_CREDENTIALS     default empty   its service-account key, base64 (secret)
 
       # ---- demo ----
       # Ten years: the default sixty days would expire every seeded listing two months in.

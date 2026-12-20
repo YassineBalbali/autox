@@ -270,6 +270,30 @@ thirteen months (migration V45, which runs on deploy). « Vus récemment » need
 the device.
 
 `AUTOX_SCHEDULE_STORAGE_CHECK` is not set, so its default applies: twelve hours (see step 2).
+
+**Variables added since v1.2.0, all in one place** (the go-live order is in
+`docs/go-live-2026-12.md`):
+
+| Variable | Default | In production |
+|---|---|---|
+| `AUTOX_CONTACT_KEY` | none: required | Set by hand, `sync: false`, backed up (above) |
+| `AUTOX_LAUNCH_DATE` | empty | Unset while AutoX is a demonstration |
+| `AUTOX_SCHEDULE_HELD_LISTINGS` | `0 35 * * * *` | `render.yaml`, same value |
+| `AUTOX_SCHEDULE_SUSPENSION_ENDS` | `0 35 * * * *` | `render.yaml`: `0 35 */6 * * *` |
+| `AUTOX_SCHEDULE_EMAIL_BUDGET` | `0 */10 * * * *` | `render.yaml`: `0 5 */6 * * *` |
+| `AUTOX_SCHEDULE_DETECTION_BACKFILL` | `0 */5 * * * *` | `render.yaml`, same value; stops itself once caught up |
+| `AUTOX_SCHEDULE_TRANSPARENCY` | `0 15 0 * * *` (Paris) | Unset: the default |
+| `AUTOX_MAIL_DAILY_LIMIT` | `300` | Unset: Brevo's free allowance |
+| `AUTOX_MARKET_TRENDS_ENABLED` | `false` | By hand, `true` at go-live |
+| `AUTOX_FAVOURITES_SYNC_ENABLED` | `false` | By hand, `true` at go-live |
+| `AUTOX_SCHEDULE_PRICE_DROPS` | `0 5 7 * * *` (Paris) | Unset: the default |
+| `AUTOX_RECOMMENDATIONS_ENABLED` | `false` | By hand, `true` at go-live |
+| `AUTOX_PUSH_ENABLED` | `false` | By hand, `true` at go-live, after the two below |
+| `AUTOX_PUSH_FCM_PROJECT_ID` | empty | By hand: the `autox-prod` project id |
+| `AUTOX_PUSH_FCM_CREDENTIALS` | empty | By hand: the key, base64, **secret** |
+
+The switches and the push key are not keys of `render.yaml` (it lists them in a comment), so a
+Blueprint sync never turns a feature back off.
 `PORT` is set by Render, and the image listens on it. Do not set `AUTOX_PORT`.
 
 **The API description and Swagger UI are off in production.**
