@@ -3,7 +3,12 @@
   <app-nav-drawer [items]="navItems" />
 
   <!-- The logo carries its own accessible name; the link adds where it goes. -->
-  <a class="header__brand" routerLink="/" aria-label="AutoX — accueil" i18n-aria-label="@@brandHome">
+  <a
+    class="header__brand"
+    routerLink="/"
+    aria-label="AutoX — accueil"
+    i18n-aria-label="@@brandHome"
+  >
     <app-logo />
   </a>
 
@@ -37,148 +42,156 @@
     </nav>
   }
 
-  <!-- Pushed right by the spacer rather than by `justify-content: space-between`, which
-       would spread three groups across the whole container and leave the navigation
-       stranded in the middle of nowhere on a 1440px screen. -->
-  <div class="header__spacer"></div>
-
-  <!-- The search, from anywhere; on a phone it is in the menu and on the home page. -->
-  <a class="header__icon-button header__search" routerLink="/recherche" aria-label="Rechercher une voiture">
-    <app-icon name="search" [size]="20" />
-  </a>
-
-  <!-- The favourites, kept in this browser: for a visitor too, who has no account menu. On a
-       phone they are in the menu. -->
-  <a
-    class="header__icon-button header__favourites"
-    routerLink="/favoris"
-    routerLinkActive="header__icon-button--active"
-    aria-label="Mes favoris"
-    title="Mes favoris"
-    data-nav="favourites"
-  >
-    <app-icon name="heart" [size]="20" />
-  </a>
-
-  <!-- Selling, the marketplace's other half, as the one filled button of the bar. -->
-  @if (sellPath) {
-    <a class="btn btn--primary btn--pill header__sell" [routerLink]="sellPath" data-nav="sell">
-      <app-icon name="plus" [size]="18" [strokeWidth]="2.5" />
-      <span>Vendre</span>
-    </a>
-  }
-
-  @if (signedIn()) {
-    <app-messages-link />
-
-    <!-- Phones only: the account's way in, as an icon. The drawer holds the rest of what
-         the desktop's account menu does. -->
+  <!-- The actions, as one group in the bar's right-hand column: the logo's column and this one
+       are the same width, so the navigation between them is centred on the page whatever it
+       holds and whoever is signed in. -->
+  <div class="header__actions">
+    <!-- The search, from anywhere; on a phone it is in the menu and on the home page. -->
     <a
-      class="header__account-link"
-      routerLink="/mon-compte"
-      routerLinkActive="header__account-link--active"
-      [attr.aria-label]="'Mon compte — ' + accountName()"
+      class="header__icon-button header__search"
+      routerLink="/recherche"
+      aria-label="Rechercher une voiture"
     >
-      <app-icon name="user" [size]="22" />
+      <app-icon name="search" [size]="20" />
     </a>
 
-    <div class="account-menu">
-      <!-- Round, the account's initial in it; the name is what a screen reader hears. -->
-      <button
-        class="account-menu__button"
-        type="button"
-        [attr.aria-expanded]="menuOpen()"
-        aria-haspopup="menu"
-        (click)="toggleMenu()"
-      >
-        <span class="account-menu__initial" aria-hidden="true">{{ initial() }}</span>
-        <span class="account-menu__name">{{ accountName() }}</span>
-      </button>
+    <!-- The favourites, kept in this browser: for a visitor too, who has no account menu. On a
+       phone they are in the menu. -->
+    <a
+      class="header__icon-button header__favourites"
+      routerLink="/favoris"
+      routerLinkActive="header__icon-button--active"
+      aria-label="Mes favoris"
+      title="Mes favoris"
+      data-nav="favourites"
+    >
+      <app-icon name="heart" [size]="20" />
+    </a>
 
-      @if (menuOpen()) {
-        <div class="account-menu__panel" role="menu">
-          @if (isAdmin()) {
-            <!-- Only once the role is known to be ADMIN: see SiteHeader.isAdmin. -->
+    <!-- Selling, the marketplace's other half, as the one filled button of the bar. -->
+    @if (sellPath) {
+      <a class="btn btn--primary btn--pill header__sell" [routerLink]="sellPath" data-nav="sell">
+        <app-icon name="plus" [size]="18" [strokeWidth]="2.5" />
+        <span>Vendre</span>
+      </a>
+    }
+
+    @if (signedIn()) {
+      <app-messages-link />
+
+      <!-- Phones only: the account's way in, as an icon. The drawer holds the rest of what
+         the desktop's account menu does. -->
+      <a
+        class="header__account-link"
+        routerLink="/mon-compte"
+        routerLinkActive="header__account-link--active"
+        [attr.aria-label]="'Mon compte — ' + accountName()"
+      >
+        <app-icon name="user" [size]="22" />
+      </a>
+
+      <div class="account-menu">
+        <!-- Round, the account's initial in it; the name is what a screen reader hears. -->
+        <button
+          class="account-menu__button"
+          type="button"
+          [attr.aria-expanded]="menuOpen()"
+          aria-haspopup="menu"
+          (click)="toggleMenu()"
+        >
+          <span class="account-menu__initial" aria-hidden="true">{{ initial() }}</span>
+          <span class="account-menu__name">{{ accountName() }}</span>
+        </button>
+
+        @if (menuOpen()) {
+          <div class="account-menu__panel" role="menu">
+            @if (isAdmin()) {
+              <!-- Only once the role is known to be ADMIN: see SiteHeader.isAdmin. -->
+              <a
+                class="account-menu__item"
+                role="menuitem"
+                routerLink="/admin"
+                (click)="closeMenu()"
+                i18n="@@headerAdmin"
+              >
+                Administration
+              </a>
+            }
             <a
               class="account-menu__item"
               role="menuitem"
-              routerLink="/admin"
+              routerLink="/mes-annonces"
               (click)="closeMenu()"
-              i18n="@@headerAdmin"
+              i18n="@@headerMyListings"
             >
-              Administration
+              Mes annonces
             </a>
-          }
-          <a
-            class="account-menu__item"
-            role="menuitem"
-            routerLink="/mes-annonces"
-            (click)="closeMenu()"
-            i18n="@@headerMyListings"
-          >
-            Mes annonces
-          </a>
-          <a
-            class="account-menu__item"
-            role="menuitem"
-            routerLink="/favoris"
-            (click)="closeMenu()"
-            data-nav="favourites"
-          >
-            Mes favoris
-          </a>
-          <a
-            class="account-menu__item"
-            role="menuitem"
-            routerLink="/vus-recemment"
-            (click)="closeMenu()"
-            data-nav="recently-viewed"
-          >
-            Vus récemment
-          </a>
-          <a
-            class="account-menu__item"
-            role="menuitem"
-            routerLink="/mes-recherches"
-            (click)="closeMenu()"
-            i18n="@@headerMySearches"
-          >
-            Mes recherches
-          </a>
-          <a
-            class="account-menu__item"
-            role="menuitem"
-            routerLink="/mon-compte"
-            (click)="closeMenu()"
-            i18n="@@headerAccount"
-          >
-            Mon compte
-          </a>
-          <a
-            class="account-menu__item"
-            role="menuitem"
-            routerLink="/mon-compte/sessions"
-            (click)="closeMenu()"
-            i18n="@@navSessions"
-          >
-            Appareils connectés
-          </a>
-          <button
-            class="account-menu__item account-menu__item--danger"
-            role="menuitem"
-            type="button"
-            (click)="signOut()"
-            i18n="@@signOut"
-          >
-            Se déconnecter
-          </button>
-        </div>
-      }
-    </div>
-  } @else {
-    <!-- A visitor's round button leads to signing in; registering is one link further. -->
-    <a class="header__icon-button header__account-round header__signin" routerLink="/connexion" aria-label="Se connecter">
-      <app-icon name="user" [size]="20" />
-    </a>
-  }
+            <a
+              class="account-menu__item"
+              role="menuitem"
+              routerLink="/favoris"
+              (click)="closeMenu()"
+              data-nav="favourites"
+            >
+              Mes favoris
+            </a>
+            <a
+              class="account-menu__item"
+              role="menuitem"
+              routerLink="/vus-recemment"
+              (click)="closeMenu()"
+              data-nav="recently-viewed"
+            >
+              Vus récemment
+            </a>
+            <a
+              class="account-menu__item"
+              role="menuitem"
+              routerLink="/mes-recherches"
+              (click)="closeMenu()"
+              i18n="@@headerMySearches"
+            >
+              Mes recherches
+            </a>
+            <a
+              class="account-menu__item"
+              role="menuitem"
+              routerLink="/mon-compte"
+              (click)="closeMenu()"
+              i18n="@@headerAccount"
+            >
+              Mon compte
+            </a>
+            <a
+              class="account-menu__item"
+              role="menuitem"
+              routerLink="/mon-compte/sessions"
+              (click)="closeMenu()"
+              i18n="@@navSessions"
+            >
+              Appareils connectés
+            </a>
+            <button
+              class="account-menu__item account-menu__item--danger"
+              role="menuitem"
+              type="button"
+              (click)="signOut()"
+              i18n="@@signOut"
+            >
+              Se déconnecter
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <!-- A visitor's round button leads to signing in; registering is one link further. -->
+      <a
+        class="header__icon-button header__account-round header__signin"
+        routerLink="/connexion"
+        aria-label="Se connecter"
+      >
+        <app-icon name="user" [size]="20" />
+      </a>
+    }
+  </div>
 </div>

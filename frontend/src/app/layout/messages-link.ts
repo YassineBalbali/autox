@@ -17,7 +17,7 @@ import { Icon } from '../shared/ui/icon';
   imports: [RouterLink, RouterLinkActive, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="link" routerLink="/messages" routerLinkActive="link--active">
+    <a class="link" routerLink="/messages" routerLinkActive="link--active" title="Messages">
       <app-icon name="message-circle" [size]="20" />
       <span class="link__label" i18n="@@headerMessages">Messages</span>
       @if (unread() > 0) {
@@ -49,16 +49,42 @@ import { Icon } from '../shared/ui/icon';
         min-width: 44px;
         min-height: 44px;
       }
+
+      // From the medium width, a round 44px button like the search, the favourites and the
+      // account beside it, the unread count on its edge: the bar's buttons keep one size.
+      @media (min-width: t.$bp-md) {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        border: var(--divider);
+        border-radius: var(--r-pill);
+        background: var(--c-surface);
+
+        &:hover {
+          border-color: var(--c-line-strong);
+          background: var(--c-surface-sunk);
+        }
+
+        .count-badge {
+          position: absolute;
+          top: -4px;
+          right: -6px;
+        }
+      }
     }
 
     .link--active {
       color: var(--c-accent);
+
+      @media (min-width: t.$bp-md) {
+        border-color: var(--c-accent);
+      }
     }
 
-    // The word on a phone and a tablet is for screen readers: the icon says it, and the
-    // header has no room for it below the large breakpoint.
+    // The word is for screen readers on a phone and in the bar from the medium width: the
+    // icon says it, and its title shows it under the pointer.
     .link__label {
-      @media (max-width: calc(t.$bp-sm - 1px)), (min-width: t.$bp-md) and (max-width: calc(t.$bp-lg - 0.02px)) {
+      @media (max-width: calc(t.$bp-sm - 1px)), (min-width: t.$bp-md) {
         position: absolute;
         width: 1px;
         height: 1px;
