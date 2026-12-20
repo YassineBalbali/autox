@@ -286,7 +286,6 @@ const MESSAGES_FR: Record<string, (detail: unknown) => string> = {
   },
 };
 
-export { fill };
 
 /** Bounds are shown grouped — "3 000 000", not "3000000" — with a space every font draws. */
 const GROUPED = {

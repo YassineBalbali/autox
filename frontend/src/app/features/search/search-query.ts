@@ -93,7 +93,6 @@ export const EMPTY_QUERY: SearchQuery = {
   sort: DEFAULT_SORT,
 };
 
-export { PARAM };
 
 /** Sort order to its slug in the URL. The default has none: it is simply absent. */
 const OFFER_LEASING_SLUG = 'location';

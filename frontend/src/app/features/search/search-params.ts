@@ -1,5 +1,5 @@
 // The search's URL keys, on their own so the routes' redirect does not bring the whole search
-// model into the first download. search-query.ts re-exports them.
+// model into the first download.
 
 /**
  * The query-string keys. French, like every other part of a URL the user sees.
