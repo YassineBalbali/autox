@@ -1,9 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
 import { OfferType, CatalogueSuggestion, Make, Model } from '../../core/api';
 import { ReferenceStore } from '../../core/reference/reference.store';
+import { NARROW, mediaQuery } from '../../core/ui/media';
 import { Icon } from '../../shared/ui/icon';
 import { SearchQuery } from './search-query';
 import { SearchTypeahead } from './search-typeahead';
@@ -54,10 +64,19 @@ export class SearchBar {
 
   protected readonly leasing = OfferType.LEASING;
 
+  /** A phone: the label is hidden there, and the long prompt would not fit, so it is shortened. */
+  protected readonly narrow = mediaQuery(NARROW, false);
+
   /** The fields of the query to replace. Emitted on submit only. */
   readonly submitted = output<Partial<SearchQuery>>();
 
-  protected readonly draft = signal<Draft>({ text: '', make: '', model: '', priceMax: '', yearMin: '' });
+  protected readonly draft = signal<Draft>({
+    text: '',
+    make: '',
+    model: '',
+    priceMax: '',
+    yearMin: '',
+  });
 
   /** `null` while loading; empty when the catalogue is empty or could not be read. */
   protected readonly makes = toSignal(

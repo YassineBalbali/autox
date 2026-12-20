@@ -1,10 +1,15 @@
-<form class="bar" role="search" aria-label="Rechercher un véhicule" i18n-aria-label="@@barLabel" (submit)="submit($event)">
+<form
+  class="bar"
+  role="search"
+  aria-label="Rechercher un véhicule"
+  i18n-aria-label="@@barLabel"
+  (submit)="submit($event)"
+>
   <div class="bar__field bar__field--wide">
     <label class="bar__label" for="b-q" i18n="@@barText">Recherche</label>
     <app-search-typeahead
       inputId="b-q"
-      placeholder="Marque, modèle, version… ex. Golf TDI"
-      i18n-placeholder="@@barTextPlaceholder"
+      [placeholder]="narrow() ? 'Marque, modèle…' : 'Marque, modèle, version… ex. Golf TDI'"
       [value]="draft().text"
       (valueChange)="setText($event)"
       (picked)="pick($event)"
@@ -14,13 +19,28 @@
   <div class="bar__field">
     <label class="bar__label" for="b-marque" i18n="@@filterMake">Marque</label>
     @if (makeIsFreeText()) {
-      <input class="input" id="b-marque" type="text" autocomplete="off"
-        [value]="draft().make" (input)="set('make', $event)" />
+      <input
+        class="input"
+        id="b-marque"
+        type="text"
+        autocomplete="off"
+        [value]="draft().make"
+        (input)="set('make', $event)"
+      />
     } @else {
-      <select class="input" id="b-marque" [disabled]="makes() === null" (change)="set('make', $event)">
-        <option value="" [selected]="!draft().make" i18n="@@filterAnyMake">Toutes les marques</option>
+      <select
+        class="input"
+        id="b-marque"
+        [disabled]="makes() === null"
+        (change)="set('make', $event)"
+      >
+        <option value="" [selected]="!draft().make" i18n="@@filterAnyMake">
+          Toutes les marques
+        </option>
         @for (make of makes() ?? []; track make.id) {
-          <option [value]="make.slug" [selected]="make.slug === draft().make">{{ make.name }}</option>
+          <option [value]="make.slug" [selected]="make.slug === draft().make">
+            {{ make.name }}
+          </option>
         }
         @if (draft().make && !draftMake() && makes() !== null) {
           <!-- A make from the URL that is not in the catalogue. Shown, so the filter being
@@ -34,8 +54,14 @@
   <div class="bar__field">
     <label class="bar__label" for="b-modele" i18n="@@filterModel">Modèle</label>
     @if (draft().make && !draftMake()) {
-      <input class="input" id="b-modele" type="text" autocomplete="off"
-        [value]="draft().model" (input)="set('model', $event)" />
+      <input
+        class="input"
+        id="b-modele"
+        type="text"
+        autocomplete="off"
+        [value]="draft().model"
+        (input)="set('model', $event)"
+      />
     } @else {
       <select class="input" id="b-modele" [disabled]="!draftMake()" (change)="set('model', $event)">
         <option value="" [selected]="!draft().model">
@@ -46,7 +72,9 @@
           }
         </option>
         @for (model of models(); track model.id) {
-          <option [value]="model.slug" [selected]="model.slug === draft().model">{{ model.name }}</option>
+          <option [value]="model.slug" [selected]="model.slug === draft().model">
+            {{ model.name }}
+          </option>
         }
       </select>
     }
@@ -55,9 +83,17 @@
   @if (query().offer !== leasing) {
     <div class="bar__field bar__field--narrow">
       <label class="bar__label" for="b-prix" i18n="@@barPriceMax">Prix max (€)</label>
-      <input class="input" id="b-prix" type="text" inputmode="numeric" autocomplete="off"
-        placeholder="Ex. 15000" i18n-placeholder="@@barPricePlaceholder"
-        [value]="draft().priceMax" (input)="set('priceMax', $event)" />
+      <input
+        class="input"
+        id="b-prix"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="Ex. 15000"
+        i18n-placeholder="@@barPricePlaceholder"
+        [value]="draft().priceMax"
+        (input)="set('priceMax', $event)"
+      />
     </div>
   }
 

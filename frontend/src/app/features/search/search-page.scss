@@ -43,6 +43,9 @@
 
 .search__sort-compact {
   max-width: none;
+  // Half a phone's width: the longest choice (« Plus récentes ») fits whole.
+  padding-left: var(--s-3);
+  font-size: var(--t-sm);
   font-weight: var(--fw-semibold);
 }
 
@@ -54,8 +57,8 @@
   gap: var(--s-3);
 
   @media (min-width: t.$bp-lg) {
-    grid-template-columns: 16rem minmax(0, 1fr);
-    gap: var(--s-5);
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: var(--s-4);
     align-items: start;
   }
 }
@@ -81,6 +84,7 @@
 
 .search__title {
   font-size: var(--t-xl);
+  font-family: var(--font-display);
   font-weight: var(--fw-heavy);
   letter-spacing: var(--ls-display);
   font-variant-numeric: tabular-nums;

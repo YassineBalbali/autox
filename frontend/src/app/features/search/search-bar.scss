@@ -28,13 +28,22 @@
   @media (min-width: t.$bp-md) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-2) var(--s-3);
-    padding: var(--s-4) var(--s-5);
+    padding: var(--s-3) var(--s-4);
   }
 
-  // One row at desktop width: the text takes the slack, the two selects share evenly,
-  // the two short values take only what a year and a price need.
-  @media (min-width: t.$bp-lg) {
-    grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.3fr) minmax(0, 1.3fr) 8.5rem 7rem auto;
+  // One row from a laptop's width: the text takes the slack, and each select is at least as
+  // wide as its longest prompt (« Toutes les marques », « Choisissez une marque »), so none is
+  // cut. On a laptop that leaves no room for the price and the year: they are in the filters
+  // beside the results, as ranges, as on a phone. A wide screen has them in the bar too.
+  @media (min-width: t.$bp-xl) {
+    grid-template-columns: minmax(0, 2fr) minmax(11.5rem, 1.1fr) minmax(13.5rem, 1.2fr) auto;
+  }
+
+  @media (min-width: 1400px) {
+    grid-template-columns: minmax(0, 2fr) minmax(11.5rem, 1.1fr) minmax(
+        13.5rem,
+        1.2fr
+      ) 9.5rem 8.5rem auto;
   }
 }
 
@@ -51,8 +60,14 @@
   }
 }
 
+.bar__field--narrow {
+  @media (min-width: t.$bp-xl) and (max-width: 1399.98px) {
+    display: none;
+  }
+}
+
 .bar__field--wide {
-  @media (min-width: t.$bp-md) and (max-width: (t.$bp-lg - 1px)) {
+  @media (min-width: t.$bp-md) and (max-width: (t.$bp-xl - 1px)) {
     grid-column: 1 / -1;
   }
 }
@@ -64,6 +79,7 @@
   color: var(--c-ink-soft);
   text-transform: uppercase;
   letter-spacing: var(--ls-eyebrow);
+  white-space: nowrap;
 
   // Named for a screen reader on a phone; the placeholder says it for the eye.
   @media (max-width: calc(t.$bp-md - 0.02px)) {
@@ -83,6 +99,16 @@
   border-color: var(--c-line);
   border-radius: var(--r-pill);
   background-color: var(--c-surface-sunk);
+
+  // On a phone the field is all there is of the bar: the prompt in a smaller size, so it is
+  // read whole (« Marque, modèle, version… ex. Golf TDI »); what is typed keeps the body size.
+  @media (max-width: calc(t.$bp-md - 0.02px)) {
+    padding-inline: var(--s-3);
+
+    &::placeholder {
+      font-size: var(--t-sm);
+    }
+  }
 }
 
 .bar__submit {
@@ -96,7 +122,7 @@
     padding: 0;
   }
 
-  @media (min-width: t.$bp-md) and (max-width: (t.$bp-lg - 1px)) {
+  @media (min-width: t.$bp-md) and (max-width: (t.$bp-xl - 1px)) {
     grid-column: 1 / -1;
   }
 }

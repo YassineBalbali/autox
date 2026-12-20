@@ -26,9 +26,9 @@
   gap: var(--s-3);
 }
 
-// Three across at the width this is designed for. Explicit column counts rather than
-// auto-fill: "three columns at 1440" is a decision, and auto-fill would make it an
-// accident of the container width and the gap.
+// Three across on a laptop, four on a wide screen, as compact as the app's cards. Explicit
+// column counts rather than auto-fill: "four columns at 1440" is a decision, and auto-fill
+// would make it an accident of the container width and the gap.
 @mixin grid {
   @include bare;
 
@@ -42,6 +42,10 @@
 
   @media (min-width: t.$bp-xl) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1400px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
