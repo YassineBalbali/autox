@@ -216,10 +216,8 @@ class _SellScreenState extends ConsumerState<SellScreen> {
         centerTitle: false,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
-          child: LinearProgressIndicator(
-            value: (_step.index + 1) / SellStep.values.length,
-            semanticsLabel: 'Étape ${_step.index + 1} sur ${SellStep.values.length}',
-          ),
+          // « Étape n sur 6 » is written under it: TalkBack reads that, not a percentage.
+          child: ExcludeSemantics(child: LinearProgressIndicator(value: (_step.index + 1) / SellStep.values.length)),
         ),
       ),
       body: ListView(

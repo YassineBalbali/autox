@@ -48,7 +48,7 @@ void main() {
   testWidgets('« Appareils connectés »: listed, and « Déconnecter » revokes that one', (tester) async {
     var sessions = [
       {'id': 's1', 'deviceLabel': 'Pixel 9', 'lastUsedAt': '2026-12-19T10:00:00Z'},
-      {'id': 's2', 'deviceLabel': 'Chrome sur Windows', 'lastUsedAt': '2026-12-01T10:00:00Z'},
+      {'id': 's2', 'deviceLabel': 'Chrome sur Windows', 'createdAt': '2026-12-01T10:00:00Z'},
     ];
     http.handlers['/api/v1/me/sessions'] = (_) => FakeResponse.json(200, sessions);
     http.handlers['/api/v1/me/sessions/s2'] = (request) {
@@ -58,7 +58,8 @@ void main() {
     await open(tester, '/mon-compte/sessions');
 
     expect(find.text('Pixel 9'), findsOneWidget);
-    expect(find.text('Utilisé le 1 décembre 2026'), findsOneWidget);
+    expect(find.text('Utilisé le 19 décembre 2026'), findsOneWidget);
+    expect(find.text('Connecté le 1 décembre 2026'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, 'Déconnecter').last);
     await tester.pumpAndSettle();
 

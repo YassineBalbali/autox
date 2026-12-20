@@ -187,11 +187,11 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                     ListTile(
                       leading: const IconTile(icon: LucideIcons.smartphone),
                       title: Text(session.deviceLabel ?? 'Appareil'),
-                      subtitle: Text(
-                        session.lastUsedAt == null
-                            ? 'Connecté'
-                            : 'Utilisé le ${date.format(session.lastUsedAt!.toLocal())}',
-                      ),
+                      subtitle: Text(switch ((session.lastUsedAt, session.createdAt)) {
+                        (final DateTime used, _) => 'Utilisé le ${date.format(used.toLocal())}',
+                        (null, final DateTime created) => 'Connecté le ${date.format(created.toLocal())}',
+                        _ => 'Connecté',
+                      }),
                       trailing: session.id == null
                           ? null
                           : TextButton(onPressed: () => _revoke(session), child: const Text('Déconnecter')),
