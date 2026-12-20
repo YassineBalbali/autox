@@ -1169,3 +1169,35 @@ row. Reach: the share of live listings recommended to at least one profile.
 - The counter counts both « Pour vous » and « Annonces similaires », so the two can be compared.
 - The baselines are the ones the brief named (newest; same model only) and precision is at 5,
   where 6.5 had said « at 6 » and « similar listings of the last seed ».
+
+## 15. App parity as built (December 2026)
+
+What the web had that the app lacked, and what was built. No server change: the app uses the
+endpoints the web already calls. One new app dependency: `image_picker` (BSD-3, the Android photo
+picker, so no storage permission).
+
+**Built**
+
+- **Vendre** (`/vendre`, from Compte and the Rechercher tab; signed in only). The web's six steps
+  (Véhicule, Détails, Prix, Photos, Description, Récapitulatif) with a tip per step, a live preview
+  card, and checks in French before « Suivant ». The draft is saved on the phone at each step, kept
+  per account (`autox.sell-draft`); as on the web, the listing is created as a server draft at the
+  end of « Prix », updated afterwards, and published from the summary (at least one photo).
+  Photos go through the signed upload URL and are confirmed one by one, at most 20.
+  The app sells only (no leasing offer); professionals also pick the vehicle's condition.
+- **Signaler une annonce, signed out.** The sheet asks for a name and an e-mail, sends the notice,
+  and says to confirm it from the e-mail (valid 24 hours), as on the web. « Se connecter » is offered
+  in the sheet for those with an account.
+- **Mes annonces** (`/mes-annonces`, read-only). Each listing with its price and the web's state
+  words; an online listing opens. Editing, pausing, renewing or marking sold stay on the site, and
+  the screen says so.
+- **Appareils connectés** (`/mon-compte/sessions`). Where the account is signed in, last use, and
+  « Déconnecter » per device.
+
+**Not built (larger, left to the site for now)**
+
+- Editing, pausing, renewing or marking a listing sold; leasing offers in Vendre.
+- La Cote (price estimate) and the professional's Entreprise profile and dashboard.
+- Mes recherches: saved searches and their alerts.
+- Changing the password and e-mail from the app (the forgotten-password flow exists).
+- The static and legal pages stay on the site.
