@@ -13,7 +13,6 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 
 import { Icon } from '../../shared/ui/icon';
-import { GUIDES } from '../info/guide';
 import { Assistant } from './assistant';
 import { AssistantPanel } from './assistant-panel';
 import { WORDS } from './assistant.fr';
@@ -21,8 +20,20 @@ import { WORDS } from './assistant.fr';
 /** The listing a page is about: « /annonces/:id ». */
 const LISTING_PAGE = /^\/annonces\/([^/?#]+)/;
 
-/** The help pages, rendered from frontend/content/help.fr.json. */
-const HELP_PATHS: readonly string[] = GUIDES.map((guide) => guide.path);
+/**
+ * The help pages' paths, as in frontend/content/help.fr.json. Written out rather than read from the
+ * file, so the first download does not carry every help text; assistant.spec.ts checks the two
+ * agree.
+ */
+export const HELP_PATHS: readonly string[] = [
+  '/aide',
+  '/comment-ca-marche',
+  '/conseils-achat',
+  '/conseils-vente',
+  '/pro',
+  '/signalement',
+  '/a-propos',
+];
 
 /**
  * Where the assistant is offered (docs/assistant-plan.md, 8.2, and the home page by decision of
@@ -55,9 +66,14 @@ export function listingOf(url: string): string | null {
   host: { '[class.above-bar]': 'listingId() !== null' },
   template: `
     @if (assistant.enabled()) {
-      @if (assistant.opened()) {
-        <app-assistant-panel [listingId]="listingId()" (closed)="close()" />
-      } @else {
+      <!-- The panel's code is not in the first download: fetched once the browser is idle, and
+           shown as soon as the assistant is opened. -->
+      @defer (when assistant.opened(); prefetch on idle) {
+        @if (assistant.opened()) {
+          <app-assistant-panel [listingId]="listingId()" (closed)="close()" />
+        }
+      }
+      @if (!assistant.opened()) {
         <button
           #launcher
           class="launcher"

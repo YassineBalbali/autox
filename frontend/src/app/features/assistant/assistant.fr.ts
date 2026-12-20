@@ -1,5 +1,5 @@
 import { AssistantBlockType, AssistantNoAnswerReason, AssistantQuestion } from '../../core/api';
-import { fill } from '../../shared/forms/validation';
+import { fill } from '../../shared/forms/fill';
 import { NBSP, formatIntegerFr } from '../../shared/format/number';
 import LABELS from '../../../../labels.fr.json';
 

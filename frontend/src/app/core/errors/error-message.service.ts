@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { ErrorCode } from '../api';
 import { asApiError, isTransportFailure } from './api-error';
 import LABELS from '../../../../labels.fr.json';
-import { fill } from '../../shared/forms/validation';
+import { fill } from '../../shared/forms/fill';
 import { ERROR_MESSAGES_FR, fieldLabelFr } from './error-messages.fr';
 
 /** A failure, in words a user can act on. */

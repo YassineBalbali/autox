@@ -1,6 +1,7 @@
 import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 
 import LABELS from '../../../../labels.fr.json';
+import { fill } from './fill';
 
 /**
  * Client-side validation rules, and the French sentence for each failure.
@@ -285,10 +286,7 @@ const MESSAGES_FR: Record<string, (detail: unknown) => string> = {
   },
 };
 
-/** "{length} caractères au maximum." with its placeholders replaced. */
-export function fill(template: string, values: Readonly<Record<string, string>>): string {
-  return template.replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole);
-}
+export { fill };
 
 /** Bounds are shown grouped — "3 000 000", not "3000000" — with a space every font draws. */
 const GROUPED = {

@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 
-import { PARAM } from './search-query';
+import { PARAM } from './search-params';
 
 /** Where the search results live. */
 export const SEARCH_PATH = '/recherche';

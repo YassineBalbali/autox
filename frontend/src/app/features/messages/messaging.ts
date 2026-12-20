@@ -1,7 +1,7 @@
 import { ErrorCode, LastMessage, MessageReportReason } from '../../core/api';
 import { asApiError } from '../../core/errors/api-error';
 import { ErrorMessageService, waitSentenceFr } from '../../core/errors/error-message.service';
-import { fill } from '../../shared/forms/validation';
+import { fill } from '../../shared/forms/fill';
 import LABELS from '../../../../labels.fr.json';
 
 // The words below are in frontend/labels.fr.json (`messaging`, and the report reasons under

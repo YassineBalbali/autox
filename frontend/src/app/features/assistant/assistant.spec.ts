@@ -6,7 +6,8 @@ import { Router, RouterOutlet, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AssistantBlock, BASE_PATH } from '../../core/api';
-import { AssistantLauncher, listingOf, offersAssistant } from './assistant-dock';
+import { GUIDES } from '../info/guide';
+import { AssistantLauncher, HELP_PATHS, listingOf, offersAssistant } from './assistant-dock';
 import { BLOCKS } from './assistant.fixture';
 
 const BASE = 'http://api.test';
@@ -32,6 +33,10 @@ describe('offersAssistant', () => {
     for (const url of ['/vendre', '/mon-compte', '/messages', '/connexion', '/admin', '/confidentialite', '/la-cote']) {
       expect(offersAssistant(url), url).toBe(false);
     }
+  });
+
+  it('knows every help page of help.fr.json, and only those', () => {
+    expect([...HELP_PATHS].sort()).toEqual(GUIDES.map((guide) => guide.path).sort());
   });
 
   it('reads the listing a page is about', () => {

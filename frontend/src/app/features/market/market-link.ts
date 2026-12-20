@@ -11,7 +11,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, filter, of, shareReplay, switchMap, take } from 'rxjs';
 
 import { MarketModel, MarketTrendsService } from '../../core/api';
-import { fill } from '../../shared/forms/validation';
+import { fill } from '../../shared/forms/fill';
 import { Icon } from '../../shared/ui/icon';
 import { MARKET_PATH, MARKET_WORDS, MarketAvailability, marketParams } from './market';
 

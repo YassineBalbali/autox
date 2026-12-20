@@ -9,7 +9,7 @@ import {
   MarketShare,
   MarketTrendsService,
 } from '../../core/api';
-import { fill } from '../../shared/forms/validation';
+import { fill } from '../../shared/forms/fill';
 import { formatIntegerFr } from '../../shared/format/number';
 import { BODY_LABELS, FUEL_LABELS } from '../../shared/listing/labels.fr';
 import { formatPrice } from '../../shared/listing/price';
