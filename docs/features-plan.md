@@ -1157,9 +1157,17 @@ row. Reach: the share of live listings recommended to at least one profile.
   begin to say that, and then only as a ratio against the similar listings.
 - The profiles and their grading were written by the same hand as the demo catalogue; both carry
   the same idea of the market.
-- Four mixed profiles is too few to conclude on mixed tastes either way.
+- Four mixed profiles is too few to conclude on mixed tastes either way, and ten held-out
+  profiles is a small sample overall: one profile more or less moves precision@5 by several
+  points. The figures say the rule is not worse than the baselines, not how much better it is.
 - With most listings in ten volume models, the rule often repeats them; reach (21 to 27 %) is
   lower than the same-model baseline (29 to 48 %) for that reason.
+
+### Decision: on at go-live (approved 20 December 2026)
+
+« Pour vous » is turned on at go-live (`AUTOX_RECOMMENDATIONS_ENABLED=true`). The figures above
+stay as they are, including the mixed-profile result. After launch, the daily click counter is the
+real measure: clicks on « Pour vous » against clicks on « Annonces similaires », over the same days.
 
 ### Choices made in building it
 
@@ -1194,7 +1202,11 @@ picker, so no storage permission).
 - **Appareils connectés** (`/mon-compte/sessions`). Where the account is signed in, last use, and
   « Déconnecter » per device.
 
-**Not built (larger, left to the site for now)**
+**Accepted (20 December 2026):** the app sells only (no leasing offer); editing, pausing and
+renewing a listing stay on the site; « Pour vous » is on the home page only; the click counter also
+counts « Annonces similaires ».
+
+**After launch** (nothing of this before 26 December 2026; feature freeze until v1 is live)
 
 - Editing, pausing, renewing or marking a listing sold; leasing offers in Vendre.
 - La Cote (price estimate) and the professional's Entreprise profile and dashboard.
