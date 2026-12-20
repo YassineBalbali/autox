@@ -33,13 +33,8 @@ spring:
     # So a test can reset the schema if it ever needs to. Never enabled in production.
     clean-disabled: false
 
-# On for the tests that read the API description (the OpenAPI snapshot, the document checks).
-# ApiDocsDisabledIntegrationTest turns them off, as production has them.
-springdoc:
-  api-docs:
-    enabled: true
-  swagger-ui:
-    enabled: true
+# Every feature switch, the API description's included, is pinned on AbstractIntegrationTest
+# rather than here: .env is read as environment variables, which outrank this file.
 
 autox:
   auth:
@@ -61,13 +56,6 @@ autox:
       account-max-delay: PT2S
       ip-initial-delay: PT1S
       ip-max-delay: PT2S
-
-    # Off across the suite, for the reason the public rate limit is: every test registers
-    # its users from one client address, and five an hour would fail the sixth test for a
-    # reason that has nothing to do with it. RegistrationThrottleIntegrationTest switches
-    # it back on for itself.
-    registration-throttle:
-      enabled: false
 
   detection:
     # Test-only key, never used outside the test source set.
@@ -103,13 +91,6 @@ autox:
     image-cleanup-interval: P3650D
     listing-expiry-initial-delay: P3650D
     listing-expiry-interval: P3650D
-
-  public-api:
-    rate-limit:
-      # Off by default across the suite. Every test shares one client address, so a
-      # suite-wide limit would couple unrelated test classes to each other's request
-      # counts. PublicRateLimitIntegrationTest switches it on for itself.
-      enabled: false
 
   listing:
     # 2 rather than 5, so the quota tests reach the cap in two calls.

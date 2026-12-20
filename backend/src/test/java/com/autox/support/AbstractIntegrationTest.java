@@ -37,20 +37,42 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Testcontainers
-// No outside service, whatever the developer's .env says: natural-language search off, and mail
-// written to the log. A setting in application-test.yml would not do: .env is read as
-// environment variables, which outrank configuration files, so AUTOX_AI_PROVIDER=groq there put
-// the real provider, and its key, behind every test, and a real mail provider would have sent
-// real email. A test property outranks both. Tests that need a provider set a stub over these
-// (SearchInterpretIntegrationTest, AccountOperationsIntegrationTest). The assistant is off, and
-// its eval trace too, for the same reason: a .env set up for an evaluation turns both on. Tests
-// of the assistant switch them on over these (AssistantIntegrationTest).
+// The suite runs the same whatever the developer's .env says. .env is read as environment
+// variables, which outrank configuration files, so a setting in application-test.yml would not
+// hold: AUTOX_AI_PROVIDER=groq there put the real provider, and its key, behind every test, and
+// AUTOX_PUSH_ENABLED with FCM credentials made the tests send through Firebase. A test property
+// outranks both. So no outside service (natural-language search off, mail to the log, push to the
+// log), and EVERY feature switch pinned here at the value the suite assumes: FeatureSwitchesPinnedTest
+// fails if a switch is added to application.yml and not here. A test that needs a switch the other
+// way sets it over these with its own @TestPropertySource (PushIntegrationTest,
+// AssistantIntegrationTest, PublicRateLimitIntegrationTest...).
 @org.springframework.test.context.TestPropertySource(properties = {
+        // Outside services.
         "autox.ai.provider = none",
         "autox.mail.provider = log",
+        "autox.push.fcm-project-id = ",
+        "autox.push.fcm-credentials = ",
+        // Features: off unless a test is about them.
         "autox.assistant.enabled = false",
         "autox.assistant.eval-trace = false",
-        "autox.market-trends.enabled = false"})
+        "autox.market-trends.enabled = false",
+        "autox.push.enabled = false",
+        "autox.favourites.enabled = false",
+        "autox.recommendations.enabled = false",
+        // The API description: on, for the tests that read it (the OpenAPI snapshot, the
+        // document checks). ApiDocsDisabledIntegrationTest turns it off, as production has it.
+        "springdoc.api-docs.enabled = true",
+        "springdoc.swagger-ui.enabled = true",
+        // Protections: production's value, except the two that count per client address. Every
+        // test registers and reads from one address, so they would couple unrelated test
+        // classes to each other's request counts; RegistrationThrottleIntegrationTest and
+        // PublicRateLimitIntegrationTest switch them back on for themselves.
+        "autox.auth.login-throttle.enabled = true",
+        "autox.auth.registration-throttle.enabled = false",
+        "autox.public-api.rate-limit.enabled = false",
+        "autox.ai.rate-limit.enabled = true",
+        "autox.assistant.limits.enabled = true",
+        "autox.messaging.throttle.enabled = true"})
 public abstract class AbstractIntegrationTest {
 
     /**

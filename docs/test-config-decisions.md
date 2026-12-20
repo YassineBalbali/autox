@@ -318,3 +318,19 @@ starts. The four credentials have no default and will not get one: a default pas
 password in version control, and one that works locally is one that reaches a server
 eventually. `defaultsCoverCoordinatesButNeverCredentials` asserts both halves against
 `application.yml` itself, which is where that rule is either kept or quietly broken.
+
+## Feature switches are pinned, whatever `.env` says
+
+`.env` is loaded just below the real environment variables, so its values outrank
+`application-test.yml`. A developer's `.env` that turned on push with FCM credentials, the
+account favourites and the recommendations made five tests fail: the push tests got the
+Firebase sender, and the « feature off » tests found their feature on. Only a test property
+outranks the environment, so every switch production reads from an `AUTOX_*` variable (each
+`*.enabled`, the assistant's eval trace and the push credentials) is now pinned in the
+`@TestPropertySource` on `AbstractIntegrationTest`, at the value the suite assumes. The test
+profile no longer carries any switch. A test about a feature turns it the other way with its
+own `@TestPropertySource`, which wins over the base class.
+
+`FeatureSwitchesPinnedTest` reads `application.yml` and fails when a switch is added there
+and not pinned. Checked by running the whole suite from a working copy whose `.env` turns
+every feature on.
