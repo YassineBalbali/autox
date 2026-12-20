@@ -146,6 +146,14 @@ public class ListingSearchService {
         return toSummaries(similarListings.find(listingId));
     }
 
+    /** These listings as result cards, in the order given; those not live are left out. */
+    @Transactional(readOnly = true)
+    public List<PublicListingSummary> liveSummaries(List<UUID> ids) {
+        Map<UUID, ListingSearchRepository.SearchRow> rows = new java.util.HashMap<>();
+        searchRepository.liveByIds(ids).forEach(row -> rows.put(row.id(), row));
+        return toSummaries(ids.stream().map(rows::get).filter(java.util.Objects::nonNull).toList());
+    }
+
     private Listing publicListing(UUID listingId) {
         Listing listing = listings.findActiveById(listingId)
                 .orElseThrow(() -> ApiException.notFound("Listing"));

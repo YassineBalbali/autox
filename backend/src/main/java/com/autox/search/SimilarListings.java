@@ -138,6 +138,14 @@ public class SimilarListings {
 
     private final NamedParameterJdbcTemplate jdbc;
 
+    /**
+     * What makes two listings of a seller's "the same car", for the listing aliased {@code alias}:
+     * « Pour vous » shows one card per such car, as this does.
+     */
+    public static String sameCar(String alias) {
+        return SAME_CAR.formatted(alias);
+    }
+
     public SimilarListings(NamedParameterJdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }

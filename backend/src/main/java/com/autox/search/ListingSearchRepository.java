@@ -127,6 +127,15 @@ public class ListingSearchRepository {
         this.jdbc = jdbc;
     }
 
+    /** These listings, those live, as result rows; in no particular order. */
+    public List<SearchRow> liveByIds(java.util.Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query(SELECT + " WHERE l.id IN (:ids) AND " + visible("l"),
+                new MapSqlParameterSource("ids", ids), ListingSearchRepository::mapRow);
+    }
+
     public List<SearchRow> search(ListingSearchCriteria criteria, SearchSort sort, SearchCursor cursor, int limit) {
         MapSqlParameterSource parameters = new MapSqlParameterSource();
         StringBuilder sql = new StringBuilder(SELECT).append(marketJoin(criteria)).append(" WHERE ").append(VISIBLE);

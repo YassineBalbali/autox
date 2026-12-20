@@ -31,6 +31,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/v1/listings",
                         "/api/v1/listings/*",
                         "/api/v1/listings/*/similar",
+                        "/api/v1/listings/recommendations/*",
                         "/api/v1/valuation",
                         "/api/v1/valuation/engines",
                         "/api/v1/market/**",

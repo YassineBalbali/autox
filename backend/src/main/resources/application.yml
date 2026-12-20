@@ -245,6 +245,11 @@ autox:
   favourites:
     enabled: ${AUTOX_FAVOURITES_SYNC_ENABLED:false}
 
+  # « Pour vous » (docs/features-plan.md section 6). Off by default. Stateless: the clients send
+  # their favourites' and recent views' ids, nothing is stored but a daily click count (D13).
+  recommendations:
+    enabled: ${AUTOX_RECOMMENDATIONS_ENABLED:false}
+
   # How often the background sweeps run. Each touches the database, so on a database that
   # scales to zero each run is a wake-up; a demo with nothing to expire can run them a few
   # times a day. Durations for the two interval sweeps, a Spring cron for the hourly one.

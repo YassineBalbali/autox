@@ -33,6 +33,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
         com.autox.market.MarketTrendsProperties.class,
         com.autox.push.PushProperties.class,
         com.autox.favourite.FavouritesProperties.class,
+        com.autox.recommendation.RecommendationProperties.class,
         com.autox.config.DetectionProperties.class})
 public class AutoxApplication {
 

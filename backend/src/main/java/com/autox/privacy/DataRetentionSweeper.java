@@ -71,6 +71,8 @@ public class DataRetentionSweeper {
     static final Duration PUSH_DEVICES = Duration.ofDays(60);
     /** Sent or failed notifications. */
     static final Duration PUSH_OUTBOX = Duration.ofDays(7);
+    /** « Pour vous » daily click counts (D13): 13 months, a month against the same month a year before. */
+    static final java.time.Period RECOMMENDATION_CLICKS = java.time.Period.ofMonths(13);
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ListingPurge listings;
@@ -168,6 +170,12 @@ public class DataRetentionSweeper {
                 new MapSqlParameterSource("pushesBefore", Timestamp.from(now.minus(PUSH_OUTBOX))));
         if (devices + pushes > 0) {
             log.info("Retention: erased {} phone(s) unused for 60 days and {} sent notification(s)", devices, pushes);
+        }
+        int clickDays = jdbc.update("DELETE FROM recommendation_click_day WHERE day < :clicksBefore",
+                new MapSqlParameterSource("clicksBefore",
+                        java.time.LocalDate.ofInstant(now, java.time.ZoneId.of("Europe/Paris")).minus(RECOMMENDATION_CLICKS)));
+        if (clickDays > 0) {
+            log.info("Retention: erased {} daily « Pour vous » click count(s) over 13 months old", clickDays);
         }
 
         Swept swept = new Swept(purged.listings(), purged.objects(), conversations, erased, adminActions, proDecisions,

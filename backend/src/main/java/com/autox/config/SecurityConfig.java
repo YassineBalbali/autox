@@ -84,6 +84,9 @@ public class SecurityConfig {
                                 // From a link in an e-mail: the signed token is the authority.
                                 "/api/v1/saved-searches/unsubscribe",
                                 "/api/v1/favourites/unsubscribe",
+                                // « Pour vous » is for everyone: the device sends ids, nothing is kept.
+                                "/api/v1/listings/recommendations",
+                                "/api/v1/listings/recommendations/clicks",
                                 // Notices and appeals are for everyone (DSA Art. 16, 20); the links
                                 // in the e-mails are the authority.
                                 "/api/v1/listings/*/notice",
@@ -118,6 +121,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/push/capabilities").permitAll()
                         // Whether favourites follow the account; the favourites themselves need one.
                         .requestMatchers(HttpMethod.GET, "/api/v1/favourites/capabilities").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/listings/recommendations/capabilities").permitAll()
                         // The search bar's suggestions, typed by anyone who can search.
                         .requestMatchers(HttpMethod.GET, "/api/v1/catalogue/suggestions").permitAll()
                         // Natural-language search: describing a car is searching for one. A POST
