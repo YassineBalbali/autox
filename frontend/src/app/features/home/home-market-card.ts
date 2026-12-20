@@ -86,6 +86,7 @@ import { MARKET_PATH, MARKET_WORDS, frenchDate, listingsCount, shareLabel } from
     .home-card__title {
       margin: 0;
       font-size: var(--t-xl);
+      font-family: var(--font-display);
       font-weight: var(--fw-heavy);
       letter-spacing: var(--ls-display);
       line-height: var(--lh-tight);
@@ -116,6 +117,7 @@ import { MARKET_PATH, MARKET_WORDS, frenchDate, listingsCount, shareLabel } from
       dd {
         margin: 0;
         font-size: var(--t-lg);
+        font-family: var(--font-display);
         font-weight: var(--fw-heavy);
         font-variant-numeric: tabular-nums;
       }

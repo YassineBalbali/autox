@@ -32,23 +32,48 @@ export const CREDIT_WARNING =
       <div class="simulator__inputs">
         <div class="field simulator__field">
           <label for="apport" i18n="@@financingDownPayment">Apport ({{ symbol() }})</label>
-          <input class="input" id="apport" inputmode="numeric" autocomplete="off" data-input="down-payment"
-                 [value]="downPaymentText()" (input)="downPaymentText.set(value($event))" />
+          <input
+            class="input"
+            id="apport"
+            inputmode="numeric"
+            autocomplete="off"
+            data-input="down-payment"
+            [value]="downPaymentText()"
+            (input)="downPaymentText.set(value($event))"
+          />
         </div>
         <div class="field simulator__field">
           <label for="duree" i18n="@@financingDuration">Durée</label>
-          <select class="input" id="duree" data-input="months" (change)="months.set(+value($event))">
+          <select
+            class="input"
+            id="duree"
+            data-input="months"
+            (change)="months.set(+value($event))"
+          >
             @for (duration of durations; track duration) {
-              <option [value]="duration" [selected]="duration === months()">{{ duration }} mois</option>
+              <option [value]="duration" [selected]="duration === months()">
+                {{ duration }} mois
+              </option>
             }
           </select>
         </div>
         <div class="field simulator__field">
           <label for="taux" i18n="@@financingRate">Taux annuel (%)</label>
-          <input class="input" id="taux" inputmode="decimal" autocomplete="off" data-input="rate"
-                 aria-describedby="taux-exemple" [value]="rateText()" (input)="rateText.set(value($event))" />
+          <input
+            class="input"
+            id="taux"
+            inputmode="decimal"
+            autocomplete="off"
+            data-input="rate"
+            aria-describedby="taux-exemple"
+            [value]="rateText()"
+            (input)="rateText.set(value($event))"
+          />
           <p class="meta" id="taux-exemple" data-example-rate>
-            <ng-container i18n="@@financingExampleRate">Taux d’exemple ({{ exampleRate }} %), pas une offre de crédit : remplacez-le par celui qu’on vous propose.</ng-container>
+            <ng-container i18n="@@financingExampleRate"
+              >Taux d’exemple ({{ exampleRate }} %), pas une offre de crédit : remplacez-le par
+              celui qu’on vous propose.</ng-container
+            >
           </p>
         </div>
       </div>
@@ -59,7 +84,9 @@ export const CREDIT_WARNING =
         <dl class="simulator__result" aria-live="polite">
           <div class="simulator__figure simulator__figure--main">
             <dt i18n="@@financingMonthly">Mensualité</dt>
-            <dd data-result="monthly">{{ money(result.monthly) }}<span class="simulator__unit"> /mois</span></dd>
+            <dd data-result="monthly">
+              {{ money(result.monthly) }}<span class="simulator__unit"> /mois</span>
+            </dd>
           </div>
           <div class="simulator__figure">
             <dt i18n="@@financingBorrowed">Montant emprunté</dt>
@@ -78,8 +105,9 @@ export const CREDIT_WARNING =
 
       <p class="simulator__warning" data-credit-warning>{{ warning }}</p>
       <p class="meta" data-not-an-offer i18n="@@financingNotAnOffer">
-        Simulation indicative, sans valeur d’offre de crédit : elle ne tient compte ni de l’assurance, ni des frais de
-        dossier. Rien de ce que vous saisissez n’est enregistré ni transmis.
+        Simulation indicative, sans valeur d’offre de crédit : elle ne tient compte ni de
+        l’assurance, ni des frais de dossier. Rien de ce que vous saisissez n’est enregistré ni
+        transmis.
       </p>
     </div>
   `,
@@ -145,6 +173,7 @@ export const CREDIT_WARNING =
 
     .simulator__figure--main dd {
       font-size: var(--t-lg);
+      font-family: var(--font-display);
       font-weight: var(--fw-heavy);
       color: var(--c-navy);
     }
@@ -216,7 +245,11 @@ export class FinancingSimulator {
   });
 
   protected readonly simulation = computed(() =>
-    simulateCredit({ principal: this.borrowed(), annualRatePercent: this.rate() ?? Number.NaN, months: this.months() }),
+    simulateCredit({
+      principal: this.borrowed(),
+      annualRatePercent: this.rate() ?? Number.NaN,
+      months: this.months(),
+    }),
   );
 
   protected money(amount: number): string {

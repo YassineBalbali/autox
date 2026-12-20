@@ -45,6 +45,7 @@ import { Router } from '@angular/router';
       margin: 0;
       color: var(--c-on-dark-soft);
       font-size: var(--t-display);
+      font-family: var(--font-display);
       font-weight: var(--fw-heavy);
       letter-spacing: var(--ls-display);
       line-height: 1;
@@ -52,6 +53,7 @@ import { Router } from '@angular/router';
 
     .missing__title {
       font-size: var(--t-2xl);
+      font-family: var(--font-display);
       font-weight: var(--fw-heavy);
       letter-spacing: var(--ls-display);
     }

@@ -41,6 +41,7 @@ export type PriceSize = 'list' | 'result' | 'detail';
     .price {
       color: var(--c-accent);
       font-size: var(--t-lg);
+      font-family: var(--font-display);
       font-weight: var(--fw-heavy);
       line-height: var(--lh-tight);
       // Digits of equal width, so a column of prices aligns on the units.

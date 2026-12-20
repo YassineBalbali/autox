@@ -120,6 +120,7 @@ export const CRIT_AIR_MAX_OPTIONS: readonly { value: number; label: string }[] =
 
     .crit-air__number {
       font-size: var(--t-lg);
+      font-family: var(--font-display);
       font-weight: var(--fw-heavy);
     }
 

@@ -115,6 +115,7 @@
 .cmp__title {
   display: block;
   font-size: var(--t-md);
+  font-family: var(--font-display);
   font-weight: var(--fw-heavy);
   line-height: var(--lh-tight);
 
@@ -231,6 +232,7 @@
 .empty__title {
   margin: 0;
   font-size: var(--t-xl);
+  font-family: var(--font-display);
   font-weight: var(--fw-heavy);
 }
 

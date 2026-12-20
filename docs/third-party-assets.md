@@ -118,14 +118,27 @@ another icon set, so none resembles an identifiable model. They follow Lucide's 
 
 | | |
 |---|---|
-| Files | `mobile/assets/fonts/BarlowSemiCondensed-{Regular,SemiBold,Bold,ExtraBold}.ttf` — the four weights the site loads (400, 600, 700, 800) |
+| Files | `mobile/assets/fonts/BarlowSemiCondensed-{Regular,SemiBold,Bold,ExtraBold}.ttf` — 400, 600, 700, 800 |
 | Source | Google Fonts repository, `ofl/barlowsemicondensed/` (https://github.com/google/fonts) |
 | Author | The Barlow Project Authors (https://github.com/jpt/barlow), 2017 |
 | Licence | **SIL Open Font License 1.1**, full text beside the files in `mobile/assets/fonts/OFL.txt` |
 
-The site gets the same face from the `@fontsource/barlow-semi-condensed` npm package, a code
-dependency. Flutter needs TrueType files rather than the web's WOFF2, so the app carries its
-own copy; the OFL permits bundling it in an application, unmodified, with the licence.
+The site gets the same face from the `@fontsource/barlow-semi-condensed` npm package (5.3.0,
+latin, weights 400, 600 and 700), a code dependency, for its headings and prices. Flutter needs
+TrueType files rather than the web's WOFF2, so the app carries its own copy; the OFL permits
+bundling it in an application, unmodified, with the licence.
+
+## Site — Inter
+
+| | |
+|---|---|
+| Files | WOFF2 from the `@fontsource/inter` npm package, version 5.3.2 — latin subset, weights 400, 600 and 700, listed in `frontend/angular.json` |
+| Use | Body text, labels and controls of the site; the app keeps Barlow Semi Condensed throughout |
+| Author | Rasmus Andersson and the Inter Project Authors (https://github.com/rsms/inter) |
+| Licence | **SIL Open Font License 1.1**, text in the package (`node_modules/@fontsource/inter/LICENSE`) |
+
+Self-hosted: the build copies the files beside the site, and no request leaves for a font
+service. The OFL permits bundling it unmodified with the licence.
 
 ## Mobile app — launcher icon
 

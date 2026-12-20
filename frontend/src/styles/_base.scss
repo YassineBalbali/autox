@@ -35,11 +35,12 @@ h2,
 h3,
 h4 {
   margin: 0;
-  font-weight: var(--fw-bold);
+  // The display face, as in the app, at a weight lighter than the prices. A part of a heading
+  // that is plain text (a listing's version) sets --font-sans for itself.
+  font-family: var(--font-display);
+  font-weight: var(--fw-semibold);
   line-height: var(--lh-tight);
-  // Condensed bold sets tight on its own; a hair of negative tracking at display sizes
-  // stops a page title looking spaced-out next to the wordmark.
-  letter-spacing: -0.005em;
+  letter-spacing: 0;
 }
 
 h1 {

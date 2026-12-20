@@ -19,7 +19,9 @@ export const LAST_REVISED = '12 novembre 2026';
     @if (email) {
       <a [href]="'mailto:' + email">{{ email }}</a>
     } @else {
-      <mark class="info__placeholder" data-placeholder="contact">[adresse de contact à compléter]</mark>
+      <mark class="info__placeholder" data-placeholder="contact"
+        >[adresse de contact à compléter]</mark
+      >
     }
   `,
 })
@@ -110,6 +112,7 @@ export class ContactAddress {
       h2 {
         margin-top: var(--s-3);
         font-size: var(--t-lg);
+        font-family: var(--font-display);
         font-weight: var(--fw-heavy);
         letter-spacing: var(--ls-display);
 

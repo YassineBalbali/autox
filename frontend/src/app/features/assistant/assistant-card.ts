@@ -3,7 +3,12 @@ import { RouterLink } from '@angular/router';
 
 import { AssistantListingCard, FuelType, Gearbox, LeasingType, OfferType } from '../../core/api';
 import { CRIT_AIR_LABELS } from '../../shared/listing/crit-air';
-import { FUEL_LABELS, GEARBOX_LABELS, PRICE_LEVEL_LABELS, labelOf } from '../../shared/listing/labels.fr';
+import {
+  FUEL_LABELS,
+  GEARBOX_LABELS,
+  PRICE_LEVEL_LABELS,
+  labelOf,
+} from '../../shared/listing/labels.fr';
 import { Price, formatPrice } from '../../shared/listing/price';
 import LABELS from '../../../../labels.fr.json';
 import { WORDS, fill, kilometres } from './assistant.fr';
@@ -35,7 +40,11 @@ const LEASING_LABELS: Record<LeasingType, string> = LABELS.enums.LeasingType;
           @if (listing().offer === leasing && listing().leasingMonthly !== undefined) {
             <span class="card__amount">{{ monthly() }}</span>
           } @else if (listing().priceAmount !== undefined) {
-            <app-price size="list" [amountMinor]="listing().priceAmount!" [currency]="listing().currencyCode" />
+            <app-price
+              size="list"
+              [amountMinor]="listing().priceAmount!"
+              [currency]="listing().currencyCode"
+            />
           }
           @if (verdict(); as words) {
             <span class="card__verdict" [attr.data-level]="listing().verdict">{{ words }}</span>
@@ -146,6 +155,7 @@ const LEASING_LABELS: Record<LeasingType, string> = LABELS.enums.LeasingType;
 
     .card__amount {
       color: var(--c-accent);
+      font-family: var(--font-display);
       font-weight: var(--fw-heavy);
     }
 

@@ -1,9 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Observable, catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
 
-import { FuelType, LaCoteService, PriceLevel, Valuation, ValuationPriceBounds } from '../../core/api';
+import {
+  FuelType,
+  LaCoteService,
+  PriceLevel,
+  Valuation,
+  ValuationPriceBounds,
+} from '../../core/api';
 import { countFr } from '../../shared/format/plural';
 import { PRICE_LEVEL_LABELS } from '../../shared/listing/labels.fr';
 import { formatPrice } from '../../shared/listing/price';
@@ -82,13 +97,20 @@ type Answer = { state: 'loading' } | { state: 'ready'; valuation: Valuation } | 
       }
       @case ('incomplete') {
         <p class="estimate meta" data-estimate="incomplete" i18n="@@estimateIncomplete">
-          Pour voir l’estimation de La Cote, choisissez le modèle dans la liste et indiquez le carburant et la
-          puissance à l’étape « Véhicule ».
+          Pour voir l’estimation de La Cote, choisissez le modèle dans la liste et indiquez le
+          carburant et la puissance à l’étape « Véhicule ».
         </p>
       }
       @default {
-        <section class="estimate" aria-labelledby="estimation-titre" aria-live="polite" data-estimate="la-cote">
-          <h3 id="estimation-titre" class="estimate__title" i18n="@@estimateTitle">Estimation La Cote</h3>
+        <section
+          class="estimate"
+          aria-labelledby="estimation-titre"
+          aria-live="polite"
+          data-estimate="la-cote"
+        >
+          <h3 id="estimation-titre" class="estimate__title" i18n="@@estimateTitle">
+            Estimation La Cote
+          </h3>
           @switch (answer().state) {
             @case ('loading') {
               <p class="meta" aria-busy="true" i18n="@@estimateLoading">Estimation en cours…</p>
@@ -100,11 +122,13 @@ type Answer = { state: 'loading' } | { state: 'ready'; valuation: Valuation } | 
             }
             @case ('ready') {
               @if (estimate(); as value) {
-                <p class="estimate__figure" data-estimate-median>{{ money(value.medianAmount!) }}</p>
+                <p class="estimate__figure" data-estimate-median>
+                  {{ money(value.medianAmount!) }}
+                </p>
                 <p class="meta" data-estimate-range>
-                  <ng-container i18n="@@estimateRange">Entre</ng-container> {{ money(value.lowAmount!) }}
-                  <ng-container i18n="@@estimateAnd">et</ng-container> {{ money(value.highAmount!) }},
-                  {{ basedOn() }}.
+                  <ng-container i18n="@@estimateRange">Entre</ng-container>
+                  {{ money(value.lowAmount!) }} <ng-container i18n="@@estimateAnd">et</ng-container>
+                  {{ money(value.highAmount!) }}, {{ basedOn() }}.
                 </p>
                 @if (priceLevel(); as level) {
                   <p class="estimate__verdict" data-estimate-level>
@@ -114,18 +138,26 @@ type Answer = { state: 'loading' } | { state: 'ready'; valuation: Valuation } | 
                 }
               } @else {
                 <p data-estimate="too-few">
-                  <ng-container i18n="@@estimateTooFew">Pas assez d’annonces comparables sur AutoX pour estimer ce véhicule</ng-container>
-                  ({{ found() }}, {{ minimum() }} <ng-container i18n="@@estimateNeeded">nécessaires</ng-container>).
-                  <ng-container i18n="@@estimateTooFewFree">Fixez votre prix librement.</ng-container>
+                  <ng-container i18n="@@estimateTooFew"
+                    >Pas assez d’annonces comparables sur AutoX pour estimer ce
+                    véhicule</ng-container
+                  >
+                  ({{ found() }}, {{ minimum() }}
+                  <ng-container i18n="@@estimateNeeded">nécessaires</ng-container>).
+                  <ng-container i18n="@@estimateTooFewFree"
+                    >Fixez votre prix librement.</ng-container
+                  >
                 </p>
               }
             }
           }
           <p class="meta" i18n="@@estimateFree">
-            Le prix reste le vôtre : l’estimation ne l’impose pas. Elle repose sur les prix demandés sur AutoX,
-            pas sur des ventes conclues.
+            Le prix reste le vôtre : l’estimation ne l’impose pas. Elle repose sur les prix demandés
+            sur AutoX, pas sur des ventes conclues.
           </p>
-          <a class="meta estimate__more" routerLink="/la-cote" i18n="@@estimateMore">Comment La Cote estime</a>
+          <a class="meta estimate__more" routerLink="/la-cote" i18n="@@estimateMore"
+            >Comment La Cote estime</a
+          >
         </section>
       }
     }
@@ -173,6 +205,7 @@ type Answer = { state: 'loading' } | { state: 'ready'; valuation: Valuation } | 
 
     .estimate__figure {
       font-size: var(--t-lg);
+      font-family: var(--font-display);
       font-weight: var(--fw-heavy);
       color: var(--c-navy);
     }
@@ -201,7 +234,14 @@ export class PriceEstimate {
     computed(() => {
       const car = this.car();
       return notEstimated(car) === null
-        ? JSON.stringify([car.modelId, car.fuel, car.powerHp, car.year, car.mileageKm, this.currency()])
+        ? JSON.stringify([
+            car.modelId,
+            car.fuel,
+            car.powerHp,
+            car.year,
+            car.mileageKm,
+            this.currency(),
+          ])
         : null;
     }),
   ).pipe(
@@ -231,7 +271,9 @@ export class PriceEstimate {
     }),
   );
 
-  protected readonly answer = toSignal(this.answer$, { initialValue: { state: 'loading' } as Answer });
+  protected readonly answer = toSignal(this.answer$, {
+    initialValue: { state: 'loading' } as Answer,
+  });
 
   private readonly valuation = computed(() => {
     const answer = this.answer();
@@ -239,11 +281,16 @@ export class PriceEstimate {
   });
   protected readonly estimate = computed(() => this.valuation()?.estimate ?? null);
   protected readonly found = computed(() =>
-    countFr(this.valuation()?.comparableCount ?? 0, 'annonce comparable trouvée', 'annonces comparables trouvées'),
+    countFr(
+      this.valuation()?.comparableCount ?? 0,
+      'annonce comparable trouvée',
+      'annonces comparables trouvées',
+    ),
   );
   protected readonly minimum = computed(() => this.valuation()?.minimumComparables ?? 5);
   protected readonly basedOn = computed(
-    () => `d’après ${countFr(this.valuation()?.comparableCount ?? 0, 'annonce comparable', 'annonces comparables')}`,
+    () =>
+      `d’après ${countFr(this.valuation()?.comparableCount ?? 0, 'annonce comparable', 'annonces comparables')}`,
   );
 
   /** The badge this price would get, live as it is typed. */

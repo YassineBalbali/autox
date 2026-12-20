@@ -25,11 +25,18 @@ import { Icon } from '../../shared/ui/icon';
           <p class="eyebrow">Gardés dans ce navigateur</p>
           <h1 class="page-title">Vus récemment</h1>
           @if (cards().length) {
-            <p class="lede">Les {{ cards().length }} dernières annonces ouvertes ici, sur cet appareil seulement.</p>
+            <p class="lede">
+              Les {{ cards().length }} dernières annonces ouvertes ici, sur cet appareil seulement.
+            </p>
           }
         </div>
         @if (cards().length) {
-          <button class="btn btn--quiet btn--sm" type="button" data-clear-history (click)="viewed.clear()">
+          <button
+            class="btn btn--quiet btn--sm"
+            type="button"
+            data-clear-history
+            (click)="viewed.clear()"
+          >
             <app-icon name="trash-2" [size]="16" />
             <span>Effacer l’historique</span>
           </button>
@@ -38,9 +45,14 @@ import { Icon } from '../../shared/ui/icon';
 
       @if (cards().length === 0) {
         <section class="empty" data-empty>
-          <span class="empty__icon" aria-hidden="true"><app-icon name="history" [size]="28" [strokeWidth]="2" /></span>
+          <span class="empty__icon" aria-hidden="true"
+            ><app-icon name="history" [size]="28" [strokeWidth]="2"
+          /></span>
           <h2 class="empty__title">Aucune annonce vue récemment</h2>
-          <p class="empty__text">Les annonces que vous ouvrez apparaissent ici. Rien n’est envoyé : elles restent sur cet appareil.</p>
+          <p class="empty__text">
+            Les annonces que vous ouvrez apparaissent ici. Rien n’est envoyé : elles restent sur cet
+            appareil.
+          </p>
           <a class="btn btn--primary" routerLink="/recherche">
             <app-icon name="search" [size]="18" />
             <span>Rechercher une voiture</span>
@@ -120,6 +132,7 @@ import { Icon } from '../../shared/ui/icon';
     .empty__title {
       margin: 0;
       font-size: var(--t-xl);
+      font-family: var(--font-display);
       font-weight: var(--fw-heavy);
     }
 

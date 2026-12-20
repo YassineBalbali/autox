@@ -45,7 +45,12 @@ export const FAVOURITES_PAGE = 24;
             <p class="gone__subtitle">{{ subtitle() }}</p>
           }
           <p class="gone__why">Vendue, retirée ou expirée : elle n’est plus en ligne.</p>
-          <button class="btn btn--quiet btn--sm gone__remove" type="button" data-remove (click)="remove()">
+          <button
+            class="btn btn--quiet btn--sm gone__remove"
+            type="button"
+            data-remove
+            (click)="remove()"
+          >
             <app-icon name="trash-2" [size]="16" />
             <span>Retirer</span>
             <span class="visually-hidden">{{ title() }} des favoris</span>
@@ -149,6 +154,7 @@ export const FAVOURITES_PAGE = 24;
       margin: 0;
       color: var(--c-ink-soft);
       font-size: var(--t-lg);
+      font-family: var(--font-display);
       font-weight: var(--fw-heavy);
       line-height: var(--lh-tight);
     }
@@ -244,11 +250,14 @@ export class FavouriteEntry {
   template: `
     <div class="stack favs">
       <header class="favs__head">
-        <p class="eyebrow">{{ synced() ? 'Enregistrés sur votre compte' : 'Gardés dans ce navigateur' }}</p>
+        <p class="eyebrow">
+          {{ synced() ? 'Enregistrés sur votre compte' : 'Gardés dans ce navigateur' }}
+        </p>
         <h1 class="page-title">Mes favoris</h1>
         @if (total() > 0) {
           <p class="lede" data-count>
-            {{ countWords() }}{{ synced() ? ', sur tous vos appareils.' : ', sur cet appareil seulement.' }}
+            {{ countWords()
+            }}{{ synced() ? ', sur tous vos appareils.' : ', sur cet appareil seulement.' }}
           </p>
         }
         @if (notice(); as notice) {
@@ -262,10 +271,13 @@ export class FavouriteEntry {
 
       @if (total() === 0) {
         <section class="empty" data-empty>
-          <span class="empty__icon" aria-hidden="true"><app-icon name="heart" [size]="28" [strokeWidth]="2" /></span>
+          <span class="empty__icon" aria-hidden="true"
+            ><app-icon name="heart" [size]="28" [strokeWidth]="2"
+          /></span>
           <h2 class="empty__title">Aucun favori pour l’instant</h2>
           <p class="empty__text">
-            Touchez le cœur d’une annonce pour la retrouver ici. Vos favoris sont gardés dans ce navigateur.
+            Touchez le cœur d’une annonce pour la retrouver ici. Vos favoris sont gardés dans ce
+            navigateur.
           </p>
           <a class="btn btn--primary" routerLink="/recherche">
             <app-icon name="search" [size]="18" />
@@ -353,6 +365,7 @@ export class FavouriteEntry {
     .empty__title {
       margin: 0;
       font-size: var(--t-xl);
+      font-family: var(--font-display);
       font-weight: var(--fw-heavy);
     }
 
@@ -377,7 +390,9 @@ export class FavouritesPage {
   private readonly shownCount = signal(FAVOURITES_PAGE);
 
   protected readonly total = computed(() => this.favourites.entries().length);
-  protected readonly visible = computed(() => this.favourites.entries().slice(0, this.shownCount()));
+  protected readonly visible = computed(() =>
+    this.favourites.entries().slice(0, this.shownCount()),
+  );
   protected readonly countWords = computed(() =>
     countFr(this.total(), 'annonce gardée', 'annonces gardées'),
   );
