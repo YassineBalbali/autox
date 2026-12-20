@@ -58,6 +58,24 @@ void main() {
     expect(find.text(NotificationText.blocked), findsOneWidget);
   });
 
+  testWidgets('a release built without the Firebase values: push hidden, the rest of the account works', (
+    tester,
+  ) async {
+    http.routes['/api/v1/favourites/capabilities'] = const FakeResponse.json(200, {'available': true, 'limit': 200});
+    http.routes['/api/v1/me/favourites'] = const FakeResponse.json(200, []);
+    http.routes['/api/v1/me/favourites/merge'] = const FakeResponse.json(200, []);
+    useTallScreen(tester);
+    // No push service override: the app's default when main.dart is given no Firebase values.
+    await pumpApp(tester, http, location: '/compte', tokens: MemoryTokenStore('refresh-stored'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(NotificationText.messages), findsNothing);
+    expect(find.text(NotificationText.priceDrops), findsNothing);
+    expect(find.text(NotificationText.priceDropEmail), findsOneWidget);
+    expect(find.text('Vendre un véhicule'), findsOneWidget);
+    expect(http.to('/api/v1/me/devices'), isEmpty);
+  });
+
   testWidgets('without push on the server, no Notifications section', (tester) async {
     http.routes['/api/v1/push/capabilities'] = const FakeResponse.json(200, {'available': false});
     await open(tester);

@@ -174,8 +174,25 @@ jobs:
           AUTOX_API_BASE_URL: ${{ vars.AUTOX_API_BASE_URL }}
           AUTOX_SITE_URL: ${{ vars.AUTOX_SITE_URL }}
           ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+          AUTOX_FIREBASE_PROJECT_ID: ${{ vars.AUTOX_FIREBASE_PROJECT_ID }}
+          AUTOX_FIREBASE_SENDER_ID: ${{ vars.AUTOX_FIREBASE_SENDER_ID }}
+          AUTOX_FIREBASE_APP_ID: ${{ vars.AUTOX_FIREBASE_APP_ID }}
+          AUTOX_FIREBASE_API_KEY: ${{ vars.AUTOX_FIREBASE_API_KEY }}
         run: |
           missing=0
+          # The four Firebase values: all four (push in the app) or none (no push, everything else
+          # works). Three of four would build an app that silently has no push: refused here.
+          firebase=0
+          for name in AUTOX_FIREBASE_PROJECT_ID AUTOX_FIREBASE_SENDER_ID AUTOX_FIREBASE_APP_ID AUTOX_FIREBASE_API_KEY; do
+            [ -n "${!name}" ] && firebase=$((firebase + 1))
+          done
+          case $firebase in
+            4) echo "Push: on (the production Firebase values are set)." >> "$GITHUB_STEP_SUMMARY" ;;
+            0) echo "::notice::No AUTOX_FIREBASE_* variables: this APK is built without push."
+               echo "Push: off (no AUTOX_FIREBASE_* variables)." >> "$GITHUB_STEP_SUMMARY" ;;
+            *) echo "::error::Only $firebase of the four AUTOX_FIREBASE_* variables are set: set all four, or none (docs/firebase-setup.md, step 4)."
+               missing=1 ;;
+          esac
           for name in AUTOX_API_BASE_URL AUTOX_SITE_URL ANDROID_CERT_SHA256; do
             if [ -z "${!name}" ]; then
               echo "::error::Repository variable $name is not set (Settings, Secrets and variables, Actions, Variables)."
@@ -287,12 +304,24 @@ jobs:
           TAG: ${{ github.ref_name }}
           VERSION_NAME: ${{ steps.version.outputs.name }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
+        # The release page's text: mobile/release-notes/<version>.md when the tag's commit has it,
+        # followed by the version line; otherwise the version line alone.
         run: |
+          notes="$RUNNER_TEMP/notes.md"
+          written="$GITHUB_WORKSPACE/mobile/release-notes/$VERSION_NAME.md"
+          if [ -f "$written" ]; then
+            cat "$written" > "$notes"
+            printf '\n' >> "$notes"
+          else
+            : > "$notes"
+          fi
+          printf 'AutoX for Android, version %s (code %s). Installing it and checking its SHA-256: mobile/README.md, "Publishing a release".\n' \
+            "$VERSION_NAME" "$VERSION_CODE" >> "$notes"
           gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --title "$TAG" \
-            --notes "AutoX for Android, version $VERSION_NAME (code $VERSION_CODE). Installing it and checking its SHA-256: mobile/README.md, \"Publishing a release\"." \
+            --notes-file "$notes" \
             "autox-$VERSION_NAME.apk" \
             "autox-$VERSION_NAME.apk.sha256"
 

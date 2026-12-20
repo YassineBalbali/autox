@@ -90,6 +90,11 @@ on a GitHub Release named after the tag. Latest:
 versionCode `1 × 10000 + 2 × 100 + 3 = 10203`. Minor and patch stay below 100; each release needs a
 higher tag than the last, or phones refuse the update. Local builds keep `pubspec.yaml`'s version.
 
+**Release notes:** `release-notes/<version>.md` (French, short), committed before the tag, is put
+at the top of the GitHub Release page, followed by the version line. Without the file, the page has
+the version line alone. Push is in the APK only if the four `AUTOX_FIREBASE_*` repository
+variables are set ([docs/firebase-setup.md](../docs/firebase-setup.md), step 4).
+
 ### Once: the keystore
 
 Created on your machine and **never put in the repository** (`*.jks`, `*.keystore` and

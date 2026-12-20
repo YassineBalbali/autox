@@ -106,8 +106,27 @@ the repository does not decide which project a build talks to.
 and run the app with `flutter run --dart-define-from-file=firebase.dev.json`.
 
 **Production** — GitHub → the repository → Settings → Secrets and variables → Actions →
-**Variables** tab → *New repository variable*, four times, with the `autox-prod` values and the
-four names above. The release workflow passes them to the build.
+**Variables** tab (not *Secrets*: these are public app values) → *New repository variable*, four
+times, with the `autox-prod` values:
+
+| Repository variable | Secret? | What goes in it (from the `autox-prod` `google-services.json`) |
+|---|---|---|
+| `AUTOX_FIREBASE_PROJECT_ID` | No | `project_info.project_id`, e.g. `autox-prod-xxxxx` |
+| `AUTOX_FIREBASE_SENDER_ID` | No | `project_info.project_number`, twelve digits |
+| `AUTOX_FIREBASE_APP_ID` | No | `client[0].client_info.mobilesdk_app_id`, starts `1:` |
+| `AUTOX_FIREBASE_API_KEY` | No | `client[0].api_key[0].current_key`, starts `AIza` |
+
+The tag-triggered `release` job of `.github/workflows/mobile.yml` passes them to the build with
+`--dart-define`. Its *Release configuration is set* step checks them before building:
+
+- **all four set:** the APK has push; the job summary says « Push: on »;
+- **none set:** the APK is built without push (the Notifications switches for the phone are
+  hidden, everything else works); the job shows a notice and the summary says « Push: off »;
+- **one to three set:** the job fails before building, naming how many are missing.
+
+The server's key never goes to GitHub: it is on Render only (step 6). Nothing new is needed in
+GitHub **Secrets** for push; the existing `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` sign the APK as before.
 
 ## 5. Turn off everything but messaging
 
