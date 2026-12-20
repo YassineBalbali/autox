@@ -25,6 +25,7 @@ import '../../features/market/market_text.dart';
 import '../../features/messages/conversation_screen.dart';
 import '../../features/messages/messages_screen.dart';
 import '../../features/messages/messaging_providers.dart';
+import '../../features/recommendations/home_rows.dart';
 import '../../features/search/new_cars_screen.dart';
 import '../../features/search/results_screen.dart';
 import '../../features/search/search_entry_screen.dart';
@@ -107,6 +108,8 @@ GoRouter buildRouter({String initialLocation = AppRoutes.search, AuthState Funct
         ),
         // The comparison, over the bar like a listing: from the bar above the tabs, or a listing.
         GoRoute(path: comparisonLocation, builder: (_, _) => const CompareScreen()),
+        // « Vus récemment », over the bar: from the Compte tab.
+        GoRoute(path: recentlyViewedLocation, builder: (_, _) => const RecentlyViewedScreen()),
         GoRoute(
           path: '/professionnels',
           builder: (_, _) => const DealerDirectoryScreen(),

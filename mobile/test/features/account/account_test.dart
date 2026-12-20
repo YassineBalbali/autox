@@ -385,6 +385,7 @@ void main() {
     });
 
     testWidgets('signing out returns to the sign-in form, even when the server cannot be reached', (tester) async {
+      useTallScreen(tester);
       final tokens = MemoryTokenStore('refresh-stored');
       await pumpApp(tester, http, location: '/compte', tokens: tokens);
       await tester.pumpAndSettle();
@@ -398,6 +399,7 @@ void main() {
     });
 
     testWidgets('deleting the account asks for the password, says when it is wrong, then signs out', (tester) async {
+      useTallScreen(tester);
       final tokens = MemoryTokenStore('refresh-stored');
       await pumpApp(tester, http, location: '/compte', tokens: tokens);
       await tester.pumpAndSettle();

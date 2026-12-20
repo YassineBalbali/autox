@@ -11,6 +11,7 @@ import '../../core/labels/labels.g.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/pending.dart';
 import '../../core/widgets/surfaces.dart';
+import '../recommendations/home_rows.dart';
 import 'account_locations.dart';
 import 'account_providers.dart';
 import 'data_export.dart';
@@ -249,6 +250,18 @@ class _AccountState extends ConsumerState<_Account> {
           ),
         ),
         const NotificationSettingsCard(),
+        const GroupLabel('Sur ce téléphone'),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            key: const ValueKey('recently-viewed'),
+            leading: const IconTile(icon: LucideIcons.history),
+            title: const Text('Vus récemment'),
+            subtitle: const Text('Les 20 dernières annonces ouvertes, gardées sur ce téléphone'),
+            trailing: const Icon(LucideIcons.chevronRight, size: AppSizes.icon, color: AppColors.inkSoft),
+            onTap: () => openRecentlyViewed(context),
+          ),
+        ),
         const GroupLabel('Compte'),
         AppCard(
           padding: EdgeInsets.zero,

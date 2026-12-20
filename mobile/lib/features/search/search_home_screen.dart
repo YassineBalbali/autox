@@ -17,6 +17,8 @@ import '../assistant/assistant_entries.dart';
 import '../listing/listing_locations.dart';
 import '../market/market_providers.dart';
 import '../market/market_screen.dart';
+import '../recommendations/home_rows.dart';
+import '../recommendations/recommendations.dart';
 import 'recent_searches.dart';
 import 'search_locations.dart';
 import 'search_providers.dart';
@@ -54,6 +56,7 @@ class SearchHomeScreen extends ConsumerWidget {
             ref.invalidate(smartSearchAvailableProvider);
             ref.invalidate(assistantCapabilitiesProvider);
             ref.invalidate(marketAvailableProvider);
+            ref.invalidate(recommendationsAvailableProvider);
             await ref.refresh(makesProvider.future).catchError((Object _) => const <Make>[]);
           },
           child: ListView(
@@ -66,6 +69,8 @@ class SearchHomeScreen extends ConsumerWidget {
               const AssistantHomeCard(),
               const MarketHomeCard(),
               if (recents.isNotEmpty) _RecentSearches(entries: recents),
+              const ForYouRow(),
+              const RecentlyViewedRow(),
               const SizedBox(height: AppSpace.s5),
               const _DealersCard(),
               const SizedBox(height: AppSpace.s5),

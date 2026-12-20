@@ -1,4 +1,5 @@
-import 'package:autox_api/autox_api.dart' show Feature, PublicListingDetail, PublicListingSummary;
+import 'package:autox_api/autox_api.dart'
+    show Feature, PublicListingDetail, PublicListingSummary, RecommendationSurface;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +19,8 @@ import '../favourites/favourite_button.dart';
 import '../favourites/favourites.dart';
 import '../market/market_screen.dart';
 import '../messages/contact_seller.dart';
+import '../recommendations/recently_viewed.dart';
+import '../recommendations/recommendations.dart';
 import '../search/search_locations.dart';
 import 'listing_locations.dart';
 import 'listing_providers.dart';
@@ -86,6 +89,13 @@ class _PageState extends ConsumerState<_Page> {
   @override
   void initState() {
     super.initState();
+    // « Vus récemment », on this phone only, with the card as it is now. After the build: a
+    // provider is not changed while the tree is building.
+    Future.microtask(() {
+      if (mounted) {
+        ref.read(recentlyViewedProvider.notifier).record(summaryOfDetail(widget.listing));
+      }
+    });
     _scroll.addListener(() {
       final collapsed = _scroll.hasClients && _scroll.offset > _photoHeight - kToolbarHeight - AppSpace.s5;
       if (collapsed != _collapsed) {
@@ -366,7 +376,10 @@ class _Similar extends ConsumerWidget {
         for (final listing in similar)
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 0, AppSpace.gutter, AppSpace.s3),
-            child: ListingCard(listing: listing),
+            child: ListingCard(
+              listing: listing,
+              onOpen: () => countRecommendationClick(ref, RecommendationSurface.SIMILAR),
+            ),
           ),
       ],
     );

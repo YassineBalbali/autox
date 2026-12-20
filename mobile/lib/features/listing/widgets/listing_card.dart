@@ -21,10 +21,13 @@ import 'listing_tags.dart';
 /// The whole card opens the listing's page, and TalkBack reads it as one button. The heart on the
 /// photo is a button of its own, after it.
 class ListingCard extends StatelessWidget {
-  const ListingCard({super.key, required this.listing, this.minorUnit = 2});
+  const ListingCard({super.key, required this.listing, this.minorUnit = 2, this.onOpen});
 
   final PublicListingSummary listing;
   final int minorUnit;
+
+  /// Told when the card opens its listing: « Pour vous » and the similar listings count it.
+  final VoidCallback? onOpen;
 
   /// Where the heart sits: its disc [AppSpace.s2] from the photo's corner, the photo
   /// [AppSpace.s3] inside the card, the disc centred in its 48 dp target.
@@ -60,7 +63,12 @@ class ListingCard extends StatelessWidget {
 
     return MergeSemantics(
       child: AppCard(
-        onTap: id == null ? null : () => context.push(listingLocation(id)),
+        onTap: id == null
+            ? null
+            : () {
+                onOpen?.call();
+                context.push(listingLocation(id));
+              },
         padding: const EdgeInsets.all(AppSpace.s3),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
