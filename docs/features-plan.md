@@ -1085,3 +1085,87 @@ each device.
   Favoris.
 - **`/api/v1/me/notifications` is there when push or favourites is on**, since the e-mail switch
   lives there too.
+
+## 14. M4 as built: « Vus récemment » and « Pour vous » (December 2026)
+
+« Pour vous » is behind `AUTOX_RECOMMENDATIONS_ENABLED`, off by default. Off, the capabilities say
+unavailable, the two endpoints answer 404 and no client shows the row. « Vus récemment » needs no
+switch: it never leaves the device.
+
+### What was built
+
+- **« Vus récemment » (web and app):** the last 20 listings opened, with their card as it was,
+  stored on the device only (`autox.recent.viewed`). A row on the home page (web) and the
+  Rechercher tab (app), a page `/vus-recemment` reached from the account menu and the phone menu
+  (web) and from Compte (app), and « Effacer l'historique » on each. Listed on the cookies page.
+- **« Pour vous » (web and app):** the client sends its favourites (the newest 50) and recent views
+  in a `POST /api/v1/listings/recommendations`; the server scores and forgets. The row appears on
+  the home page only with **3 good matches or more**, at most 12, each with its reason: « Comme la
+  Peugeot 208 que vous avez aimée » or « Proche de la … que vous avez consultée ».
+- **Scoring** (`Recommender`, `Scoring`): the weights of 6.2, unchanged. Candidates are live sales
+  in euros of a seed's model, or of its body type within 30 % of its price; never a seed, a copy of
+  a seed's car, the requester's own, or more than one of a seller's identical cars; at most 2 per
+  model.
+- **Clicks (D13):** `POST /api/v1/listings/recommendations/clicks` adds one to a counter per day
+  and kind of card (« Pour vous », « Annonces similaires »), table `recommendation_click_day`
+  (V45), kept 13 months. Nothing about the person, the listing or the device.
+- **Privacy:** a row on the privacy page; nothing in the export, since nothing is kept.
+
+### Changes made while tuning
+
+Each was made on the tuning profiles, before the held-out set was run once:
+
+- **The threshold reads the best seed's own similarity**, not its weighted score. Weighted, a
+  person who had only looked at listings (weight 0.5 and less) could never reach 0.45, and every
+  « browsing » profile got no row.
+- **No damaged car unless a seed is damaged**, as the similar listings already do.
+- **Harness corrections:** the profiles said « HYBRID », which the catalogue splits into
+  `HYBRID_PETROL` and `HYBRID_DIESEL`: either now counts. A seed resolves to the middle-priced
+  listing of its model and year, not the cheapest, which had made every seed an outlier; never a
+  damaged one.
+
+### Results
+
+The full demo set, published as the seed publishes it (`RecommendationEvaluationTest`). Precision@5:
+the share of the first five cards that meet the profile's intent, over the profiles that get a
+row. Reach: the share of live listings recommended to at least one profile.
+
+| | Tuning (25 profiles) | Held-out (10 profiles) |
+|---|---|---|
+| **Rule**: precision@5 | **0.64** | **0.83** |
+| Rule: mixed profiles | 0.80 (2 profiles) | 0.60 (2 profiles) |
+| Rule: profiles with a row | 22 / 25 | 10 / 10 |
+| Rule: reach | 27 % | 21 % |
+| Newest listings: precision@5 | 0.25 | 0.22 |
+| Same model only: precision@5 | 0.56 | 0.67 |
+| Same model only: mixed profiles | 0.80 | 0.73 |
+
+- The rule beats the newest listings clearly on both sets, and the same model on both overall.
+- **On mixed profiles it does not beat the same model:** a tie on tuning, and behind on held-out
+  (0.60 against 0.73). The plan expected mixed profiles to be where the rule earns its keep; on
+  four profiles it has not shown that. Not tuned further, since the held-out set must not be tuned
+  on.
+- The held-out figure being higher than tuning says more about the held-out profiles (more
+  common cars) than about the rule.
+- Most misses on tuning are profiles whose price band sits above demo prices (a 2022 Polo at
+  11 000 € against « 12 000 to 20 000 € »; Teslas at 23 000 to 27 000 € against « 30 000 € and
+  more »). The rule follows the seed's price, as intended.
+
+### What demo data cannot prove
+
+- Whether anyone finds the cards useful: only the click counter, once real traffic exists, can
+  begin to say that, and then only as a ratio against the similar listings.
+- The profiles and their grading were written by the same hand as the demo catalogue; both carry
+  the same idea of the market.
+- Four mixed profiles is too few to conclude on mixed tastes either way.
+- With most listings in ten volume models, the rule often repeats them; reach (21 to 27 %) is
+  lower than the same-model baseline (29 to 48 %) for that reason.
+
+### Choices made in building it
+
+- The endpoint is `/api/v1/listings/recommendations`, a `POST`, so the ids never sit in a URL or
+  an access log.
+- « Pour vous » is on the home page only, not on Favoris.
+- The counter counts both « Pour vous » and « Annonces similaires », so the two can be compared.
+- The baselines are the ones the brief named (newest; same model only) and precision is at 5,
+  where 6.5 had said « at 6 » and « similar listings of the last seed ».

@@ -263,6 +263,12 @@ account and send price-drop alerts: a notification in the app (needs push on as 
 ask, one e-mail a day through the outbox. The job runs at 7:05 Paris time, in the same wake as the
 saved-search alerts, so it adds no wake of its own. Migration V44 adds its table; it runs on deploy.
 
+**`AUTOX_RECOMMENDATIONS_ENABLED` is not set**, so the web and the app show no « Pour vous » row. Set it
+to `true` by hand to turn it on. Nothing about anyone is stored: the device sends its favourites and
+recent views, the server answers and forgets. Only a count of clicks per day and kind of card is kept,
+thirteen months (migration V45, which runs on deploy). « Vus récemment » needs no switch: it stays on
+the device.
+
 `AUTOX_SCHEDULE_STORAGE_CHECK` is not set, so its default applies: twelve hours (see step 2).
 `PORT` is set by Render, and the image listens on it. Do not set `AUTOX_PORT`.
 
