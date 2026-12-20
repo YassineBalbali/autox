@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of, startWith, switchMap } from 'rxjs';
 
-import { ListingsPublicService, PublicListingSummary } from '../../core/api';
+import { ListingsPublicService, PublicListingSummary, RecommendationSurface } from '../../core/api';
 import { DEFAULT_MINOR_UNIT, ReferenceStore } from '../../core/reference/reference.store';
 import { PHONE, mediaQuery } from '../../core/ui/media';
 import { FUEL_LABELS, GEARBOX_LABELS, labelOf } from '../../shared/listing/labels.fr';
 import { ListingCard } from '../../shared/listing/listing-card';
 import { ListingRow } from '../../shared/listing/listing-row';
+import { RecommendationClicks } from '../../shared/listing/recommendation-clicks';
 
 /**
  * "Annonces similaires", at the foot of a listing: three to six other live listings, as the
@@ -70,10 +71,13 @@ import { ListingRow } from '../../shared/listing/listing-row';
     }
   `,
   styleUrl: './similar-listings.scss',
+  // A click that lands on a card's link is counted; the link opens the listing as usual.
+  host: { '(click)': 'counted($event)' },
 })
 export class SimilarListings {
   private readonly api = inject(ListingsPublicService);
   private readonly reference = inject(ReferenceStore);
+  private readonly clicks = inject(RecommendationClicks);
 
   /** The search's compact row on a phone; the cards otherwise, and without matchMedia. */
   protected readonly phone = mediaQuery(PHONE, false);
@@ -98,6 +102,13 @@ export class SimilarListings {
   private readonly minorUnits = toSignal(this.reference.minorUnits(), {
     initialValue: {} as Readonly<Record<string, number>>,
   });
+
+  /** A card was opened: one more in the day's count of « Annonces similaires » clicks (D13). */
+  protected counted(event: Event): void {
+    if (event.target instanceof Element && event.target.closest('a')) {
+      this.clicks.count(RecommendationSurface.SIMILAR);
+    }
+  }
 
   protected minorUnitOf(listing: PublicListingSummary): number {
     return this.minorUnits()[listing.currencyCode ?? ''] ?? DEFAULT_MINOR_UNIT;

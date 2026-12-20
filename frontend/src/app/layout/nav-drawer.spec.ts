@@ -152,6 +152,7 @@ describe('NavDrawer', () => {
     expect(query('.drawer__account-name')?.textContent).toBe('Garage Bellevue');
     expect(links().slice(3)).toEqual([
       ['Mes favoris', '/favoris'],
+      ['Vus récemment', '/vus-recemment'],
       ['Messages', '/messages'],
       ['Mes annonces', '/mes-annonces'],
       ['Mon compte', '/mon-compte'],
@@ -167,6 +168,7 @@ describe('NavDrawer', () => {
     await open();
 
     expect(links()).toContainEqual(['Mes favoris', '/favoris']);
+    expect(links()).toContainEqual(['Vus récemment', '/vus-recemment']);
     expect(links()).toContainEqual(['Comparer (2)', '/comparer']);
     localStorage.clear();
   });

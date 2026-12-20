@@ -8,6 +8,7 @@ import { SESSION_STORAGE_KEY } from '../../core/auth/token-store';
 import { FOOTER_COLUMNS } from '../../layout/site-footer';
 import { COMPARISON_STORAGE_KEY } from '../../shared/listing/comparison';
 import { FAVOURITES_STORAGE_KEY } from '../../shared/listing/favourites';
+import { RECENTLY_VIEWED_STORAGE_KEY } from '../../shared/listing/recently-viewed';
 import { MODERATION_LAYOUT_STORAGE_KEY } from '../admin/moderation-layout';
 import { RECENT_SEARCHES_STORAGE_KEY } from '../search/recent-searches';
 import { SELL_DRAFT_STORAGE_KEY } from '../seller/sell-draft';
@@ -255,6 +256,13 @@ describe('Politique de confidentialité', () => {
     expect(row).toContain('avec votre compte');
   });
 
+  it('says « Pour vous » keeps nothing but a daily count of clicks', async () => {
+    const root = await render(PrivacyPage);
+    const row = root.querySelector('[data-retention="for-you"]')?.textContent?.replace(/\s+/g, ' ');
+    expect(row).toContain('rien n’est gardé');
+    expect(row).toContain('13 mois');
+  });
+
   it('points to the CNIL', async () => {
     const root = await render(PrivacyPage);
 
@@ -276,6 +284,7 @@ describe('Cookies', () => {
         SELL_DRAFT_STORAGE_KEY,
         SEARCH_VIEW_STORAGE_KEY,
         MODERATION_LAYOUT_STORAGE_KEY,
+        RECENTLY_VIEWED_STORAGE_KEY,
       ].sort(),
     );
   });

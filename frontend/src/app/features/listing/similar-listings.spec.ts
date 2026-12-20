@@ -125,4 +125,15 @@ describe('SimilarListings', () => {
     expect(rows[0].querySelector('.listing__link')?.getAttribute('href')).toBe('/annonces/a');
     expect(rows[0].querySelector('.listing__title')?.getAttribute('aria-level')).toBe('3');
   });
+
+  it('counts a click on a card for the day, by kind only, when the server has the counter on', async () => {
+    backend.expectOne(`${BASE}/api/v1/listings/recommendations/capabilities`).flush({ available: true });
+    pending('l1')[0].flush([card('a', '208'), card('b', '2008'), card('c', '308')]);
+    await settle();
+
+    // A new-tab click: the router leaves it to the browser, and it counts all the same.
+    root.querySelector('.card__link')!.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+    const click = backend.expectOne(`${BASE}/api/v1/listings/recommendations/clicks`);
+    expect(click.request.body).toEqual({ surface: 'SIMILAR' });
+  });
 });

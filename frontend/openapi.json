@@ -40,6 +40,10 @@
       "description": "Moderation. Requires the ADMIN role."
     },
     {
+      "name": "Recommendations",
+      "description": "« Pour vous »: listings close to the device's favourites and recent views. Stateless; off, the capabilities say unavailable and the rest is 404."
+    },
+    {
       "name": "Assistant",
       "description": "Assistant AutoX: a conversation answered from the site's own data. Off, the capabilities say DISABLED and a turn is 404. Anonymous use allowed, with a lower limit."
     },
@@ -6224,6 +6228,115 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/FavouritesCapabilities"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listings/recommendations": {
+      "post": {
+        "tags": [
+          "Recommendations"
+        ],
+        "summary": "Listings close to the given ones: three to twelve, or none.",
+        "description": "Listings close to the given ones: three to twelve, or none. Public; nothing is stored.",
+        "operationId": "recommendations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listings/recommendations/clicks": {
+      "post": {
+        "tags": [
+          "Recommendations"
+        ],
+        "summary": "Counts one click on a « Pour vous » or « Annonces similaires » card, for today in Paris (D13).",
+        "description": "Counts one click on a « Pour vous » or « Annonces similaires » card, for today in Paris (D13).\n Only the day and the kind of card are kept.",
+        "operationId": "countRecommendationClick",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationClick"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "Error. RFC 9457 problem+json; branch on `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listings/recommendations/capabilities": {
+      "get": {
+        "tags": [
+          "Recommendations"
+        ],
+        "summary": "Whether the clients may show « Pour vous ».",
+        "description": "Whether the clients may show « Pour vous ». Public; always 200.",
+        "operationId": "recommendationCapabilities",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationCapabilities"
                 }
               }
             }
@@ -13923,6 +14036,97 @@
         "required": [
           "available",
           "limit"
+        ]
+      },
+      "RecommendationRequest": {
+        "type": "object",
+        "description": "The device's favourites (most recent first, at most 50 read) and recently viewed listings (most recent first, at most 20 read).",
+        "properties": {
+          "favourites": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 200,
+            "minItems": 0
+          },
+          "viewed": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 50,
+            "minItems": 0
+          }
+        }
+      },
+      "Recommendation": {
+        "type": "object",
+        "description": "A result card, and why: the favourite or viewed listing it is close to.",
+        "properties": {
+          "listing": {
+            "$ref": "#/components/schemas/PublicListingSummary"
+          },
+          "becauseListingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Comme la Peugeot 208 que vous avez aimée"
+          }
+        },
+        "required": [
+          "becauseListingId",
+          "listing",
+          "reason"
+        ]
+      },
+      "RecommendationResponse": {
+        "type": "object",
+        "description": "Three to twelve cards, best first, or none.",
+        "properties": {
+          "listings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            }
+          }
+        },
+        "required": [
+          "listings"
+        ]
+      },
+      "RecommendationClick": {
+        "type": "object",
+        "description": "Which kind of card was opened. Nothing else is sent or kept.",
+        "properties": {
+          "surface": {
+            "$ref": "#/components/schemas/RecommendationSurface"
+          }
+        },
+        "required": [
+          "surface"
+        ]
+      },
+      "RecommendationSurface": {
+        "type": "string",
+        "enum": [
+          "FOR_YOU",
+          "SIMILAR"
+        ]
+      },
+      "RecommendationCapabilities": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available"
         ]
       }
     },

@@ -25,6 +25,8 @@ import { KeyFacts } from './key-facts';
 import { ListingSummary } from './listing-summary';
 import { galleryImages, groupFeatures, specificationRows } from './listing-view';
 import { SimilarListings } from './similar-listings';
+import { RecentlyViewed } from '../../shared/listing/recently-viewed';
+import { summaryOfDetail } from '../../shared/listing/summary';
 
 type PageState = 'loading' | 'ready' | 'missing' | 'error';
 
@@ -85,6 +87,7 @@ export class ListingPage {
   private readonly title = inject(Title);
   private readonly memory = inject(SearchMemory);
   private readonly auth = inject(AuthService);
+  private readonly recentlyViewed = inject(RecentlyViewed);
 
   /** The listing id, bound from the route by `withComponentInputBinding`. */
   readonly id = input.required<string>();
@@ -218,6 +221,10 @@ export class ListingPage {
       tap((listing) => {
         this.listing.set(listing);
         this.state.set('ready');
+        // « Vus récemment », on this browser only, with the card as it is now.
+        if (listing.id) {
+          this.recentlyViewed.record(listing.id, summaryOfDetail(listing));
+        }
         this.title.setTitle(`${listing.title ?? 'Annonce'} · AutoX`);
       }),
       catchError((error: unknown) => {

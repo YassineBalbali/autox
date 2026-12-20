@@ -12,6 +12,7 @@ import { BASE_PATH, CritAir, DamageType, ErrorCode, FuelType, Gearbox, LeasingTy
 import { AuthService } from '../../core/auth/auth.service';
 import { StoredTokens, TOKEN_STORE } from '../../core/auth/token-store';
 import { NBSP } from '../../shared/format/number';
+import { RecentlyViewed } from '../../shared/listing/recently-viewed';
 import { SearchMemory } from '../search/search-memory';
 import { ListingPage } from './listing-page';
 
@@ -141,6 +142,16 @@ describe('ListingPage', () => {
 
       expect(root.querySelector('h1')?.textContent?.trim()).toBe('Peugeot 308 BlueHDi 130 Allure Pack');
       expect(TestBed.inject(Title).getTitle()).toBe('Peugeot 308 BlueHDi 130 Allure Pack · AutoX');
+    });
+
+    it('goes to the front of « Vus récemment », with its card as it is now', async () => {
+      localStorage.clear();
+      await load();
+
+      const viewed = TestBed.inject(RecentlyViewed);
+      expect(viewed.ids()[0]).toBe(ID);
+      expect(viewed.entries()[0].listing?.title).toBe('Peugeot 308 BlueHDi 130 Allure Pack');
+      localStorage.clear();
     });
 
     it('shows the price in the large accent form, through the shared component', async () => {

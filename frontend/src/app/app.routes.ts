@@ -98,6 +98,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/favourites/favourites-page').then((m) => m.FavouritesPage),
   },
   {
+    // « Vus récemment »: kept in this browser only, so public too.
+    path: 'vus-recemment',
+    title: 'Vus récemment · AutoX',
+    loadComponent: () =>
+      import('./features/recently-viewed/recently-viewed-page').then((m) => m.RecentlyViewedPage),
+  },
+  {
     path: 'comparer',
     title: 'Comparer des annonces · AutoX',
     loadComponent: () => import('./features/compare/compare-page').then((m) => m.ComparePage),

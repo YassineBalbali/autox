@@ -266,6 +266,21 @@ import { ContactAddress, InfoPage } from './info-page';
                 vos favoris restent dans ce navigateur seulement.
               </td>
             </tr>
+            <tr data-retention="for-you">
+              <td>
+                <strong>Suggestions « Pour vous »</strong> : les identifiants de vos favoris et des annonces vues
+                récemment, envoyés par votre appareil pour cette seule demande ; et, pour tous, un compteur des clics
+                sur ces suggestions et sur les annonces similaires, par jour.
+              </td>
+              <td>
+                Vous proposer des annonces proches de celles qui vous intéressent, et savoir si ces suggestions servent.
+                Les annonces vues récemment restent dans ce navigateur ; « Effacer l’historique » les oublie.
+              </td>
+              <td>
+                Pour la demande, rien n’est gardé : le serveur répond et oublie. Le compteur, qui ne dit rien de
+                personne, 13 mois.
+              </td>
+            </tr>
             <tr>
               <td>
                 <strong>Les décisions de modération</strong> sur les annonces : la décision, son motif, la date.

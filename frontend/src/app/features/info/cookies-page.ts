@@ -42,6 +42,11 @@ import { InfoPage } from './info-page';
               <td>Les annonces que vous avez mises en favori, telles qu’elles étaient ce jour-là (dont leur prix).</td>
               <td>Les retrouver dans « Mes favoris », et signaler un prix en baisse. Gardés dans ce navigateur ; connecté, aussi sur votre compte (voir la politique de confidentialité).</td>
             </tr>
+            <tr data-key="autox.recent.viewed">
+              <td><code>autox.recent.viewed</code></td>
+              <td>Les 20 dernières annonces ouvertes, telles qu’elles étaient alors.</td>
+              <td>Les retrouver dans « Vus récemment », et proposer « Pour vous ». Gardées dans ce navigateur seulement ; « Effacer l’historique » les oublie.</td>
+            </tr>
             <tr data-key="autox.compare">
               <td><code>autox.compare</code></td>
               <td>Les annonces que vous comparez, quatre au plus.</td>

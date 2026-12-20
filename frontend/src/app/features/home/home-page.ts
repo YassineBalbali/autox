@@ -14,6 +14,8 @@ import { HomeSmartSearch } from './home-smart-search';
 import { HomeMarketCard } from './home-market-card';
 import { LatestListings } from './latest-listings';
 import { RecentSearchCards } from './recent-search-cards';
+import { ForYouRow } from './for-you-row';
+import { RecentlyViewedRow } from './recently-viewed-row';
 
 /** How many makes the selling card's chips have room for. */
 const POPULAR_LIMIT = 10;
@@ -28,7 +30,17 @@ const POPULAR_LIMIT = 10;
  */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, Icon, HomeHero, HomeSmartSearch, RecentSearchCards, LatestListings, HomeMarketCard],
+  imports: [
+    RouterLink,
+    Icon,
+    HomeHero,
+    HomeSmartSearch,
+    RecentSearchCards,
+    ForYouRow,
+    RecentlyViewedRow,
+    LatestListings,
+    HomeMarketCard,
+  ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

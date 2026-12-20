@@ -130,6 +130,15 @@
           <a
             class="account-menu__item"
             role="menuitem"
+            routerLink="/vus-recemment"
+            (click)="closeMenu()"
+            data-nav="recently-viewed"
+          >
+            Vus récemment
+          </a>
+          <a
+            class="account-menu__item"
+            role="menuitem"
             routerLink="/mes-recherches"
             (click)="closeMenu()"
             i18n="@@headerMySearches"

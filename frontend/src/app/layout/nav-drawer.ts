@@ -110,6 +110,10 @@ import { NavItem } from './primary-nav';
             <app-icon name="heart" [size]="18" />
             <span>Mes favoris</span>
           </a>
+          <a class="drawer__link" routerLink="/vus-recemment" routerLinkActive="drawer__link--active" [replaceUrl]="true" (click)="leave()" data-nav="recently-viewed">
+            <app-icon name="history" [size]="18" />
+            <span>Vus récemment</span>
+          </a>
           @if (compared() > 0) {
             <a class="drawer__link" routerLink="/comparer" routerLinkActive="drawer__link--active" [replaceUrl]="true" (click)="leave()" data-nav="compare">
               <app-icon name="git-compare-arrows" [size]="18" />
