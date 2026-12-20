@@ -1,7 +1,8 @@
 @use '../../../styles/tokens' as t;
 @use '../search/results';
 
-// The "Neuf" page: a short navy band with the search, then the makes and the latest arrivals.
+// The "Neuf" page: a short dark band with the title, the search across its bottom edge as on
+// the home page, then the makes and the latest arrivals.
 // Mobile-first: one column, wider screens add columns.
 
 :host {
@@ -11,65 +12,61 @@
 
 // ---- hero -------------------------------------------------------------------
 
-// A band the full width of the window, flush under the header, as the home page's; short,
-// with no photo: the cars below are the picture.
+// The home page's hero without its photo (the cars below are the picture): a band the full
+// width of the window, flush under the header, the title on it, and the search panel the full
+// width of the page below, across the band's bottom edge from a tablet up. The panel is the
+// home page's, and needs that width: beside the title it had a third of it, and its tiles and
+// selects were cut.
+$overlap: 5rem;
+
 .hero {
-  position: relative;
-  isolation: isolate;
-  margin-top: calc(-1 * var(--s-5));
-  padding-block: var(--s-5);
+  margin-top: calc(-1 * var(--s-4));
 
   @media (min-width: t.$bp-md) {
-    margin-top: calc(-1 * var(--s-6));
-    padding-block: var(--s-6);
-  }
-
-  // body clips horizontal overflow (_base.scss), so 100vw never becomes a scroll.
-  &::before {
-    content: '';
-    position: absolute;
-    inset-block: 0;
-    left: 50%;
-    width: 100vw;
-    transform: translateX(-50%);
-    z-index: -1;
-    background: var(--c-navy);
+    margin-top: calc(-1 * var(--s-5));
   }
 }
 
-.hero__inner {
-  display: grid;
-  gap: var(--s-5);
+.hero__band {
+  margin-inline: calc(50% - 50vw);
+  padding: var(--s-6) var(--gutter) var(--s-5);
+  background: var(--c-navy);
 
-  @media (min-width: t.$bp-lg) {
-    grid-template-columns: 1fr 24rem;
-    align-items: center;
-    gap: var(--s-7);
+  @media (min-width: t.$bp-md) {
+    padding-bottom: calc(#{$overlap} + var(--s-5));
   }
+}
+
+.hero__headline {
+  width: 100%;
+  max-width: calc(var(--w-page) - 2 * var(--gutter));
+  margin-inline: auto;
 }
 
 .hero__title {
   margin: 0;
   color: #fff;
-  font-size: 1.75rem;
-  font-weight: var(--fw-bold);
-  line-height: var(--lh-tight);
-
-  @media (min-width: t.$bp-md) {
-    font-size: 2.25rem;
-  }
+  font-size: var(--t-display);
+  font-weight: var(--fw-semibold);
+  line-height: 1.1;
 }
 
 .hero__lede {
   max-width: 34rem;
   margin: var(--s-2) 0 0;
   color: rgb(255 255 255 / 85%);
-  font-size: var(--t-md);
-  line-height: var(--lh-snug);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
 }
 
 .hero__finder {
+  position: relative;
   min-width: 0;
+  margin-top: var(--s-4);
+
+  @media (min-width: t.$bp-md) {
+    margin-top: calc(-1 * #{$overlap});
+  }
 }
 
 // ---- sections ---------------------------------------------------------------
@@ -80,7 +77,7 @@
 }
 
 .neuf-section {
-  margin-top: var(--s-7);
+  margin-top: var(--s-6);
 }
 
 .neuf-section__head {
@@ -97,7 +94,7 @@
   align-items: center;
   gap: var(--s-3);
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--t-xl);
   font-weight: var(--fw-bold);
   line-height: var(--lh-tight);
 
@@ -129,20 +126,28 @@
   }
 }
 
+// Compact make cards: the name and its count, five to six a row on a computer.
 .tiles {
+  --tile-padding: var(--s-2) var(--s-3);
+  --tile-padding-block: var(--s-2);
+
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-3);
+  gap: var(--s-2);
   margin: 0;
   padding: 0;
   list-style: none;
 
   @media (min-width: t.$bp-md) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   @media (min-width: t.$bp-lg) {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  @media (min-width: t.$bp-xl) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 

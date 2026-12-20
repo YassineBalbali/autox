@@ -69,6 +69,11 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--s-2);
+
+  // A single bound (the lease's yearly mileage) takes the row, so its example is read whole.
+  > :only-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .filters__note {

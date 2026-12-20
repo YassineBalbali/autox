@@ -1,13 +1,15 @@
-<!-- ===== Hero: what this is, and the search, preset to "neuf" ================= -->
+<!-- ===== Hero: what this is in a dark band, the search across its bottom edge, as on the home page ===== -->
 <section class="hero" aria-labelledby="neuf-title">
-  <div class="hero__inner">
+  <div class="hero__band">
     <div class="hero__headline">
       <h1 id="neuf-title" class="hero__title" i18n="@@newCarsTitle">Voitures neuves</h1>
       <p class="hero__lede" i18n="@@newCarsLede">
         Les véhicules neufs et zéro kilomètre proposés par des professionnels.
       </p>
     </div>
-    <app-home-finder class="hero__finder" [preset]="preset" [offerTabs]="false" />
+  </div>
+  <div class="hero__finder">
+    <app-home-finder class="raised" [preset]="preset" [offerTabs]="false" />
   </div>
 </section>
 
@@ -21,12 +23,18 @@
 @if (makes().length > 0) {
   <section class="neuf-section" aria-labelledby="neuf-makes-title" data-section="makes">
     <header class="neuf-section__head">
-      <h2 id="neuf-makes-title" class="neuf-section__title" i18n="@@newCarsMakesTitle">Marques en stock neuf</h2>
+      <h2 id="neuf-makes-title" class="neuf-section__title" i18n="@@newCarsMakesTitle">
+        Marques en stock neuf
+      </h2>
     </header>
     <ul class="tiles" role="list">
       @for (make of makes(); track make.slug) {
         <li>
-          <app-shortcut-tile [label]="make.name" [params]="makeParams(make)" [count]="makeCount(make)" />
+          <app-shortcut-tile
+            [label]="make.name"
+            [params]="makeParams(make)"
+            [count]="makeCount(make)"
+          />
         </li>
       }
     </ul>
@@ -38,8 +46,16 @@
   @if (listings.length > 0) {
     <section class="neuf-section" aria-labelledby="neuf-latest-title" data-section="latest">
       <header class="neuf-section__head">
-        <h2 id="neuf-latest-title" class="neuf-section__title" i18n="@@newCarsLatestTitle">Dernières arrivées</h2>
-        <a class="neuf-section__all" data-link="all" [routerLink]="searchPath" [queryParams]="allParams">{{ allLabel() }}</a>
+        <h2 id="neuf-latest-title" class="neuf-section__title" i18n="@@newCarsLatestTitle">
+          Dernières arrivées
+        </h2>
+        <a
+          class="neuf-section__all"
+          data-link="all"
+          [routerLink]="searchPath"
+          [queryParams]="allParams"
+          >{{ allLabel() }}</a
+        >
       </header>
       @if (phone()) {
         <ul class="neuf__list" role="list">

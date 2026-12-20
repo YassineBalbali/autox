@@ -10,7 +10,8 @@
   display: flex;
   height: 100%;
   gap: var(--s-2);
-  padding: var(--s-4);
+  // A page with many tiles, such as the makes on « Neuf », sets a tighter one.
+  padding: var(--tile-padding, var(--s-4));
   background: var(--c-surface);
   border: 1px solid var(--c-line);
   border-radius: var(--r-lg);
@@ -86,8 +87,8 @@
 .tile--figure {
   flex-direction: column;
   justify-content: center;
-  gap: var(--s-1);
-  padding-block: var(--s-5);
+  gap: 0;
+  padding-block: var(--tile-padding-block, var(--s-5));
 }
 
 .tile--category {
