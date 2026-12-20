@@ -38,7 +38,10 @@ void main() {
   Future<ProviderContainer> signedIn({Map<String, Object> stored = const {}}) async {
     final preferences = await testPreferences(stored);
     final container = ProviderContainer(
-      overrides: [...fakeApiOverrides(http, preferences: preferences), pushServiceProvider.overrideWithValue(push)],
+      overrides: [
+        ...fakeApiOverrides(http, preferences: preferences),
+        pushServiceProvider.overrideWithValue(push),
+      ],
       retry: (_, _) => null,
     );
     addTearDown(container.dispose);
