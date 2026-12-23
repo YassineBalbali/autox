@@ -32,7 +32,7 @@
 
              Delete an entry when a newer Boot parent manages a version at least as new:
              an override that has fallen behind its parent holds a dependency back. -->
-        <tomcat.version>10.1.61</tomcat.version>
+        <tomcat.version>10.1.62</tomcat.version>
         <jackson-bom.version>2.21.7</jackson-bom.version>
         <postgresql.version>42.7.14</postgresql.version>
         <!-- Moderate advisories found by an OSV query of the resolved dependencies (December
