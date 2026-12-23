@@ -260,6 +260,32 @@ users, a lawyer has to review the following:
   listing page's own texts (`docs/financing-simulator.md`, `docs/leasing.md`), which have had no
   review either.
 
+### R13. A spring-web advisory with no 6.2 fix, excused in the image scan until 22 January 2027 — open
+
+**The advisory.** CVE-2026-47889 (HIGH) in `org.springframework:spring-web` 6.2.19: WebFlux
+writes cookies without their `SameSite` attribute when the reactive server is Jetty. It is
+reported fixed only in Spring Framework 7.0.9. No 6.2 release carries a fix, and Spring Boot 3.5
+cannot move to Framework 7. The CI image scan reported it on 23 December 2026.
+
+**Why it does not apply.** The flaw is in the reactive cookie handling on Jetty. AutoX is
+Spring MVC on embedded Tomcat. `mvn dependency:tree`, in every scope, finds no spring-webflux,
+Reactor, Netty or Jetty artefact. The API also sets no cookies: authentication is a bearer token
+in the `Authorization` header (R4).
+
+**The exception.** `backend/.trivyignore` names `CVE-2026-47889` with `exp:2027-01-22`. From that
+date Trivy reports it again and the CI scan fails, so the exception cannot outlive its review.
+
+**On review.** If a 6.2 release fixes it, or the move to Spring Boot 4 (`docs/deferred.md`) has
+happened, delete the entry. Otherwise, check the dependency tree and the reasoning above again,
+and set a new date at most 30 days ahead.
+
+The same scan also reported CVE-2026-118028 (CRITICAL) in `tomcat-embed-core` 10.1.61: matching a
+`RewriteValve` rule doesn't stop processing. It was fixed by overriding `tomcat.version` to
+10.1.62 in `backend/pom.xml`. AutoX was not exposed even before the bump. Its only valves are
+Tomcat's `RemoteIpValve` (`server.forward-headers-strategy: native`) and its own
+`ProblemJsonErrorReportValve` (`TomcatErrorConfig`). It has no `RewriteValve` and no
+`rewrite.config`.
+
 ### Checked and found sound
 
 Stated so they are not re-examined for nothing: ADMIN cannot be self-assigned at

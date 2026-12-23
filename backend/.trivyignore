@@ -18,3 +18,17 @@ CVE-2026-47884
 # CVE-2026-47890: stream corruption in Server-Sent Events combined with view rendering.
 # No endpoint produces text/event-stream and none renders a view.
 CVE-2026-47890
+
+# spring-web 6.2.x — CVE-2026-47889 (HIGH): WebFlux omits the SameSite attribute on cookies
+# when the reactive server is Jetty. Reported fixed only in Spring Framework 7.0.9; same
+# remedy as above. Added 23 December 2026.
+#
+# Why it does not apply: the vulnerable code is in spring-web's reactive (WebFlux) cookie
+# handling on Jetty. This application is Spring MVC on Tomcat: no spring-webflux, Reactor,
+# Netty or Jetty artefact is in its dependency tree in any scope (checked with
+# `mvn dependency:tree`), and it sets no cookies at all — authentication is a bearer token.
+#
+# `exp:` Trivy reports the advisory again from that date, so the exception cannot outlive
+# its review. On review: adopt a fixed version if one exists, otherwise check the reasoning
+# again and move the date at most 30 days ahead. Recorded in docs/weaknesses.md (R13).
+CVE-2026-47889 exp:2027-01-22
