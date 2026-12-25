@@ -195,6 +195,35 @@ class NoInternalDetailIntegrationTest extends AbstractIntegrationTest {
         assertClean(response.body());
     }
 
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {
+            "/api/v1/listings?fuelType%5B300%5D=DIESEL",
+            "/api/v1/listings?fuelType%5B2147483647%5D=DIESEL",
+            "/api/v1/listings/count?gearbox%5B256%5D=MANUAL",
+            "/api/v1/listings/makes?bodyType%5B1000%5D=SUV",
+    })
+    @DisplayName("a list index past the binding limit is a 400 MALFORMED_REQUEST, not a 500")
+    void listIndexPastTheLimit(String path) throws Exception {
+        HttpResponse<String> response = HTTP.send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertProblem(response);
+        assertThat(objectMapper.readTree(response.body()).get("code").asText()).isEqualTo("MALFORMED_REQUEST");
+        assertClean(response.body());
+    }
+
+    @Test
+    @DisplayName("a list index within the limit still searches")
+    void listIndexWithinTheLimit() throws Exception {
+        HttpResponse<String> response = HTTP.send(HttpRequest.newBuilder(URI.create(
+                        "http://localhost:" + port + "/api/v1/listings?fuelType%5B0%5D=DIESEL")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+    }
+
     @Test
     @DisplayName("no response says what the server is")
     void noServerBanner() throws Exception {

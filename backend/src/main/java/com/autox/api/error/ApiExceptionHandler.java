@@ -128,6 +128,39 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * A list index past Spring's binding limit in a query parameter name, such as
+     * {@code /api/v1/listings?fuelType[300]=DIESEL}: the binder refuses it (before building anything:
+     * {@code SearchBindingLimitsTest}) with an {@code IndexOutOfBoundsException}, which reaches no
+     * other handler. A malformed request, not a fault. Only when it was thrown by the binder: the
+     * same exception from anywhere else is a bug, and stays a 500.
+     */
+    @ExceptionHandler(IndexOutOfBoundsException.class)
+    ResponseEntity<ProblemDetail> handleIndexOutOfBounds(IndexOutOfBoundsException exception,
+            HttpServletRequest request) {
+        if (!raisedByDataBinding(exception)) {
+            return handleUnexpected(exception, request);
+        }
+        log.debug("Refused a list index past the binding limit on {} {}", request.getMethod(), request.getRequestURI());
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST,
+                "A list parameter's index is too large: at most " + (BINDING_LIST_LIMIT - 1) + ".",
+                ErrorCode.MALFORMED_REQUEST, request.getRequestURI());
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    /** Spring's {@code autoGrowCollectionLimit}, which AutoX leaves at its default. */
+    static final int BINDING_LIST_LIMIT = org.springframework.validation.DataBinder.DEFAULT_AUTO_GROW_COLLECTION_LIMIT;
+
+    static boolean raisedByDataBinding(Throwable exception) {
+        String binder = org.springframework.validation.DataBinder.class.getName();
+        for (StackTraceElement frame : exception.getStackTrace()) {
+            if (frame.getClassName().equals(binder) || frame.getClassName().startsWith(binder + "$")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Anything unexpected. The cause is logged with a correlation id and the client
      * gets that id and nothing else — stack traces and SQL never cross the wire.
      */

@@ -108,6 +108,10 @@ footer are there.
   from now, e.g. `0 * * * * *`). **Expect:** one PRICE_DROP_DIGEST e-mail in the log, with an
   unsubscribe link; opening it (`/favoris/desabonnement?…`) turns the switch off.
 - [ ] **E6. Push:** see section N.
+- [ ] **E7. Two accounts on one device** (app, then web): signed in as `essai.acheteur` with
+  favourites, sign out. **Expect:** Favoris is empty. Add one listing signed out, then sign in as
+  `essai.vendeur`. **Expect:** `essai.vendeur` gets that one listing and none of `essai.acheteur`'s
+  (in the API log, the merge carries one item). Signing back in as `essai.acheteur` shows its list.
 
 ## F. The comparator
 
@@ -233,8 +237,14 @@ found then are fixed (the preview without the first photo, unformatted amounts o
 
 Needs A1's two FCM variables and A4's `firebase.dev.json`.
 
-- [ ] **N1.** App as `essai.acheteur`: Compte → Notifications → « Nouveaux messages ».
-  **Expect:** Android asks for permission; allowed, the switch is on.
+- [ ] **N0.** App as `essai.acheteur`, on a phone where AutoX's notifications are off (Android
+  settings → Apps → AutoX → Notifications, off; or a fresh install on Android 13+). **Expect:**
+  « Notifications » is the first group in Compte, under the profile, saying « Les notifications ne
+  sont pas encore autorisées sur ce téléphone » with « Autoriser les notifications ».
+- [ ] **N1.** Tap « Autoriser les notifications » (or turn « Nouveaux messages » on).
+  **Expect:** Android asks for permission; allowed, the notice goes and the switch is on. Refused
+  (twice on Android 13+): « Ouvrir les réglages » opens AutoX's notification settings, and turning
+  them on there then returning to the app turns the switch on.
 - [ ] **N2.** On the web as `essai.vendeur`, write to `essai.acheteur` about a listing; put the app in
   the background. **Expect:** a notification within a minute; tapping it opens the conversation.
 - [ ] **N3.** Turn « Nouveaux messages » off; send another message. **Expect:** no notification.

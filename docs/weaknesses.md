@@ -307,10 +307,12 @@ functional endpoints, `SearchBindingLimitsTest`), and set a new date at most 30 
 check locally, build the image and run the CI scan step as written in
 `.github/workflows/backend.yml` (same Trivy digest and options).
 
-**Not yet fixed, found while checking CVE-2026-59282.** A search index past the limit, such as
-`?fuelType[300]=DIESEL`, is refused, but the binder's `IndexOutOfBoundsException` reaches the
-catch-all handler, so the visitor gets a 500 `INTERNAL_ERROR` and an error is logged, not a 400.
-This is not a denial of service, because nothing is allocated, but it is noise anyone can produce.
+**Found while checking CVE-2026-59282, fixed since.** A search index past the limit, such as
+`?fuelType[300]=DIESEL`, was refused, but the binder's `IndexOutOfBoundsException` reached the
+catch-all handler, so the visitor got a 500 `INTERNAL_ERROR` and an error was logged. It is now a
+400 `MALFORMED_REQUEST`. `ApiExceptionHandler` maps that exception only when Spring's `DataBinder`
+threw it; anywhere else it stays a 500. `NoInternalDetailIntegrationTest` checks this over a real
+port on `/api/v1/listings`, `/count` and `/makes`.
 
 The scan of 23 December 2026 also reported CVE-2026-118028 (CRITICAL) in `tomcat-embed-core`
 10.1.61: matching a `RewriteValve` rule doesn't stop processing. It was fixed by overriding
