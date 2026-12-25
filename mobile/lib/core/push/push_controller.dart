@@ -140,6 +140,35 @@ class PushController extends Notifier<PushState> {
     await _ask();
   }
 
+  /// Compte → Notifications → « Autoriser »: the system prompt, on request.
+  Future<void> askPermission() async {
+    if (!state.available || state.permission == PushPermission.granted) {
+      return;
+    }
+    await ref.read(sharedPreferencesProvider).setBool(pushAskedKey, true);
+    await _ask();
+  }
+
+  /// Compte → Notifications → « Ouvrir les réglages », once the prompt was refused.
+  Future<bool> openSystemSettings() => _service.openSystemSettings();
+
+  /// When the app comes back to the foreground: the person may have changed the setting in
+  /// Android's settings meanwhile. Registers the phone if notifications are now allowed.
+  Future<void> refreshPermission() async {
+    if (!state.available) {
+      return;
+    }
+    final permission = await _service.permission();
+    if (!ref.mounted || permission == state.permission) {
+      return;
+    }
+    final granted = permission == PushPermission.granted;
+    state = state.copyWith(permission: permission, blocked: granted ? false : state.blocked);
+    if (granted) {
+      await _register();
+    }
+  }
+
   /// Compte → Notifications → « Nouveaux messages ».
   Future<void> setMessagesPush(bool on) => _setSwitch(
     on,

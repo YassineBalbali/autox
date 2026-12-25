@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'push_service.dart';
 
@@ -112,6 +113,18 @@ class FirebasePushService implements PushService {
       await _messaging.deleteToken();
     } on Object {
       // Offline: the server-side removal, or FCM's own expiry, still ends it.
+    }
+  }
+
+  /// Answered by `MainActivity`: Android's notification settings for this app.
+  static const _settings = MethodChannel('autox/notification-settings');
+
+  @override
+  Future<bool> openSystemSettings() async {
+    try {
+      return await _settings.invokeMethod<bool>('open') ?? false;
+    } on Object {
+      return false;
     }
   }
 

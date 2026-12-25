@@ -223,6 +223,8 @@ class _AccountState extends ConsumerState<_Account> {
             onResend: () => _resend(email),
           ),
         ],
+        // First under the profile: the settings people come to Compte for most, easy to find.
+        const NotificationSettingsCard(),
         const GroupLabel('Données personnelles'),
         AppCard(
           padding: EdgeInsets.zero,
@@ -251,7 +253,6 @@ class _AccountState extends ConsumerState<_Account> {
             ],
           ),
         ),
-        const NotificationSettingsCard(),
         const GroupLabel('Vendre'),
         AppCard(
           padding: EdgeInsets.zero,

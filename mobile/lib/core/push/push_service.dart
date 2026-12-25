@@ -61,6 +61,10 @@ abstract class PushService {
   /// At sign-out: the token stops working, so even a phone that could not tell the server is
   /// never notified again for this account.
   Future<void> deleteToken();
+
+  /// Opens Android's notification settings for AutoX: the only way back once the person refused the
+  /// prompt, which Android then stops showing. False when they could not be opened.
+  Future<bool> openSystemSettings();
 }
 
 /// A build without Firebase values: push is simply absent.
@@ -93,6 +97,9 @@ class NoPushService implements PushService {
 
   @override
   Future<void> deleteToken() async {}
+
+  @override
+  Future<bool> openSystemSettings() async => false;
 }
 
 /// Overridden in `main` once Firebase is started; tests put a fake here.

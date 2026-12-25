@@ -18,6 +18,7 @@ class FakePushService implements PushService {
   String? currentToken;
   int prompts = 0;
   int deletions = 0;
+  int settingsOpened = 0;
   PushEvent? initial;
 
   final refreshes = StreamController<String>.broadcast();
@@ -56,5 +57,11 @@ class FakePushService implements PushService {
   Future<void> deleteToken() async {
     deletions++;
     currentToken = null;
+  }
+
+  @override
+  Future<bool> openSystemSettings() async {
+    settingsOpened++;
+    return true;
   }
 }

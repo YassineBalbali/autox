@@ -50,6 +50,53 @@ void main() {
     expect(http.to('/api/v1/me/devices'), hasLength(1));
   });
 
+  testWidgets('Notifications is the first group under the profile, before Données personnelles', (tester) async {
+    await open(tester);
+    final notifications = tester.getTopLeft(find.text(NotificationText.group)).dy;
+    expect(notifications, lessThan(tester.getTopLeft(find.text('Données personnelles')).dy));
+    expect(notifications, lessThan(tester.getTopLeft(find.text('Vendre un véhicule')).dy));
+  });
+
+  testWidgets('not yet allowed: it says so, and « Autoriser les notifications » asks Android', (tester) async {
+    await open(tester);
+    expect(find.text(NotificationText.notAllowed), findsOneWidget);
+
+    await tester.tap(find.text(NotificationText.allow));
+    await tester.pumpAndSettle();
+    expect(push.prompts, 1);
+    expect(find.text(NotificationText.notAllowed), findsNothing);
+    expect(find.text(NotificationText.allow), findsNothing);
+    expect(http.to('/api/v1/me/devices'), hasLength(1));
+  });
+
+  testWidgets('refused: « Ouvrir les réglages », and allowing it there counts once back in the app', (tester) async {
+    push.answer = PushPermission.denied;
+    await open(tester);
+    await tester.tap(find.text(NotificationText.allow));
+    await tester.pumpAndSettle();
+    expect(find.text(NotificationText.blocked), findsOneWidget);
+
+    await tester.tap(find.text(NotificationText.openSettings));
+    await tester.pumpAndSettle();
+    expect(push.settingsOpened, 1);
+
+    push.permissionNow = PushPermission.granted;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text(NotificationText.blocked), findsNothing);
+    expect(tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, NotificationText.messages)).value, isTrue);
+    expect(http.to('/api/v1/me/devices'), hasLength(1));
+  });
+
+  testWidgets('already allowed by the phone: no prompt, no notice, the switches on', (tester) async {
+    push.permissionNow = PushPermission.granted;
+    await open(tester);
+    expect(push.prompts, 0);
+    expect(find.text(NotificationText.notAllowed), findsNothing);
+    expect(tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, NotificationText.messages)).value, isTrue);
+  });
+
   testWidgets('refused, the switch says where Android keeps the setting', (tester) async {
     push.answer = PushPermission.denied;
     await open(tester);
