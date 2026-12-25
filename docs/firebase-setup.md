@@ -161,8 +161,21 @@ messages and do nothing else. Do this in each project.
 2. Go to <https://console.cloud.google.com/iam-admin/serviceaccounts> and choose the project at
    the top (`autox-dev`, then `autox-prod`).
 3. **Create service account**. Name: `autox-push`. **Create and continue**.
-4. **Role:** type *Firebase Cloud Messaging API Admin* and choose it. Only that one. **Continue**,
-   **Done**.
+4. **Role:** type *Cloud Messaging* and choose exactly this one, and only this one:
+
+   | Console in French | Console in English | Role id |
+   |---|---|---|
+   | **Administrateur de l'API Firebase Cloud Messaging** | **Firebase Cloud Messaging API Admin** | `roles/firebasecloudmessaging.admin` |
+
+   **Not** « Administrateur Firebase Cloud Messaging (obsolète) » (*Firebase Cloud Messaging Admin
+   (deprecated)*), which the list shows just next to it. That old role cannot send with the
+   current API: every notification then fails with `403 PERMISSION_DENIED`, and the API's log says
+   « FCM refused the request (403) — check the service account's role ». This happened during the
+   final QA of December 2026. **Continue**, **Done**.
+
+   To check or fix an existing account: <https://console.cloud.google.com/iam-admin/iam>, the
+   project at the top, the `autox-push@…` line → the pencil → the role above. The key does not
+   change; the next notification goes through within a minute or two.
 
    (The console's own *Project settings → Service accounts → Generate new private key* also
    works, but that account can administer the whole project. The one above can only send

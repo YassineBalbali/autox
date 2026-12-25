@@ -114,6 +114,20 @@ class FcmPushSenderTest {
     }
 
     @Test
+    @DisplayName("a 403 that is not about the phone says to check the service account's role")
+    void permissionDenied() {
+        FcmPushSender sender = sender();
+        sendStatuses.add(new int[] {403});
+        sendBodies.add("{\"error\":{\"code\":403,\"message\":\"Permission 'cloudmessaging.messages.create' denied\","
+                + "\"status\":\"PERMISSION_DENIED\"}}");
+        assertThatThrownBy(() -> sender.send(notification()))
+                .isInstanceOf(PushDeliveryException.class)
+                .hasMessageStartingWith("FCM refused the request (403) — check the service account's role")
+                .hasMessageContaining("roles/firebasecloudmessaging.admin")
+                .hasMessageNotContaining("phone-token");
+    }
+
+    @Test
     @DisplayName("a 401 fetches a new access token once")
     void reauthorises() {
         FcmPushSender sender = sender();

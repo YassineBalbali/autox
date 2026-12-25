@@ -83,6 +83,14 @@ public class FcmPushSender implements PushSender {
                 || (status == 400 && "INVALID_ARGUMENT".equals(code) && mentionsToken(response.body()))) {
             return Outcome.TOKEN_GONE;
         }
+        if (status == 403) {
+            // Not the phone's token (SENDER_ID_MISMATCH is handled above): the service account may
+            // not send. Seen in the final QA with the deprecated « Firebase Cloud Messaging Admin »
+            // role. Still retried, so the pushes go out once the role is fixed.
+            throw new PushDeliveryException("FCM refused the request (403) — check the service account's role: it"
+                    + " needs roles/firebasecloudmessaging.admin (« Administrateur de l'API Firebase Cloud"
+                    + " Messaging »), see docs/firebase-setup.md section 6" + (code == null ? "" : " [" + code + "]"));
+        }
         throw new PushDeliveryException("FCM answered " + status + (code == null ? "" : " " + code));
     }
 
