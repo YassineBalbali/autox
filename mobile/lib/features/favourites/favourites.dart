@@ -19,16 +19,30 @@ const favouritesLimit = 200;
 /// One saved listing: when, and the listing as it was then — what the Favoris tab shows at once,
 /// and still shows without a network, while it asks for the listing as it is now.
 class Favourite {
-  const Favourite({required this.id, required this.savedAt, required this.listing});
+  const Favourite({required this.id, required this.savedAt, required this.listing, this.owner});
 
   final String id;
   final DateTime savedAt;
   final PublicListingSummary listing;
 
+  /// The account this favourite belongs to: the one signed in when it was saved, or whose list it
+  /// came from. Null for one saved while nobody was signed in. The merge at sign-in hands an account
+  /// only its own and the ownerless ones, never another account's ([mergeableBy]).
+  final String? owner;
+
+  /// What [owner] reads as for an entry stored before favourites had owners: it may be an earlier
+  /// account's list, so no account receives it at a merge. Entries written now always carry `owner`,
+  /// null for one saved signed out.
+  static const unknownOwner = '?';
+
+  /// Whether the merge at sign-in may give this favourite to [account].
+  bool mergeableBy(String account) => owner == null || owner == account;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'savedAt': savedAt.toUtc().toIso8601String(),
     'listing': listing.toJson(),
+    'owner': owner,
   };
 
   /// Null for anything that is not an entry this code wrote.
@@ -47,6 +61,11 @@ class Favourite {
         id: id,
         savedAt: savedAt,
         listing: PublicListingSummary.fromJson(listing.cast<String, dynamic>()),
+        owner: !json.containsKey('owner')
+            ? unknownOwner
+            : json['owner'] is String
+            ? json['owner'] as String
+            : null,
       );
     } on Object {
       return null;
@@ -64,6 +83,10 @@ class Favourites extends Notifier<List<Favourite>> {
   /// Told of each heart pressed or released here, not of [adopt].
   FavouriteChangeListener? onChange;
 
+  /// The id of the account signed in, kept up to date by `AccountFavourites`: the [Favourite.owner]
+  /// of a heart pressed now. Null while nobody is.
+  String? account;
+
   @override
   List<Favourite> build() => _read();
 
@@ -79,7 +102,7 @@ class Favourites extends Notifier<List<Favourite>> {
       remove(id);
       return false;
     }
-    final entry = Favourite(id: id, savedAt: now ?? DateTime.now(), listing: listing);
+    final entry = Favourite(id: id, savedAt: now ?? DateTime.now(), listing: listing, owner: account);
     _write([entry, ...state].take(favouritesLimit).toList());
     onChange?.call(added: true, id: id);
     return true;
@@ -93,13 +116,14 @@ class Favourites extends Notifier<List<Favourite>> {
   /// The account's favourites become this phone's, after the merge at sign-in. What this phone kept
   /// of a listing stays; one saved on another device starts as its id and the account's price (the
   /// reference for « Prix en baisse »), and the card fills in once the listing is fetched.
-  void adopt(List<AccountFavourite> account) {
+  void adopt(List<AccountFavourite> favourites, {required String owner}) {
     final kept = {for (final favourite in state) favourite.id: favourite.listing};
     _write([
-      for (final favourite in account.take(favouritesLimit))
+      for (final favourite in favourites.take(favouritesLimit))
         Favourite(
           id: favourite.listingId,
           savedAt: favourite.savedAt,
+          owner: owner,
           listing:
               kept[favourite.listingId] ??
               PublicListingSummary(
@@ -109,6 +133,13 @@ class Favourites extends Notifier<List<Favourite>> {
               ),
         ),
     ]);
+  }
+
+  /// Forgets every favourite on this phone, at the sign-out of an account whose list they were: the
+  /// account keeps them, and the next person to use the phone starts with none.
+  Future<void> clear() async {
+    state = const [];
+    await ref.read(sharedPreferencesProvider).remove(favouritesKey);
   }
 
   List<Favourite> _read() {

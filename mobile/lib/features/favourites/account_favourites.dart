@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_providers.dart';
 import '../../core/auth/session.dart';
+import '../../core/auth/sign_out_hooks.dart';
 import 'favourites.dart';
 
 /// Whether the Favoris tab is the account's, and how many of this phone's joined it at sign-in.
@@ -36,10 +37,16 @@ class AccountFavouritesState {
 }
 
 /// Favourites on the account (features M3) — the web's `AccountFavourites`. At sign-in, when the
-/// server has them, this phone's favourites join the account's (a union, the newest 200 kept) and
-/// the result becomes this phone's list. While signed in, each heart follows to the account; a
-/// failure is not retried, the next sign-in's merge catches it up. Signed out, favourites stay on
-/// the phone, as before.
+/// server has them, this phone's favourites that are the account's own or nobody's (saved while
+/// signed out) join the account's (a union, the newest 200 kept) and the result becomes this
+/// phone's list. While signed in, each
+/// heart follows to the account; a failure is not retried, the next sign-in's merge catches it up.
+///
+/// At sign-out (or when the session ends on its own), a list that was the account's is cleared from
+/// the phone: the account keeps it, and the next person to sign in on this phone must not receive
+/// it. A favourite carries its [Favourite.owner], and the merge never gives one to another account,
+/// so even a list that could not be cleared (the merge never succeeded) does not reach it. With the server keeping favourites on
+/// devices only, nothing is merged and nothing is cleared, as before.
 class AccountFavourites extends Notifier<AccountFavouritesState> {
   FavouritesApi get _api => ref.read(autoxApiProvider).getFavouritesApi();
   PushApi get _settings => ref.read(autoxApiProvider).getPushApi();
@@ -47,16 +54,27 @@ class AccountFavourites extends Notifier<AccountFavouritesState> {
 
   @override
   AccountFavouritesState build() {
+    final favourites = ref.read(favouritesProvider.notifier);
     ref.listen(sessionProvider, (previous, next) {
+      favourites.account = _accountOf(next);
       if (next is SignedIn && previous is! SignedIn) {
         unawaited(merge());
       } else if (next is! SignedIn && previous is SignedIn) {
+        // Already done by the hook below for a sign-out; this covers an expired or refused session.
+        if (state.synced) {
+          unawaited(favourites.clear());
+        }
         state = const AccountFavouritesState();
       }
     });
-    final favourites = ref.read(favouritesProvider.notifier);
+    favourites.account = _accountOf(ref.read(sessionProvider));
     favourites.onChange = _follow;
+    final hooks = ref.read(signOutHooksProvider);
+    final removeSigningOut = hooks.onSigningOut(_forgetAccountList);
+    final removeAccountDeleted = hooks.onAccountDeleted(_forgetAccountList);
     ref.onDispose(() {
+      removeSigningOut();
+      removeAccountDeleted();
       if (favourites.onChange == _follow) {
         favourites.onChange = null;
       }
@@ -67,9 +85,20 @@ class AccountFavourites extends Notifier<AccountFavouritesState> {
     return const AccountFavouritesState();
   }
 
-  /// The merge at sign-in. Nothing while the server keeps favourites on devices only.
+  static String? _accountOf(AuthState session) => session is SignedIn ? session.user.id : null;
+
+  /// Awaited before the session ends, so the cleared list is written before the app can be closed.
+  Future<void> _forgetAccountList() async {
+    if (state.synced) {
+      await ref.read(favouritesProvider.notifier).clear();
+    }
+  }
+
+  /// The merge at sign-in, of this phone's favourites that are the account's or nobody's. Nothing
+  /// while the server keeps favourites on devices only.
   Future<void> merge() async {
-    if (_merging || state.synced || ref.read(sessionProvider) is! SignedIn) {
+    final owner = _accountOf(ref.read(sessionProvider));
+    if (_merging || state.synced || owner == null) {
       return;
     }
     _merging = true;
@@ -78,7 +107,10 @@ class AccountFavourites extends Notifier<AccountFavouritesState> {
       if (capabilities?.available != true) {
         return;
       }
-      final device = ref.read(favouritesProvider);
+      final device = [
+        for (final entry in ref.read(favouritesProvider))
+          if (entry.mergeableBy(owner)) entry,
+      ];
       final account = (await _api.listMyFavourites()).data ?? const <AccountFavourite>[];
       final before = {for (final favourite in account) favourite.listingId};
       final after =
@@ -86,11 +118,11 @@ class AccountFavourites extends Notifier<AccountFavouritesState> {
             favouriteMergeRequest: FavouriteMergeRequest(items: [for (final entry in device) mergeItemOf(entry)]),
           )).data ??
           const <AccountFavourite>[];
-      if (!ref.mounted || ref.read(sessionProvider) is! SignedIn) {
+      if (!ref.mounted || _accountOf(ref.read(sessionProvider)) != owner) {
         return;
       }
       final kept = {for (final favourite in after) favourite.listingId};
-      ref.read(favouritesProvider.notifier).adopt(after);
+      ref.read(favouritesProvider.notifier).adopt(after, owner: owner);
       state = AccountFavouritesState(
         synced: true,
         added: device.where((entry) => kept.contains(entry.id) && !before.contains(entry.id)).length,

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:autox/core/auth/session.dart';
 import 'package:autox/features/favourites/account_favourites.dart';
 import 'package:autox/features/favourites/favourites.dart';
+import 'package:autox/features/search/recent_searches.dart' show sharedPreferencesProvider;
 import 'package:autox_api/autox_api.dart' show LeasingView, PublicListingSummary;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,11 +15,13 @@ PublicListingSummary _summary(String id, int price) =>
     PublicListingSummary(id: id, title: 'Annonce $id', priceAmount: price, currencyCode: 'EUR');
 
 void main() {
+  late FakeAccountApi api;
   late FakeHttp http;
   late Map<String, Object?> settings;
 
   setUp(() {
-    http = FakeAccountApi().http();
+    api = FakeAccountApi();
+    http = api.http();
     settings = {'messagesPush': true, 'priceDropPush': true, 'priceDropEmail': false};
     http.routes['/api/v1/favourites/capabilities'] = const FakeResponse.json(200, {'available': true, 'limit': 200});
     http.routes['/api/v1/me/favourites'] = const FakeResponse.json(200, [
@@ -44,8 +47,8 @@ void main() {
     };
   });
 
-  Future<ProviderContainer> container() async {
-    final preferences = await testPreferences(const {});
+  Future<ProviderContainer> container({Map<String, Object> stored = const {}}) async {
+    final preferences = await testPreferences(stored);
     final container = ProviderContainer(
       overrides: fakeApiOverrides(http, preferences: preferences),
       retry: (_, _) => null,
@@ -115,6 +118,92 @@ void main() {
     await signIn(c);
     expect(http.to('/api/v1/me/favourites/merge'), isEmpty);
     expect(c.read(accountFavouritesProvider).notice, isNull);
+  });
+
+  group('two accounts on one phone', () {
+    List<Object?> mergedIds(int call) {
+      final body = jsonDecode(http.to('/api/v1/me/favourites/merge')[call].data as String) as Map;
+      return [for (final item in body['items'] as List) (item as Map)['listingId']];
+    }
+
+    Future<void> signOut(ProviderContainer container) async {
+      await container.read(sessionProvider.notifier).logout();
+      await pumpEventQueue();
+    }
+
+    test('sign out of A, sign in as B: B is not given A’s favourites, and the phone keeps none', () async {
+      final c = await container();
+      await signIn(c);
+      c.read(favouritesProvider.notifier).toggle(_summary('x', 100));
+      await pumpEventQueue();
+      expect(c.read(favouritesProvider).map((f) => f.id), contains('x'));
+
+      await signOut(c);
+      expect(c.read(favouritesProvider), isEmpty, reason: 'the list was A’s, and A keeps it');
+      expect(c.read(sharedPreferencesProvider).getString(favouritesKey), isNull);
+
+      api.userId = 'u2';
+      await signIn(c);
+      expect(mergedIds(1), isEmpty);
+    });
+
+    test('a favourite saved after A signed out is the one B’s account receives', () async {
+      final c = await container();
+      await signIn(c);
+      await signOut(c);
+      c.read(favouritesProvider.notifier).toggle(_summary('g', 100));
+
+      api.userId = 'u2';
+      await signIn(c);
+      expect(mergedIds(1), ['g']);
+    });
+
+    test('when A’s list never became the account’s, B still gets only the favourites nobody owned', () async {
+      http.routes['/api/v1/me/favourites/merge'] = const FakeResponse.json(503, {'status': 503});
+      final c = await container();
+      final favourites = c.read(favouritesProvider.notifier);
+      favourites.toggle(_summary('g', 100), now: DateTime.utc(2026, 12, 1));
+      await signIn(c);
+      expect(c.read(accountFavouritesProvider).synced, isFalse);
+      favourites.toggle(_summary('a1', 100), now: DateTime.utc(2026, 12, 2));
+      final stored = jsonDecode(c.read(sharedPreferencesProvider).getString(favouritesKey)!) as List;
+      expect([for (final entry in stored) (entry as Map)['owner']], ['u1', null]);
+
+      await signOut(c);
+      expect(c.read(favouritesProvider).map((f) => f.id), ['a1', 'g'], reason: 'not cleared: never on the account');
+
+      http.routes['/api/v1/me/favourites/merge'] = const FakeResponse.json(200, []);
+      api.userId = 'u2';
+      await signIn(c);
+      expect(mergedIds(1), ['g']);
+    });
+
+    test('an entry stored before favourites had owners is never merged: it may be an earlier account’s', () async {
+      final c = await container(
+        stored: {
+          favouritesKey: jsonEncode([
+            {'id': 'old', 'savedAt': '2026-11-01T10:00:00Z', 'listing': _summary('old', 100).toJson()},
+          ]),
+        },
+      );
+      expect(c.read(favouritesProvider).single.owner, Favourite.unknownOwner);
+
+      api.userId = 'u2';
+      await signIn(c);
+      expect(mergedIds(0), isEmpty);
+    });
+
+    test('A signing in again still gets the favourites A saved while the merge was failing', () async {
+      http.routes['/api/v1/me/favourites/merge'] = const FakeResponse.json(503, {'status': 503});
+      final c = await container();
+      await signIn(c);
+      c.read(favouritesProvider.notifier).toggle(_summary('a1', 100));
+      await signOut(c);
+
+      http.routes['/api/v1/me/favourites/merge'] = const FakeResponse.json(200, []);
+      await signIn(c);
+      expect(mergedIds(1), ['a1']);
+    });
   });
 
   group('« Prix en baisse »', () {

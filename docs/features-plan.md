@@ -107,9 +107,16 @@ How A works for the user:
 
 - **At sign-in,** the device's favourites are merged into the account's (union by listing, the
   earliest `savedAt` kept, 200 at most, the oldest dropped past it), and the device keeps a copy.
+  Only favourites saved while signed out, or by this same account, are merged. Each favourite on
+  the device records its owner (`owner`: the account's id, or null when saved signed out). An
+  entry stored before owners existed is never merged.
 - **Signed in,** the account is the source of truth. The client keeps a local cache, so the
   Favoris tab still shows offline.
-- **At sign-out,** the device keeps its copy and reverts to device-only favourites.
+- **At sign-out,** or when the session ends on its own, a device list that was the account's is
+  cleared: the account keeps it, and the next person to sign in on that phone or browser must not
+  receive it. *Changed after the final QA of December 2026: the device used to keep the copy, and
+  the next account to sign in received it in its merge.* With the server keeping favourites on
+  devices only, nothing is merged and nothing is cleared.
 
 **D1:** sync automatically at sign-in, said in the privacy policy and in one line on the Favoris
 page (recommended)? Or only after an explicit « Garder mes favoris sur mon compte » the first

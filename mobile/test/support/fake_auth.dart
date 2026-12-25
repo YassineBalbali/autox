@@ -19,6 +19,9 @@ class FakeAccountApi {
   FakeAccountApi({this.emailVerified = true});
 
   bool emailVerified;
+
+  /// The id of the account every sign-in returns: change it to sign in as someone else.
+  String userId = 'u1';
   int issued = 0;
   String? validAccess;
 
@@ -44,7 +47,7 @@ class FakeAccountApi {
   }
 
   Map<String, Object?> user({String email = 'jean@exemple.fr', String name = 'Jean Dupont'}) => {
-    'id': 'u1',
+    'id': userId,
     'email': email,
     'displayName': name,
     'role': 'PARTICULIER',

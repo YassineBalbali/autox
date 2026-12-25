@@ -4,16 +4,22 @@ import { catchError, map, of, shareReplay, switchMap } from 'rxjs';
 
 import { FavouriteMergeItem, FavouritesService } from '../../core/api';
 import { AuthService } from '../../core/auth/auth.service';
-import { Favourite, Favourites } from './favourites';
+import { Favourite, Favourites, UNKNOWN_ACCOUNT, mergeableBy } from './favourites';
 
 /**
  * Favourites on the account (features M3), when the server has them and someone is signed in.
  *
- * <p>At sign-in this browser's favourites join the account's (a union, the newest 200 kept) and the
- * result becomes this browser's list, so the hearts show the same thing on every device. While
- * signed in, each heart pressed or released follows to the account; a failure is not retried, the
- * next sign-in's merge catches it up. Signed out, favourites stay on the device, as before, and
- * those of the last account stay too: they are this browser's list.
+ * <p>At sign-in this browser's favourites that are the account's own or nobody's (saved signed
+ * out) join the account's (a union, the newest 200 kept) and the result becomes this browser's
+ * list, so the hearts show the same thing on every device. While signed in, each heart pressed or
+ * released follows to the account; a failure is not retried, the next sign-in's merge catches it
+ * up.
+ *
+ * <p>At sign-out, or when the session ends on its own, a list that was the account's is cleared
+ * from the browser: the account keeps it, and whoever signs in next must not receive it. Each
+ * favourite carries its owner and the merge never gives one to another account, so even a list
+ * that could not be cleared (its merge never succeeded) does not reach them. While the server keeps
+ * favourites on devices only, nothing is merged and nothing is cleared.
  *
  * <p>Started once by the app's root, so it listens for the whole visit.
  */
@@ -61,11 +67,16 @@ export class AccountFavourites {
   constructor() {
     effect(() => {
       const signedIn = this.auth.isAuthenticated();
+      const account = this.auth.user()?.id ?? null;
       const available = this.available();
       untracked(() => {
-        if (signedIn && available) {
-          this.merge();
+        this.favourites.account = signedIn ? (account ?? UNKNOWN_ACCOUNT) : null;
+        if (signedIn && account && available) {
+          this.merge(account);
         } else if (!signedIn) {
+          if (this.merged()) {
+            this.favourites.clear();
+          }
           this.merged.set(false);
           this.added.set(0);
         }
@@ -85,12 +96,13 @@ export class AccountFavourites {
     inject(DestroyRef).onDestroy(() => changes.unsubscribe());
   }
 
-  private merge(): void {
+  /** The merge at sign-in, of this browser's favourites that are the account's or nobody's. */
+  private merge(account: string): void {
     if (this.merging || this.merged()) {
       return;
     }
     this.merging = true;
-    const device = this.favourites.entries();
+    const device = this.favourites.entries().filter((entry) => mergeableBy(entry, account));
     const items = device.map(mergeItem);
     // The account's list first, to say how many of this browser's are new to it.
     this.api
@@ -99,18 +111,25 @@ export class AccountFavourites {
         switchMap((before) =>
           this.api
             .mergeMyFavourites({ favouriteMergeRequest: { items } })
-            .pipe(map((after) => ({ before: new Set(before.map((favourite) => favourite.listingId)), after }))),
+            .pipe(
+              map((after) => ({
+                before: new Set(before.map((favourite) => favourite.listingId)),
+                after,
+              })),
+            ),
         ),
       )
       .subscribe({
         next: ({ before, after }) => {
           this.merging = false;
-          if (!this.auth.isAuthenticated()) {
+          if (!this.auth.isAuthenticated() || this.auth.user()?.id !== account) {
             return;
           }
           const kept = new Set(after.map((favourite) => favourite.listingId));
-          this.favourites.adopt(after);
-          this.added.set(device.filter((entry) => kept.has(entry.id) && !before.has(entry.id)).length);
+          this.favourites.adopt(after, account);
+          this.added.set(
+            device.filter((entry) => kept.has(entry.id) && !before.has(entry.id)).length,
+          );
           this.merged.set(true);
         },
         error: () => {
@@ -127,7 +146,10 @@ export function mergeItem(entry: Favourite): FavouriteMergeItem {
     listing?.priceAmount !== undefined && listing.currencyCode
       ? { savedPriceAmount: listing.priceAmount, savedCurrencyCode: listing.currencyCode }
       : entry.savedPrice
-        ? { savedPriceAmount: entry.savedPrice.amount, savedCurrencyCode: entry.savedPrice.currency }
+        ? {
+            savedPriceAmount: entry.savedPrice.amount,
+            savedCurrencyCode: entry.savedPrice.currency,
+          }
         : {};
   return { listingId: entry.id, ...(entry.savedAt ? { savedAt: entry.savedAt } : {}), ...price };
 }

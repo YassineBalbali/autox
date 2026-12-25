@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FAVOURITES_LIMIT, Favourites } from './favourites';
+import { FAVOURITES_LIMIT, Favourites, UNKNOWN_ACCOUNT } from './favourites';
 
 const KEY = 'autox.favourites';
 
@@ -46,20 +46,38 @@ describe('Favourites', () => {
     create().toggle('a', listing, new Date('2026-12-09T10:00:00Z'));
 
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual([
-      { id: 'a', savedAt: '2026-12-09T10:00:00.000Z', listing },
+      { id: 'a', savedAt: '2026-12-09T10:00:00.000Z', listing, owner: null },
     ]);
     const again = create();
     expect(again.has('a')).toBe(true);
     expect(again.entries()[0].listing?.priceAmount).toBe(1_250_000);
   });
 
-  it('still reads the ids an earlier version stored, with nothing kept of the listing', () => {
+  it('still reads the ids an earlier version stored, with nothing kept of the listing, and no known owner', () => {
     localStorage.setItem(KEY, '["a", "b"]');
 
     expect(create().entries()).toEqual([
-      { id: 'a', savedAt: null, listing: null },
-      { id: 'b', savedAt: null, listing: null },
+      { id: 'a', savedAt: null, listing: null, owner: UNKNOWN_ACCOUNT },
+      { id: 'b', savedAt: null, listing: null, owner: UNKNOWN_ACCOUNT },
     ]);
+  });
+
+  it('marks a heart with the account signed in, and clear forgets them all', () => {
+    const favourites = create();
+    favourites.account = 'u1';
+    favourites.toggle('a');
+    favourites.account = null;
+    favourites.toggle('b');
+    expect(favourites.entries().map((entry) => entry.owner)).toEqual([null, 'u1']);
+    expect(
+      create()
+        .entries()
+        .map((entry) => entry.owner),
+    ).toEqual([null, 'u1']);
+
+    favourites.clear();
+    expect(favourites.ids()).toEqual([]);
+    expect(create().ids()).toEqual([]);
   });
 
   it('forgets one with remove', () => {

@@ -29,6 +29,25 @@ export interface Favourite {
    * listing this browser never saw. Absent otherwise.
    */
   readonly savedPrice?: SavedPrice | null;
+  /**
+   * The account this favourite belongs to: the one signed in when it was saved, or whose list it
+   * came from. Null or absent for one saved while nobody was signed in. The merge at sign-in gives
+   * an account only its own and the ownerless ones ({@link mergeableBy}), never another account's.
+   */
+  readonly owner?: string | null;
+}
+
+/**
+ * The owner of a favourite no account may receive at a merge: a heart pressed while signed in but
+ * before the account's id is known (a session restored from storage, before the header has read
+ * `/me`), or an entry stored before favourites had owners, which may be an earlier account's list.
+ * Entries written now always carry `owner`, null for one saved signed out.
+ */
+export const UNKNOWN_ACCOUNT = '?';
+
+/** Whether the merge at sign-in may give this favourite to `account`. */
+export function mergeableBy(entry: Favourite, account: string): boolean {
+  return !entry.owner || entry.owner === account;
 }
 
 /** A price in minor units, with its currency. */
@@ -69,6 +88,12 @@ export class Favourites {
   /** Each heart pressed or released here (not {@link adopt}): what the account's copy follows. */
   readonly changes = new Subject<FavouriteChange>();
 
+  /**
+   * The id of the account signed in, kept up to date by {@link AccountFavourites}: the
+   * {@link Favourite.owner} of a heart pressed now. Null while nobody is.
+   */
+  account: string | null = null;
+
   has(id: string): boolean {
     return this.lookup().has(id);
   }
@@ -79,7 +104,12 @@ export class Favourites {
       this.remove(id);
       return;
     }
-    const entry: Favourite = { id, savedAt: now.toISOString(), listing: listing ?? null };
+    const entry: Favourite = {
+      id,
+      savedAt: now.toISOString(),
+      listing: listing ?? null,
+      owner: this.account,
+    };
     this.store([entry, ...this.saved()].slice(0, FAVOURITES_LIMIT));
     this.changes.next({ kind: 'add', id });
   }
@@ -93,7 +123,7 @@ export class Favourites {
    * The account's favourites become this browser's, after a merge at sign-in. What this browser
    * kept of a listing stays with it; one saved elsewhere keeps the account's price.
    */
-  adopt(account: readonly AccountFavourite[]): void {
+  adopt(account: readonly AccountFavourite[], owner: string): void {
     const kept = new Map(this.saved().map((entry) => [entry.id, entry]));
     this.store(
       account.slice(0, FAVOURITES_LIMIT).map((favourite) => ({
@@ -101,8 +131,17 @@ export class Favourites {
         savedAt: favourite.savedAt,
         listing: kept.get(favourite.listingId)?.listing ?? null,
         savedPrice: { amount: favourite.savedPriceAmount, currency: favourite.savedCurrencyCode },
+        owner,
       })),
     );
+  }
+
+  /**
+   * Forgets every favourite in this browser, at the sign-out of an account whose list they were:
+   * the account keeps them, and the next person to use the browser starts with none.
+   */
+  clear(): void {
+    this.store([]);
   }
 
   private store(next: readonly Favourite[]): void {
@@ -137,20 +176,24 @@ function read(): readonly Favourite[] {
 /** An id alone (as stored before « Mes favoris »), or an entry; null for anything else. */
 function entryOf(item: unknown): Favourite | null {
   if (typeof item === 'string') {
-    return item ? { id: item, savedAt: null, listing: null } : null;
+    return item ? { id: item, savedAt: null, listing: null, owner: UNKNOWN_ACCOUNT } : null;
   }
   if (typeof item !== 'object' || item === null) {
     return null;
   }
-  const { id, savedAt, listing, savedPrice } = item as Record<string, unknown>;
+  const { id, savedAt, listing, savedPrice, owner } = item as Record<string, unknown>;
   if (typeof id !== 'string' || !id) {
     return null;
   }
   return {
     id,
     savedAt: typeof savedAt === 'string' ? savedAt : null,
-    listing: typeof listing === 'object' && listing !== null && !Array.isArray(listing) ? (listing as PublicListingSummary) : null,
+    listing:
+      typeof listing === 'object' && listing !== null && !Array.isArray(listing)
+        ? (listing as PublicListingSummary)
+        : null,
     savedPrice: savedPriceOf(savedPrice),
+    owner: !('owner' in item) ? UNKNOWN_ACCOUNT : typeof owner === 'string' && owner ? owner : null,
   };
 }
 
