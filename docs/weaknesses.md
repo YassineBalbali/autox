@@ -150,7 +150,8 @@ strength (no endpoint to attack) and a process gap (no record of who promoted wh
   upgrades. Still no secret scanning, and GitHub Actions are pinned by tag, not by commit.
 - **Spring Framework 6.2 carries two CRITICAL advisories with no fixed 6.2 release** —
   `XsltView` and server-sent events with views, neither of which this API uses. Accepted in
-  `backend/.trivyignore` with that reasoning. The remedy is the move to Spring Boot 4.
+  `backend/.trivyignore` with that reasoning. The remedy is the move to Spring Boot 4. Three
+  more with no 6.2 fix followed in December 2026, excused with expiry dates: R13.
 - ~~**Errors leaked internals in three places.**~~ **Fixed.** A type-conversion failure
   echoed Java class names in its message, the framework's own 405/406/415 had no `code`, and
   the HTTP parser's refusals were Tomcat's HTML page. Now asserted by a test that listens on
@@ -260,29 +261,61 @@ users, a lawyer has to review the following:
   listing page's own texts (`docs/financing-simulator.md`, `docs/leasing.md`), which have had no
   review either.
 
-### R13. A spring-web advisory with no 6.2 fix, excused in the image scan until 22 January 2027 — open
+### R13. Three Spring Framework advisories with no 6.2 fix, excused in the image scan until late January 2027 — open
 
-**The advisory.** CVE-2026-47889 (HIGH) in `org.springframework:spring-web` 6.2.19: WebFlux
-writes cookies without their `SameSite` attribute when the reactive server is Jetty. It is
-reported fixed only in Spring Framework 7.0.9. No 6.2 release carries a fix, and Spring Boot 3.5
-cannot move to Framework 7. The CI image scan reported it on 23 December 2026.
+Each is reported fixed only in Spring Framework 7.0.9. Spring Framework 6.2.19 and Spring Boot
+3.5.16 are the last releases of their lines on Maven Central (checked 25 December 2026), and
+Boot 3.5 cannot move to Framework 7, so no version override can fix them. The real remedy is the
+move to Spring Boot 4 (`docs/deferred.md`). Each is named in `backend/.trivyignore` with Trivy's
+`exp:` date: from that date Trivy reports it again and the CI scan fails, so no exception can
+outlive its review.
 
-**Why it does not apply.** The flaw is in the reactive cookie handling on Jetty. AutoX is
-Spring MVC on embedded Tomcat. `mvn dependency:tree`, in every scope, finds no spring-webflux,
-Reactor, Netty or Jetty artefact. The API also sets no cookies: authentication is a bearer token
-in the `Authorization` header (R4).
+| Advisory | Library | Reported | Expires |
+|---|---|---|---|
+| CVE-2026-47889 (HIGH) | spring-web | 23 Dec 2026 | 22 Jan 2027 |
+| CVE-2026-59313 (CRITICAL) | spring-webmvc | 24 Dec 2026 | 24 Jan 2027 |
+| CVE-2026-59282 (HIGH) | spring-beans | 24 Dec 2026 | 24 Jan 2027 |
 
-**The exception.** `backend/.trivyignore` names `CVE-2026-47889` with `exp:2027-01-22`. From that
-date Trivy reports it again and the CI scan fails, so the exception cannot outlive its review.
+**CVE-2026-47889: WebFlux writes cookies without `SameSite` on Jetty.** The flaw is in the
+reactive cookie handling on Jetty. AutoX is Spring MVC on embedded Tomcat. `mvn dependency:tree`,
+in every scope, finds no spring-webflux, Reactor, Netty or Jetty artefact. The API also sets no
+cookies: authentication is a bearer token in the `Authorization` header (R4).
 
-**On review.** If a 6.2 release fixes it, or the move to Spring Boot 4 (`docs/deferred.md`) has
-happened, delete the entry. Otherwise, check the dependency tree and the reasoning above again,
-and set a new date at most 30 days ahead.
+**CVE-2026-59313: stream corruption with Server-Sent Events in the functional web framework.** It
+affects `RouterFunction` endpoints that answer with `ServerResponse.sse`. AutoX declares no
+`RouterFunction` and no `ServerResponse`, and sends no Server-Sent Events at all. The backend has
+no `SseEmitter`, `ResponseBodyEmitter`, `StreamingResponseBody` or `text/event-stream`, and
+neither the web nor the app opens an `EventSource`. Every endpoint is a `@RestController`
+returning JSON. The older CVE-2026-47890 (SSE with view rendering) is excused on the same grounds.
 
-The same scan also reported CVE-2026-118028 (CRITICAL) in `tomcat-embed-core` 10.1.61: matching a
-`RewriteValve` rule doesn't stop processing. It was fixed by overriding `tomcat.version` to
-10.1.62 in `backend/pom.xml`. AutoX was not exposed even before the bump. Its only valves are
-Tomcat's `RemoteIpValve` (`server.forward-headers-strategy: native`) and its own
+**CVE-2026-59282: denial of service by unbounded list growth in data binding.** The fix
+(spring-framework commit d186b38) is in the setter-path binder, `AbstractNestablePropertyAccessor`.
+The vulnerable case needs a target `List` whose `get()` creates elements on demand, which lets an
+index such as `list[50000000]` slip past the growth limit. Only one place lets a visitor choose
+property paths: the public search's query parameters (`GET /api/listings`, `/count`, `/makes`),
+bound onto the `ListingSearchCriteria` record. A record has no setters, so Spring binds it through
+its constructor, a different path. The constructor path refuses any index at or past
+`autoGrowCollectionLimit` (256, Spring's default, unchanged here) before allocating. Measured
+behaviour: `fuelType[2147483647]` is refused in under 10 ms. `SearchBindingLimitsTest` pins this,
+and it fails if the criteria stop being bound that way. Every other request object is a JSON
+body, which Jackson reads, not the binder. The code has no `BeanWrapper`, `DataBinder`,
+`AutoPopulatingList` or lazy list of its own.
+
+**On review.** If a 6.2 release fixes one, or the move to Spring Boot 4 has happened, delete its
+entry. Otherwise, check the reasoning above again (dependency tree, the searches for SSE and
+functional endpoints, `SearchBindingLimitsTest`), and set a new date at most 30 days ahead. To
+check locally, build the image and run the CI scan step as written in
+`.github/workflows/backend.yml` (same Trivy digest and options).
+
+**Not yet fixed, found while checking CVE-2026-59282.** A search index past the limit, such as
+`?fuelType[300]=DIESEL`, is refused, but the binder's `IndexOutOfBoundsException` reaches the
+catch-all handler, so the visitor gets a 500 `INTERNAL_ERROR` and an error is logged, not a 400.
+This is not a denial of service, because nothing is allocated, but it is noise anyone can produce.
+
+The scan of 23 December 2026 also reported CVE-2026-118028 (CRITICAL) in `tomcat-embed-core`
+10.1.61: matching a `RewriteValve` rule doesn't stop processing. It was fixed by overriding
+`tomcat.version` to 10.1.62 in `backend/pom.xml`. AutoX was not exposed even before the bump. Its
+only valves are Tomcat's `RemoteIpValve` (`server.forward-headers-strategy: native`) and its own
 `ProblemJsonErrorReportValve` (`TomcatErrorConfig`). It has no `RewriteValve` and no
 `rewrite.config`.
 

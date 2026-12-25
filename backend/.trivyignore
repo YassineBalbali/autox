@@ -32,3 +32,24 @@ CVE-2026-47890
 # its review. On review: adopt a fixed version if one exists, otherwise check the reasoning
 # again and move the date at most 30 days ahead. Recorded in docs/weaknesses.md (R13).
 CVE-2026-47889 exp:2027-01-22
+
+# The two below were reported on 24 December 2026, are fixed only in Spring Framework 7.0.9
+# (6.2.19 is the last 6.2 release, Boot 3.5.16 the last 3.5), and were added on 25 December
+# 2026. Same remedy as above; same review rule as CVE-2026-47889. docs/weaknesses.md, R13.
+#
+# CVE-2026-59313 (CRITICAL, spring-webmvc): stream corruption when the *functional* web
+# framework (RouterFunction / ServerResponse.sse) sends Server-Sent Events. AutoX declares no
+# RouterFunction and no ServerResponse, and nothing sends SSE at all: no SseEmitter,
+# ResponseBodyEmitter, StreamingResponseBody or text/event-stream in the backend, and no
+# EventSource in the web or the app.
+CVE-2026-59313 exp:2027-01-24
+
+# CVE-2026-59282 (HIGH, spring-beans): denial of service through unbounded list growth when
+# data binding applies user-supplied property paths. The flaw is in the setter-path binder
+# (AbstractNestablePropertyAccessor) and needs a List whose get() creates elements on
+# demand. The only user-named paths AutoX binds are the public search's query parameters,
+# onto the ListingSearchCriteria record: a record is bound through its constructor, which
+# refuses an index at or past 256 before allocating (pinned by SearchBindingLimitsTest).
+# Every other request object is JSON (Jackson, not the binder), and the code has no
+# BeanWrapper, DataBinder, AutoPopulatingList or lazy list of its own.
+CVE-2026-59282 exp:2027-01-24
