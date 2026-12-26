@@ -153,6 +153,18 @@ service. The OFL permits bundling it unmodified with the licence.
 AutoX's own mark; no third-party logo or artwork. It replaced an earlier icon, the "X" of the
 site's wordmark (letterform from Barlow Semi Condensed) in white on blue.
 
+## Site — browser icon, home-screen icons and link-preview image
+
+| | |
+|---|---|
+| Files | `frontend/public/favicon.svg`, `favicon.ico` (16, 32, 48 px), `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` and `site.webmanifest`, made by `frontend/scripts/site-icons.mjs`; `frontend/public/og-image.png` (1200 × 630), rendered by `frontend/scripts/og-image.mjs` from `frontend/scripts/og-image.html` |
+| Design | The launcher icon above, unchanged: the tab icons crop it close on a white rounded tile, so it stays legible at 16 px and on a dark tab. The preview image adds the site's wordmark and two lines of text |
+| Fonts | The preview image's text is set in Barlow Semi Condensed and Inter, the site's own faces (sections above, OFL 1.1). The wordmark is outlined paths |
+| Licence | The project's own, like the rest of the code |
+
+AutoX's own artwork, no third-party logo. These files replace Angular's default `favicon.ico`
+and an earlier preview image drawn in the colours used before the December 2026 refresh.
+
 ## Mobile app — Lucide icons
 
 The app draws Lucide's icons from the `lucide_icons_flutter` package (4.0.3, MIT,
