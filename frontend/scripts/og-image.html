@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- The link-preview image (public/og-image.png, 1200 × 630), rendered by scripts/og-image.mjs.
+     The AutoX icon and wordmark, the site's two faces, its colours (src/styles/_tokens.scss). -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'Barlow Semi Condensed';
+        font-weight: 600;
+        src: url('../node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2');
+      }
+      @font-face {
+        font-family: 'Inter';
+        font-weight: 500;
+        src: url('../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2');
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+      }
+      body {
+        box-sizing: border-box;
+        padding: 96px 96px 0;
+        background: #ffffff;
+        border-top: 12px solid #0057ff;
+        color: #111111;
+      }
+      .mark {
+        display: flex;
+        align-items: center;
+        gap: 40px;
+      }
+      .icon {
+        width: 168px;
+        height: 168px;
+        border-radius: 37px;
+        box-shadow: 0 0 0 2px #e3e6eb;
+      }
+      .wordmark {
+        height: 128px;
+      }
+      h1 {
+        margin: 56px 0 0;
+        font:
+          600 66px/1.1 'Barlow Semi Condensed',
+          sans-serif;
+      }
+      p {
+        margin: 14px 0 0;
+        font:
+          500 30px/1.3 'Inter',
+          sans-serif;
+        color: #4b5563;
+      }
+      .badge {
+        display: inline-block;
+        margin-top: 40px;
+        padding: 10px 20px;
+        border: 3px solid #0057ff;
+        border-radius: 8px;
+        font:
+          600 26px/1 'Barlow Semi Condensed',
+          sans-serif;
+        letter-spacing: 0.06em;
+        color: #0057ff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mark">
+      <img class="icon" src="../public/favicon.svg" alt="" />
+      <img class="wordmark" src="../public/autox-wordmark.svg" alt="AutoX" />
+    </div>
+    <h1>Place de marché automobile</h1>
+    <p>Recherche, annonces, dépôt d’annonce et modération.</p>
+    <span class="badge">DÉMONSTRATION · ANNONCES FICTIVES</span>
+  </body>
+</html>
